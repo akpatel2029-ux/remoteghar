@@ -74,15 +74,6 @@
 <body class="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-zinc-900 focus:text-white focus:rounded-md focus:text-xs focus:font-semibold">Skip to main content</a>
 
-    {{-- Clean Top Notice Bar (Static, No Marquee Glitch) --}}
-    <div class="bg-zinc-900 text-zinc-200 text-xs py-2 px-3 sm:px-6 text-center border-b border-zinc-800">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <span class="truncate max-w-full">{{ $tickerText }}</span>
-            <span class="hidden sm:inline text-zinc-600">•</span>
-            <span class="hidden sm:inline text-emerald-400 font-medium">{{ $testingNotice }}</span>
-        </div>
-    </div>
-
     {{-- Sticky Header (Works cleanly with overflow-x: clip) --}}
     <header class="sticky top-0 z-40 bg-white border-b border-zinc-200">
         <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
