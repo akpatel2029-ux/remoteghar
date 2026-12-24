@@ -4,20 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login — Test Web (RemoteGhar AI)</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        h1, h2 { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
     </style>
 </head>
-<body class="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-xl border border-slate-200 shadow-sm p-6 sm:p-8">
+<body class="min-h-screen bg-[#FAFAFA] flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-lg border border-zinc-200 p-6 sm:p-8">
         <div class="flex items-center gap-3 mb-6">
-            <img src="{{ route('media.show', ['filename' => 'l.jfif']) }}" alt="Logo" class="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0">
+            <img src="{{ route('media.show', ['filename' => 'l.jfif']) }}" alt="Logo" class="w-10 h-10 rounded-md object-cover border border-zinc-200 shrink-0">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-slate-900">Admin Control Panel</h1>
-                <p class="text-xs text-slate-500 truncate">Test Web • RemoteGhar AI Testing</p>
+                <h1 class="text-lg font-bold text-zinc-900">Admin Control Panel</h1>
+                <p class="text-xs text-zinc-500 truncate">Test Web • RemoteGhar AI Testing</p>
             </div>
         </div>
 

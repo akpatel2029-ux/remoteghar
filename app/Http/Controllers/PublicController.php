@@ -49,6 +49,11 @@ class PublicController extends Controller
     {
         $data = $this->sharedData();
         $data['featuredProjects'] = Project::orderByDesc('is_featured')->latest()->take(3)->get();
+        $data['upcomingTasks'] = UpcomingTask::with('project')
+            ->whereIn('status', ['upcoming', 'in_progress'])
+            ->orderBy('due_date')
+            ->take(3)
+            ->get();
         $data['trustedTeam'] = TeamMember::where('type', 'trusted_team')->where('is_active', true)->orderBy('sort_order')->get();
         return view('home', $data);
     }

@@ -1,41 +1,40 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth overflow-x-hidden">
+<html lang="en" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Admin Panel — {{ $settings['site_name'] ?? 'Test Web' }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        html, body { font-family: 'Inter', system-ui, sans-serif; overflow-x: hidden; max-width: 100%; }
-        h1, h2, h3 { font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; overflow-x: clip; }
     </style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-800 antialiased">
+<body class="bg-[#FAFAFA] text-zinc-900 antialiased">
 
     {{-- Top Bar --}}
-    <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+    <header class="sticky top-0 z-40 bg-white border-b border-zinc-200">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
             <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <img src="{{ route('media.show', ['filename' => $settings['logo_file'] ?? 'l.jfif']) }}" alt="Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg object-cover border border-slate-200 shrink-0">
+                <img src="{{ route('media.show', ['filename' => $settings['logo_file'] ?? 'l.jfif']) }}" alt="Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-md object-cover border border-zinc-200 shrink-0">
                 <div class="min-w-0">
-                    <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">Admin Control Center</h1>
-                    <p class="text-[11px] text-emerald-700 font-semibold truncate">{{ $settings['site_name'] ?? 'Test Web' }} • Full Management Access</p>
+                    <h1 class="text-sm sm:text-base font-bold text-zinc-900 truncate">Admin Control Center</h1>
+                    <p class="text-[11px] text-emerald-700 font-medium truncate">{{ $settings['site_name'] ?? 'Test Web' }} • Full Management Access</p>
                 </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('home') }}" target="_blank" class="px-3 py-2 min-h-[38px] inline-flex items-center rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold">
+                <a href="{{ route('home') }}" target="_blank" class="px-3 py-2 min-h-[38px] inline-flex items-center rounded-md bg-zinc-50 hover:bg-zinc-100 text-zinc-800 border border-zinc-200 text-xs font-medium">
                     Live Site ↗
                 </a>
                 <form action="{{ route('admin.logout') }}" method="POST">
                     @csrf
-                    <button type="submit" class="px-3 py-2 min-h-[38px] rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+                    <button type="submit" class="px-3 py-2 min-h-[38px] rounded-md bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold">
                         Logout
                     </button>
                 </form>
             </div>
         </div>
-        <div class="bg-slate-900 text-slate-300 text-xs font-medium overflow-x-auto">
+        <div class="bg-zinc-900 text-zinc-300 text-xs font-medium overflow-x-auto">
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-5 whitespace-nowrap">
                 <a href="#overview" class="hover:text-white">Overview</a>
                 <a href="#projects" class="hover:text-white">Projects &amp; Groups</a>

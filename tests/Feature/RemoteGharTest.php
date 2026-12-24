@@ -59,4 +59,37 @@ class RemoteGharTest extends TestCase
 
         $this->get('/admin/subscribers/export')->assertStatus(200);
     }
+
+    public function test_query_feedback_and_vendor_flows_work(): void
+    {
+        $this->post('/query-submit', [
+            'name' => 'Aarav',
+            'contact' => '9876543211',
+            'project_name' => 'General Inquiry',
+            'question' => 'When does the next batch open?',
+        ])->assertRedirect('/support');
+
+        $this->post('/feedback-submit', [
+            'name' => 'Priya',
+            'role' => 'Contributor',
+            'rating' => 5,
+            'message' => 'Smooth onboarding and quick WhatsApp support.',
+        ])->assertRedirect('/support');
+
+        $this->post('/vendor-apply', [
+            'name' => 'Apex Ops',
+            'email' => 'apex@example.com',
+            'whatsapp' => '9876501234',
+            'experience' => '3 Years',
+            'team_size' => '15 Members',
+        ])->assertRedirect('/vendor');
+
+        $this->getJson('/vendor-status?q=apex@example.com')
+            ->assertStatus(200)
+            ->assertJson([
+                'found' => true,
+                'name' => 'Apex Ops',
+                'status' => 'Pending',
+            ]);
+    }
 }

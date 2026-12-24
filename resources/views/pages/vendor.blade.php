@@ -144,10 +144,21 @@
 
 @push('scripts')
 <script>
+    document.getElementById('vendorStatusInput')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            checkVendorStatus();
+        }
+    });
+
     async function checkVendorStatus() {
         const q = document.getElementById('vendorStatusInput').value.trim();
         const box = document.getElementById('vendorStatusResult');
         box.classList.remove('hidden');
+        if (!q) {
+            box.innerHTML = '<span class="text-zinc-600 text-xs font-medium">Please enter your registered email or WhatsApp number.</span>';
+            return;
+        }
         box.textContent = 'Checking...';
         try {
             const res = await fetch(`{{ route('vendor.status') }}?q=${encodeURIComponent(q)}`);

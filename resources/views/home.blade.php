@@ -34,15 +34,14 @@
     ];
 @endphp
 
-{{-- Clean Human-Crafted Hero --}}
+{{-- Hero Section --}}
 <section class="bg-white border-b border-zinc-200">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div class="lg:col-span-7 min-w-0">
-                {{-- Simple Manual Topic Tabs (No Auto-Jumping Carousel Glitch) --}}
-                <div class="inline-flex rounded-md bg-zinc-100 p-1 border border-zinc-200 mb-5" role="tablist">
+                <div class="inline-flex rounded-md bg-zinc-100 p-1 border border-zinc-200 mb-5" role="tablist" aria-label="Portal highlights">
                     @foreach($slides as $idx => $slide)
-                        <button type="button" onclick="goSlide({{ $idx }})" data-slide-tab="{{ $idx }}"
+                        <button type="button" onclick="goSlide({{ $idx }})" data-slide-tab="{{ $idx }}" role="tab" aria-selected="{{ $idx === 0 ? 'true' : 'false' }}"
                                 class="slide-tab px-3 py-1.5 rounded text-xs font-medium transition-colors {{ $idx === 0 ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-600 hover:text-zinc-900' }}">
                             {{ $slide['label'] }}
                         </button>
@@ -73,7 +72,7 @@
                 </div>
             </div>
 
-            {{-- Practical Platform Summary Table --}}
+            {{-- Live Platform Overview Table --}}
             <div class="lg:col-span-5 min-w-0">
                 <div class="rounded-lg border border-zinc-200 bg-zinc-50/70 divide-y divide-zinc-200 text-sm">
                     <div class="px-4 py-3 flex items-center justify-between bg-white rounded-t-lg">
@@ -106,9 +105,38 @@
     </div>
 </section>
 
-{{-- Featured Projects (Real Content on Home) --}}
+{{-- Practical 3-Step Workflow --}}
+<section class="py-6 sm:py-8 border-b border-zinc-200 bg-[#FAFAFA]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+            <div class="flex items-start gap-3">
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 shrink-0">01</span>
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Browse Active Projects</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-zinc-600">Check project timelines, deadlines, and open roles before joining.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 shrink-0">02</span>
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Join the WhatsApp Group</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-zinc-600">Enter the dedicated project community directly from the project card.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3">
+                <span class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded px-2 py-1 shrink-0">03</span>
+                <div>
+                    <h2 class="text-sm font-semibold text-zinc-900">Track Tasks &amp; Support</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-zinc-600">Follow upcoming milestones and get direct admin answers on the Queries Desk.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{{-- Featured Projects Preview --}}
 @if(isset($featuredProjects) && $featuredProjects->isNotEmpty())
-<section class="py-8 border-b border-zinc-200 bg-[#FAFAFA]">
+<section class="py-8 border-b border-zinc-200 bg-white">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
         <div class="flex items-center justify-between gap-4 mb-4">
             <h2 class="text-lg sm:text-xl font-bold text-zinc-900">Active &amp; Featured Projects</h2>
@@ -116,7 +144,7 @@
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             @foreach($featuredProjects as $fp)
-                <div class="bg-white rounded-lg border border-zinc-200 p-4 sm:p-5 flex flex-col justify-between">
+                <div class="bg-[#FAFAFA] rounded-lg border border-zinc-200 p-4 sm:p-5 flex flex-col justify-between">
                     <div>
                         <div class="flex items-center justify-between gap-2 text-xs mb-2">
                             <span class="font-medium text-emerald-700">{{ $fp->category }}</span>
@@ -125,9 +153,14 @@
                         <h3 class="font-semibold text-zinc-900 text-base">{{ $fp->title }}</h3>
                         <p class="mt-1.5 text-xs sm:text-sm text-zinc-600 line-clamp-2">{{ $fp->description }}</p>
                     </div>
-                    <div class="mt-4 pt-3 border-t border-zinc-100 flex items-center justify-between text-xs">
+                    <div class="mt-4 pt-3 border-t border-zinc-200/70 flex items-center justify-between text-xs">
                         <span class="text-zinc-500">{{ $fp->days_left > 0 ? $fp->days_left . ' days left' : 'Closed' }}</span>
-                        <a href="{{ route('projects.index') }}" class="font-semibold text-zinc-900 hover:text-emerald-700">Details</a>
+                        <div class="flex items-center gap-3">
+                            @if($fp->whatsapp_group_link)
+                                <a href="{{ $fp->whatsapp_group_link }}" target="_blank" rel="noopener" class="font-semibold text-emerald-700 hover:underline">Join Group</a>
+                            @endif
+                            <a href="{{ route('projects.index') }}" class="font-semibold text-zinc-900 hover:text-emerald-700">Details</a>
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -136,11 +169,39 @@
 </section>
 @endif
 
-{{-- Workspace Directory (Clean Structured List Instead of Repetitive AI Cards) --}}
+{{-- Upcoming Tasks Preview --}}
+@if(isset($upcomingTasks) && $upcomingTasks->isNotEmpty())
+<section class="py-8 border-b border-zinc-200 bg-[#FAFAFA]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between gap-4 mb-4">
+            <h2 class="text-lg sm:text-xl font-bold text-zinc-900">Upcoming Tasks</h2>
+            <a href="{{ route('tasks.index') }}" class="text-xs sm:text-sm font-medium text-emerald-700 hover:underline">All tasks</a>
+        </div>
+        <div class="bg-white rounded-lg border border-zinc-200 divide-y divide-zinc-200">
+            @foreach($upcomingTasks as $ut)
+                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="font-semibold text-zinc-900 text-sm sm:text-base truncate">{{ $ut->title }}</h3>
+                        <p class="text-xs text-zinc-500 mt-0.5">
+                            {{ $ut->project->title ?? 'General' }} • Due {{ $ut->due_date ? $ut->due_date->format('d M Y') : 'Flexible' }}
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 text-xs">
+                        <span class="px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 font-medium capitalize">{{ str_replace('_', ' ', $ut->status) }}</span>
+                        <a href="https://wa.me/{{ $waPrefix }}?text={{ urlencode('Need help with upcoming task: ' . $ut->title) }}" target="_blank" rel="noopener" class="font-medium text-emerald-700 hover:underline">Help</a>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- Workspace Directory --}}
 <section class="py-8 sm:py-10">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <h2 class="text-lg sm:text-xl font-bold text-zinc-900">Where would you like to go?</h2>
+            <h2 class="text-lg sm:text-xl font-bold text-zinc-900">Platform Sections</h2>
             <div class="inline-flex self-start sm:self-auto rounded-md bg-zinc-100 p-1 border border-zinc-200">
                 <button type="button" onclick="switchPersona('user')" id="btnPersonaUser" class="px-3 py-1.5 rounded text-xs font-medium bg-white text-zinc-900 shadow-sm">For Users</button>
                 <button type="button" onclick="switchPersona('vendor')" id="btnPersonaVendor" class="px-3 py-1.5 rounded text-xs font-medium text-zinc-600">For Vendors</button>
@@ -198,8 +259,37 @@
     </div>
 </section>
 
-{{-- Subscribe Section (Clean, Grounded Form Box) --}}
-<section id="subscribe-section" class="py-6">
+{{-- Trusted Partners (When Available) --}}
+@if(isset($trustedTeam) && $trustedTeam->isNotEmpty())
+<section class="pb-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base sm:text-lg font-bold text-zinc-900">Trusted Partners</h2>
+            <a href="{{ route('team.index') }}" class="text-xs font-medium text-emerald-700 hover:underline">See full team</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach($trustedTeam->take(4) as $partner)
+                <div class="p-3.5 rounded-lg bg-white border border-zinc-200 flex items-center gap-3 min-w-0">
+                    @if($partner->image_url)
+                        <img src="{{ $partner->image_url }}" alt="{{ $partner->name }}" class="w-10 h-10 rounded-md object-cover border border-zinc-200 shrink-0">
+                    @else
+                        <div class="w-10 h-10 rounded-md bg-emerald-800 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                            {{ strtoupper(substr($partner->name, 0, 2)) }}
+                        </div>
+                    @endif
+                    <div class="min-w-0">
+                        <h3 class="font-semibold text-zinc-900 text-sm truncate">{{ $partner->name }}</h3>
+                        <p class="text-xs text-zinc-500 truncate">{{ $partner->role }}</p>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
+{{-- Subscribe Section --}}
+<section id="subscribe-section" class="py-4">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
         <div class="rounded-lg bg-white border border-zinc-200 p-5 sm:p-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -231,7 +321,7 @@
     </div>
 </section>
 
-{{-- Native Accordion FAQ + Simple Contact Row --}}
+{{-- FAQ & Direct Contact --}}
 <section class="py-6 sm:py-8">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 space-y-6">
         <div class="bg-white rounded-lg border border-zinc-200 p-5 sm:p-6">
@@ -290,6 +380,7 @@
         slides.forEach((s, i) => s.classList.toggle('hidden', i !== index));
         tabs.forEach((t, i) => {
             const active = i === index;
+            t.setAttribute('aria-selected', String(active));
             t.classList.toggle('bg-white', active);
             t.classList.toggle('text-zinc-900', active);
             t.classList.toggle('shadow-sm', active);

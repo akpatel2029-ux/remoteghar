@@ -140,11 +140,15 @@
                     </div>
                 </div>
             @endforelse
+            <div id="noProjectsMatch" class="hidden col-span-full p-8 text-center bg-white rounded-lg border border-zinc-200">
+                <p class="text-sm font-semibold text-zinc-900">No matching projects found</p>
+                <p class="mt-1 text-xs text-zinc-500">Try clearing your search or selecting "All" status.</p>
+            </div>
         </div>
     </div>
 </section>
 
-<div id="projectModal" class="fixed inset-0 z-50 hidden bg-zinc-900/50 flex items-center justify-center p-3">
+<div id="projectModal" role="dialog" aria-modal="true" aria-labelledby="mTitle" class="fixed inset-0 z-50 hidden bg-zinc-900/50 flex items-center justify-center p-3">
     <div class="bg-white rounded-lg max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-zinc-200">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
@@ -178,11 +182,18 @@
 
     function applyProjectFilters() {
         const term = (searchInput?.value || '').toLowerCase().trim();
+        let visibleCount = 0;
         projectCards.forEach(card => {
             const statusMatch = activeFilter === 'all' || card.dataset.status === activeFilter;
             const textMatch = term === '' || card.dataset.title.includes(term);
-            card.classList.toggle('hidden', !(statusMatch && textMatch));
+            const show = statusMatch && textMatch;
+            card.classList.toggle('hidden', !show);
+            if (show) visibleCount++;
         });
+        const emptyNotice = document.getElementById('noProjectsMatch');
+        if (emptyNotice && projectCards.length > 0) {
+            emptyNotice.classList.toggle('hidden', visibleCount > 0);
+        }
     }
 
     filterBtns.forEach(btn => {
@@ -220,6 +231,9 @@
     function closeProjectModal() { document.getElementById('projectModal').classList.add('hidden'); }
     document.getElementById('projectModal')?.addEventListener('click', (e) => {
         if (e.target.id === 'projectModal') closeProjectModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeProjectModal();
     });
 </script>
 @endpush

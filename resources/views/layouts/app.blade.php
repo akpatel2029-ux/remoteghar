@@ -29,6 +29,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="@yield('meta_description', $siteName . ' — ' . $brandSubtitle . '. Track live remote projects, upcoming tasks, deadlines, and community support across India.')">
+    <meta name="theme-color" content="#047857">
+    <meta property="og:title" content="@yield('title', $siteName . ' — ' . $brandSubtitle)">
+    <meta property="og:description" content="@yield('meta_description', 'Track live projects, upcoming tasks, deadlines, and direct WhatsApp community support.')">
+    <meta property="og:type" content="website">
+    <link rel="icon" href="{{ $logoUrl }}">
     <title>@yield('title', $siteName . ' — ' . $brandSubtitle)</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,6 +72,7 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col bg-[#FAFAFA] text-zinc-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:bg-zinc-900 focus:text-white focus:rounded-md focus:text-xs focus:font-semibold">Skip to main content</a>
 
     {{-- Clean Top Notice Bar (Static, No Marquee Glitch) --}}
     <div class="bg-zinc-900 text-zinc-200 text-xs py-2 px-3 sm:px-6 text-center border-b border-zinc-800">
@@ -189,7 +196,7 @@
         </div>
     </header>
 
-    <main class="flex-1">
+    <main id="main-content" class="flex-1">
         @yield('content')
     </main>
 
@@ -275,7 +282,7 @@
     </footer>
 
     {{-- Quick Search Modal --}}
-    <div id="quickSearchModal" class="fixed inset-0 z-50 hidden bg-zinc-900/50 flex items-start justify-center pt-16 p-3">
+    <div id="quickSearchModal" role="dialog" aria-modal="true" aria-label="Quick navigation search" class="fixed inset-0 z-50 hidden bg-zinc-900/50 flex items-start justify-center pt-16 p-3">
         <div class="bg-white rounded-lg max-w-md w-full shadow-xl border border-zinc-200 overflow-hidden">
             <div class="p-3 border-b border-zinc-100 flex items-center gap-2.5">
                 <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
