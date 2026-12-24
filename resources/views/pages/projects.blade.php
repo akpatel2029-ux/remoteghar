@@ -9,39 +9,38 @@
     $waPrefix = strlen($whatsappNum) === 10 ? '91' . $whatsappNum : $whatsappNum;
 @endphp
 
-<section class="bg-white border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
-        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Projects &amp; Communities</p>
-        <h1 class="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">Available Projects</h1>
-        <p class="mt-2 text-sm sm:text-base text-slate-600 max-w-2xl">
+<section class="bg-white border-b border-zinc-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <h1 class="text-xl sm:text-2xl font-bold text-zinc-900">Available Projects</h1>
+        <p class="mt-1 text-xs sm:text-sm text-zinc-600 max-w-2xl">
             Track start dates, end dates, deadlines, days remaining, and join project WhatsApp groups directly.
         </p>
     </div>
 </section>
 
-<section class="py-6 sm:py-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+<section class="py-5 sm:py-8">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
             <input id="projectSearch" type="text" placeholder="Search projects..."
-                   class="w-full md:w-72 px-3.5 py-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white text-base sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
-            <div class="flex flex-wrap gap-1.5" id="projectFilters">
+                   class="w-full md:w-72 px-3.5 py-2 min-h-[44px] rounded-md border border-zinc-300 bg-white text-base sm:text-sm text-zinc-900 placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600">
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0" id="projectFilters">
                 @foreach(['all' => 'All', 'available' => 'Available', 'in_progress' => 'In Progress', 'upcoming' => 'Upcoming', 'completed' => 'Completed'] as $key => $label)
                     <button type="button" data-filter="{{ $key }}"
-                            class="filter-btn px-3.5 py-2 min-h-[40px] rounded-lg text-xs font-semibold border transition-colors {{ $key === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900' }}">
+                            class="filter-btn shrink-0 px-3 py-2 min-h-[38px] rounded-md text-xs font-medium border transition-colors {{ $key === 'all' ? 'bg-zinc-900 text-white border-zinc-900' : 'bg-white text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-900' }}">
                         {{ $label }}
                     </button>
                 @endforeach
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6" id="projectsGrid">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5" id="projectsGrid">
             @forelse($projects as $project)
                 @php
                     $statusStyles = [
                         'available' => 'bg-emerald-50 text-emerald-800 border-emerald-200',
                         'in_progress' => 'bg-sky-50 text-sky-800 border-sky-200',
                         'upcoming' => 'bg-amber-50 text-amber-800 border-amber-200',
-                        'completed' => 'bg-slate-100 text-slate-700 border-slate-200',
+                        'completed' => 'bg-zinc-100 text-zinc-700 border-zinc-200',
                     ];
                     $badgeClass = $statusStyles[$project->status] ?? $statusStyles['available'];
                     $helpMsg = "Need help regarding project: {$project->title} ({$siteName})";
@@ -61,83 +60,83 @@
                         'help_link' => $waHelpLink,
                     ];
                 @endphp
-                <article class="project-card bg-white rounded-xl border border-slate-200 hover:border-slate-300 transition-colors p-5 sm:p-6 flex flex-col justify-between min-w-0"
+                <article class="project-card bg-white rounded-lg border border-zinc-200 p-4 sm:p-5 flex flex-col justify-between min-w-0"
                          data-status="{{ $project->status }}"
                          data-title="{{ strtolower($project->title . ' ' . $project->category . ' ' . $project->description) }}">
                     <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-semibold border {{ $badgeClass }}">
-                                {{ strtoupper(str_replace('_', ' ', $project->status)) }}
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                            <span class="px-2 py-0.5 rounded text-[11px] font-medium border {{ $badgeClass }}">
+                                {{ ucwords(str_replace('_', ' ', $project->status)) }}
                             </span>
-                            <span class="text-xs font-medium text-slate-500">{{ $project->category }}</span>
+                            <span class="text-xs text-zinc-500">{{ $project->category }}</span>
                         </div>
-                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">{{ $project->title }}</h2>
-                        <p class="mt-2 text-sm text-slate-600 leading-relaxed">{{ $project->description }}</p>
+                        <h2 class="text-base sm:text-lg font-bold text-zinc-900">{{ $project->title }}</h2>
+                        <p class="mt-1.5 text-xs sm:text-sm text-zinc-600 leading-relaxed">{{ $project->description }}</p>
 
-                        <div class="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
-                                <span class="text-slate-500 block text-[11px]">Start Date</span>
-                                <strong class="text-slate-900 font-semibold">{{ $project->start_date->format('d M Y') }}</strong>
+                        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                            <div class="p-2 rounded bg-zinc-50 border border-zinc-200/70">
+                                <span class="text-zinc-500 block text-[11px]">Start</span>
+                                <strong class="text-zinc-900 font-semibold">{{ $project->start_date->format('d M Y') }}</strong>
                             </div>
-                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/70">
-                                <span class="text-slate-500 block text-[11px]">End Date</span>
-                                <strong class="text-slate-900 font-semibold">{{ $project->end_date->format('d M Y') }}</strong>
+                            <div class="p-2 rounded bg-zinc-50 border border-zinc-200/70">
+                                <span class="text-zinc-500 block text-[11px]">End</span>
+                                <strong class="text-zinc-900 font-semibold">{{ $project->end_date->format('d M Y') }}</strong>
                             </div>
-                            <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-200/70">
+                            <div class="p-2 rounded bg-amber-50/70 border border-amber-200/70">
                                 <span class="text-amber-800 block text-[11px]">Deadline</span>
                                 <strong class="text-amber-950 font-semibold">{{ $project->deadline->format('d M Y') }}</strong>
                             </div>
-                            <div class="p-2.5 rounded-lg bg-emerald-50/70 border border-emerald-200/70">
-                                <span class="text-emerald-800 block text-[11px]">Time Left</span>
+                            <div class="p-2 rounded bg-emerald-50/70 border border-emerald-200/70">
+                                <span class="text-emerald-800 block text-[11px]">Remaining</span>
                                 <strong class="text-emerald-950 font-semibold">
                                     @if($project->days_until_start > 0)
-                                        Starts in {{ $project->days_until_start }}d
+                                        In {{ $project->days_until_start }}d
                                     @elseif($project->days_left > 0)
-                                        {{ $project->days_left }} Days Left
+                                        {{ $project->days_left }} Days
                                     @else
-                                        Due / Closed
+                                        Closed
                                     @endif
                                 </strong>
                             </div>
                         </div>
 
-                        <div class="mt-4">
-                            <div class="flex justify-between text-[11px] font-medium text-slate-500 mb-1.5">
-                                <span>Timeline Progress ({{ $project->duration_days }} days)</span>
+                        <div class="mt-3.5">
+                            <div class="flex justify-between text-[11px] text-zinc-500 mb-1">
+                                <span>Timeline ({{ $project->duration_days }} days)</span>
                                 <span class="tabular-nums">{{ $project->progress_percent }}%</span>
                             </div>
-                            <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                            <div class="w-full h-1.5 rounded-full bg-zinc-100 overflow-hidden">
                                 <div class="h-full bg-emerald-600 rounded-full" style="width: {{ $project->progress_percent }}%"></div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2">
+                    <div class="mt-4 pt-3.5 border-t border-zinc-100 flex flex-col sm:flex-row sm:items-center gap-2">
                         @if($project->whatsapp_group_link)
                             <a href="{{ $project->whatsapp_group_link }}" target="_blank" rel="noopener"
-                               class="inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors">
+                               class="inline-flex items-center justify-center px-3.5 py-2 min-h-[40px] rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors">
                                 Join Group / Community
                             </a>
                         @endif
                         <a href="{{ $waHelpLink }}" target="_blank" rel="noopener"
-                           class="inline-flex items-center justify-center px-4 py-2.5 min-h-[40px] rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors">
-                            Need Help (WhatsApp)
+                           class="inline-flex items-center justify-center px-3.5 py-2 min-h-[40px] rounded-md bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-300 text-xs font-medium transition-colors">
+                            Need Help
                         </a>
                         <button type="button"
                                 data-project="{{ json_encode($modalPayload) }}"
                                 onclick="openProjectModal(JSON.parse(this.dataset.project))"
-                                class="sm:ml-auto inline-flex items-center justify-center px-3 py-2 min-h-[40px] text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline">
-                            Details →
+                                class="sm:ml-auto inline-flex items-center justify-center px-2 py-2 min-h-[38px] text-xs font-semibold text-emerald-700 hover:underline">
+                            View Details
                         </button>
                     </div>
                 </article>
             @empty
-                <div class="col-span-full p-8 sm:p-12 text-center bg-white rounded-xl border border-slate-200">
-                    <h3 class="text-lg font-bold text-slate-900">No Projects Live Right Now</h3>
-                    <p class="mt-1.5 text-sm text-slate-600 max-w-md mx-auto">New projects and community groups will appear here as soon as they are published. Meanwhile, you can apply as a vendor or reach us on WhatsApp.</p>
-                    <div class="mt-5 flex flex-col sm:flex-row justify-center gap-2.5">
-                        <a href="{{ route('vendor.index') }}" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-lg bg-emerald-700 text-white text-xs font-semibold">Apply as Vendor</a>
-                        <a href="https://wa.me/{{ $waPrefix }}?text={{ urlencode('Need help regarding upcoming projects on ' . $siteName) }}" target="_blank" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-lg bg-white text-slate-800 border border-slate-300 text-xs font-semibold">WhatsApp Us</a>
+                <div class="col-span-full p-8 text-center bg-white rounded-lg border border-zinc-200">
+                    <h3 class="text-base font-bold text-zinc-900">No Projects Live Right Now</h3>
+                    <p class="mt-1 text-xs sm:text-sm text-zinc-600 max-w-md mx-auto">New projects and community groups will appear here as soon as they are published.</p>
+                    <div class="mt-4 flex flex-col sm:flex-row justify-center gap-2">
+                        <a href="{{ route('vendor.index') }}" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-md bg-emerald-700 text-white text-xs font-semibold">Apply as Vendor</a>
+                        <a href="https://wa.me/{{ $waPrefix }}?text={{ urlencode('Need help regarding upcoming projects on ' . $siteName) }}" target="_blank" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-md bg-white text-zinc-800 border border-zinc-300 text-xs font-medium">WhatsApp Us</a>
                     </div>
                 </div>
             @endforelse
@@ -145,26 +144,26 @@
     </div>
 </section>
 
-<div id="projectModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-xl border border-slate-200">
+<div id="projectModal" class="fixed inset-0 z-50 hidden bg-zinc-900/50 flex items-center justify-center p-3">
+    <div class="bg-white rounded-lg max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-zinc-200">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-                <span id="mCategory" class="text-xs font-semibold uppercase tracking-wider text-emerald-700"></span>
-                <h3 id="mTitle" class="text-lg sm:text-xl font-bold text-slate-900 mt-1"></h3>
+                <span id="mCategory" class="text-xs font-medium text-emerald-700"></span>
+                <h3 id="mTitle" class="text-lg font-bold text-zinc-900 mt-0.5"></h3>
             </div>
-            <button type="button" onclick="closeProjectModal()" aria-label="Close modal" class="w-9 h-9 inline-flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500 shrink-0">✕</button>
+            <button type="button" onclick="closeProjectModal()" aria-label="Close" class="w-8 h-8 inline-flex items-center justify-center rounded-md hover:bg-zinc-100 text-zinc-500 shrink-0">✕</button>
         </div>
-        <p id="mDesc" class="mt-3 text-sm text-slate-600 leading-relaxed"></p>
-        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-4 rounded-lg border border-slate-200">
-            <div><span class="text-slate-500 block">Status</span><strong id="mStatus" class="text-slate-900"></strong></div>
-            <div><span class="text-slate-500 block">Community</span><strong id="mCommunity" class="text-slate-900"></strong></div>
-            <div><span class="text-slate-500 block">Start → End</span><strong id="mDates" class="text-slate-900"></strong></div>
-            <div><span class="text-slate-500 block">Deadline</span><strong id="mDeadline" class="text-amber-800"></strong></div>
-            <div class="sm:col-span-2"><span class="text-slate-500 block">Openings</span><strong id="mPositions" class="text-slate-900"></strong></div>
+        <p id="mDesc" class="mt-2.5 text-sm text-zinc-600 leading-relaxed"></p>
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-zinc-50 p-3.5 rounded-md border border-zinc-200">
+            <div><span class="text-zinc-500 block">Status</span><strong id="mStatus" class="text-zinc-900"></strong></div>
+            <div><span class="text-zinc-500 block">Community</span><strong id="mCommunity" class="text-zinc-900"></strong></div>
+            <div><span class="text-zinc-500 block">Start → End</span><strong id="mDates" class="text-zinc-900"></strong></div>
+            <div><span class="text-zinc-500 block">Deadline</span><strong id="mDeadline" class="text-amber-800"></strong></div>
+            <div class="sm:col-span-2"><span class="text-zinc-500 block">Openings</span><strong id="mPositions" class="text-zinc-900"></strong></div>
         </div>
-        <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
-            <a id="mGroupLink" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Join WhatsApp Group</a>
-            <a id="mHelpLink" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold">Need Help</a>
+        <div class="mt-4 flex flex-col sm:flex-row gap-2">
+            <a id="mGroupLink" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">Join WhatsApp Group</a>
+            <a id="mHelpLink" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] rounded-md bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-300 text-xs font-medium">Need Help</a>
         </div>
     </div>
 </div>
@@ -191,12 +190,12 @@
             activeFilter = btn.dataset.filter;
             filterBtns.forEach(b => {
                 const isActive = b === btn;
-                b.classList.toggle('bg-slate-900', isActive);
+                b.classList.toggle('bg-zinc-900', isActive);
                 b.classList.toggle('text-white', isActive);
-                b.classList.toggle('border-slate-900', isActive);
+                b.classList.toggle('border-zinc-900', isActive);
                 b.classList.toggle('bg-white', !isActive);
-                b.classList.toggle('text-slate-600', !isActive);
-                b.classList.toggle('border-slate-200', !isActive);
+                b.classList.toggle('text-zinc-600', !isActive);
+                b.classList.toggle('border-zinc-200', !isActive);
             });
             applyProjectFilters();
         });
