@@ -16,7 +16,7 @@ COPY . .
 
 RUN if [ ! -f .env ]; then \
         if [ -f .env.example ]; then cp .env.example .env; \
-        else printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\nMAIL_MAILER=smtp\nMAIL_SCHEME=smtp\nMAIL_HOST=smtp.gmail.com\nMAIL_PORT=587\nMAIL_USERNAME=chatzonehelp@gmail.com\nMAIL_PASSWORD=fmoeszvjvncaszff\nMAIL_FROM_ADDRESS=\"chatzonehelp@gmail.com\"\nMAIL_FROM_NAME=\"Remote Ghar AI\"\n" > .env; \
+        else printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\nMAIL_MAILER=smtp\nMAIL_SCHEME=smtp\nMAIL_HOST=smtp.gmail.com\nMAIL_PORT=587\nMAIL_USERNAME=chatzonehelp@gmail.com\nMAIL_PASSWORD=fmoeszvjvncaszzf\nMAIL_FROM_ADDRESS=\"chatzonehelp@gmail.com\"\nMAIL_FROM_NAME=\"Remote Ghar AI\"\n" > .env; \
         fi; \
     fi \
     && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache public/img/team \

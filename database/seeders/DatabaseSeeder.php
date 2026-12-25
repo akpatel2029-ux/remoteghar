@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
             'logo_file' => 'Logo.jfif',
             'whatsapp_number' => '8228847398',
             'instagram_handle' => 'remotegharai',
-            'support_email' => 'chatzonehelp@gmail.com',
+            'support_email' => 'mdsarfraz@remoteghar.com',
             'footer_text' => '© 2026 Remote Ghar AI · INDIA',
             'google_sheet_webhook_url' => 'https://script.google.com/macros/s/AKfycby63W_171UP7dZbxrgCsqLHpZuJT9vFvE8HpsP1-3rVJmeBLQ0z4L7bO9YcnMAR8dgo/exec',
         ];

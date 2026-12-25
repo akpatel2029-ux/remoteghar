@@ -25,7 +25,7 @@ services:
       - key: MAIL_USERNAME
         value: chatzonehelp@gmail.com
       - key: MAIL_PASSWORD
-        value: fmoeszvjvncaszff
+        value: fmoeszvjvncaszzf
       - key: MAIL_FROM_ADDRESS
         value: chatzonehelp@gmail.com
       - key: MAIL_FROM_NAME
