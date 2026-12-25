@@ -283,6 +283,19 @@
                 </div>
             </div>
 
+            {{-- Google Sheet Webhook Settings --}}
+            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+                <h2 class="font-mono font-bold text-base text-white mb-2">Google Sheet &amp; App Settings</h2>
+                <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-3 text-xs">
+                    @csrf
+                    <div>
+                        <label class="block text-[10px] text-[#f5f3ef]/60 mb-1">Google Apps Script Web App URL</label>
+                        <input type="url" name="google_sheet_webhook_url" value="{{ $settings['google_sheet_webhook_url'] ?? '' }}" required placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
+                    </div>
+                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs border border-[#fe5015] text-[#fe5015] hover:bg-[#fe5015] hover:text-white">Save Sheet URL</button>
+                </form>
+            </div>
+
             {{-- Subscribers --}}
             <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
                 <div class="flex items-center justify-between mb-3">

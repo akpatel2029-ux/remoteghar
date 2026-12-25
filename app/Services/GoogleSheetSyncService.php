@@ -208,6 +208,10 @@ class GoogleSheetSyncService
                 return ['ok' => false, 'message' => 'Unexpected response from Google Apps Script.'];
             }
 
+            if ($response->status() === 401) {
+                return ['ok' => false, 'message' => 'HTTP 401 Unauthorized: In Google Apps Script -> Deploy -> Manage deployments -> Edit -> set "Execute as: Me" and "Who has access: Anyone" (not "Only myself" or "Anyone with Google account").'];
+            }
+
             return ['ok' => false, 'message' => 'Google Sheet responded with HTTP ' . $response->status()];
         } catch (\Throwable $e) {
             Log::warning('Google Sheet full sync failed: ' . $e->getMessage());
