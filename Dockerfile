@@ -19,9 +19,9 @@ RUN if [ ! -f .env ]; then \
         else printf "APP_NAME=TestWeb\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\n" > .env; \
         fi; \
     fi \
-    && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
+    && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache public/img/team \
     && touch database/database.sqlite \
-    && chmod -R 777 storage bootstrap/cache database \
+    && chmod -R 777 storage bootstrap/cache database public/img \
     && composer install --no-dev --optimize-autoloader --no-interaction \
     && php artisan key:generate --force --no-interaction
 
