@@ -63,6 +63,15 @@ class RemoteGharTest extends TestCase
         Mail::assertSent(RegistrationWelcomeMail::class, function ($mail) {
             return $mail->hasTo('karan@example.com');
         });
+
+        // Re-registering with an existing non-admin email updates credentials and sends welcome email
+        $this->post('/logout');
+        $this->post('/register', [
+            'name' => 'Karan Patel Updated',
+            'email' => 'karan@example.com',
+            'password' => 'newpass123',
+        ])->assertRedirect('/');
+        $this->assertAuthenticated();
     }
 
     public function test_certificate_apply_and_admin_approve_sends_email_and_shows_certificate(): void

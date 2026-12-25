@@ -65,38 +65,55 @@ class AuthController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:150'],
             'password' => ['required', 'string', 'min:1'],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role' => 'trainer',
-            'is_admin' => false,
-            'tier' => 'Bronze',
-            'certification_level' => 0,
-            'is_verified' => false,
-        ]);
+        $email = strtolower(trim($validated['email']));
+        $existingUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
-        PlatformNotification::create([
-            'user_id' => $user->id,
-            'title' => 'Welcome to Remote Ghar AI',
-            'message' => 'Your Remote Ghar AI account is active. Apply to live projects and request your certificate.',
-            'type' => 'system',
-        ]);
+        if ($existingUser && $existingUser->is_admin) {
+            return back()->withErrors([
+                'email' => 'This email belongs to an administrator account. Please login instead.',
+            ])->onlyInput('email');
+        }
 
-        GoogleSheetSyncService::appendRow('Users', [
-            $user->id,
-            $user->name,
-            $user->email,
-            $user->password,
-            'No',
-            $user->role,
-            '', '', '', '', 'Bronze', 0, '', 'No',
-            optional($user->created_at)->toDateTimeString(),
-        ]);
+        if ($existingUser) {
+            $existingUser->update([
+                'name' => $validated['name'],
+                'password' => Hash::make($validated['password']),
+            ]);
+            $user = $existingUser;
+        } else {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $email,
+                'password' => Hash::make($validated['password']),
+                'role' => 'trainer',
+                'is_admin' => false,
+                'tier' => 'Bronze',
+                'certification_level' => 0,
+                'is_verified' => false,
+            ]);
+
+            PlatformNotification::create([
+                'user_id' => $user->id,
+                'title' => 'Welcome to Remote Ghar AI',
+                'message' => 'Your Remote Ghar AI account is active. Apply to live projects and request your certificate.',
+                'type' => 'system',
+            ]);
+
+            GoogleSheetSyncService::appendRow('Users', [
+                $user->id,
+                $user->name,
+                $user->email,
+                $user->password,
+                'No',
+                $user->role,
+                '', '', '', '', 'Bronze', 0, '', 'No',
+                optional($user->created_at)->toDateTimeString(),
+            ]);
+        }
 
         try {
             Mail::to($user->email)->send(new RegistrationWelcomeMail($user));
