@@ -1,18 +1,23 @@
 ﻿/**
- * RemoteGhar — Google Sheets Database Sync Webhook
+ * Remote Ghar AI — Full Database Sync, Restore & Email Webhook (Google Apps Script)
  * Matches App\Services\GoogleSheetSyncService
  *
  * Deployment steps:
  * 1. Open Extensions -> Apps Script in your Google Sheet.
- * 2. Paste this code and save.
- * 3. Run `setupAllSheets()` once to create all 8 tabs and authorize permissions.
- * 4. Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone.
- * 5. Copy the Web App URL into Admin Panel -> Web Settings -> Google Sheet Web App URL.
+ * 2. Paste this entire code and save.
+ * 3. Run `setupAllSheets()` once to create all 12 tabs and authorize permissions (Sheets + MailApp).
+ * 4. Deploy -> New deployment (or Manage deployments -> Edit) -> Web app -> Execute as: Me -> Who has access: Anyone.
+ * 5. Copy the Web App URL into Admin Panel -> Settings -> Google Sheet Web App URL (or DatabaseSeeder).
  */
 
 const SPREADSHEET_ID = '1JKC1KJiuZUhWyfQtYcXTlhwEKc58FObFR1dGv2nFm5Y';
 
 const SHEET_SCHEMAS = {
+  Users: [
+    'ID', 'Name', 'Email', 'Password Hash', 'Is Admin', 'Role',
+    'Phone', 'City', 'Languages', 'Skills', 'Tier',
+    'Certification Level', 'UPI ID', 'Is Verified', 'Created At'
+  ],
   Projects: [
     'ID', 'Title', 'Category', 'Language', 'Service Type', 'Task Rate',
     'Status', 'Start Date', 'End Date', 'Deadline', 'WhatsApp Group Link',
@@ -31,8 +36,22 @@ const SHEET_SCHEMAS = {
     'Skills', 'Message', 'Status', 'Admin Note', 'Created At'
   ],
   Queries: [
-    'ID', 'Name', 'Contact', 'Project Name', 'Question',
+    'ID', 'Name', 'Persona Type', 'Contact', 'Project Name', 'Question',
     'Admin Answer', 'Status', 'Public', 'Created At'
+  ],
+  Certifications: [
+    'ID', 'User ID', 'Applicant Name', 'Applicant Email', 'Level',
+    'Language', 'Project Name', 'Score', 'Status', 'Certificate Code',
+    'Issued At', 'Created At'
+  ],
+  TaskAssignments: [
+    'ID', 'User ID', 'Project ID', 'Task ID', 'Title', 'Instructions',
+    'Status', 'Submission Text', 'Submission URL', 'QA Score',
+    'Reviewer Notes', 'Payout Amount', 'Submitted At', 'Reviewed At', 'Created At'
+  ],
+  Payouts: [
+    'ID', 'User ID', 'Amount', 'Method', 'Reference No', 'Status',
+    'Notes', 'Paid At', 'Created At'
   ],
   Feedbacks: [
     'ID', 'Name', 'Role', 'Rating', 'Message', 'Approved', 'Created At'
@@ -46,14 +65,14 @@ const SHEET_SCHEMAS = {
 };
 
 /**
- * Run once manually from Apps Script Editor to initialize all 8 sheets.
+ * Run once manually from Apps Script Editor to initialize all 12 sheets.
  */
 function setupAllSheets() {
   const ss = getSpreadsheet();
   Object.keys(SHEET_SCHEMAS).forEach(function (tabName) {
     ensureTab(ss, tabName, SHEET_SCHEMAS[tabName]);
   });
-  Logger.log('All 8 sheets initialized successfully.');
+  Logger.log('All 12 Remote Ghar AI sheets initialized successfully.');
 }
 
 function getSpreadsheet() {
@@ -83,8 +102,8 @@ function ensureTab(ss, tabName, headers) {
       sheet.getRange(1, 1, 1, headers.length)
         .setValues([headers])
         .setFontWeight('bold')
-        .setBackground('#047857')
-        .setFontColor('#ffffff');
+        .setBackground('#0f0f24')
+        .setFontColor('#fe5015');
       sheet.setFrozenRows(1);
     }
   }
@@ -107,17 +126,37 @@ function jsonResponse(payload) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
+  if (action === 'restore_all') {
+    return jsonResponse(readAllSheetsData());
+  }
   return jsonResponse({
     status: 'ok',
-    message: 'RemoteGhar Google Sheet DB Webhook is active.',
+    message: 'Remote Ghar AI Google Sheet DB & Mail Webhook is active.',
     sheets: Object.keys(SHEET_SCHEMAS)
   });
 }
 
+function readAllSheetsData() {
+  const ss = getSpreadsheet();
+  const data = {};
+  Object.keys(SHEET_SCHEMAS).forEach(function (tabName) {
+    const sheet = ss.getSheetByName(tabName);
+    if (!sheet || sheet.getLastRow() <= 1) {
+      data[tabName] = [];
+      return;
+    }
+    const headers = SHEET_SCHEMAS[tabName];
+    const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+    data[tabName] = values;
+  });
+  return { status: 'ok', action: 'restore_all', data: data };
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
-  if (!lock.tryLock(15000)) {
+  if (!lock.tryLock(20000)) {
     return jsonResponse({ status: 'error', message: 'Server busy, please retry.' });
   }
 
@@ -126,6 +165,7 @@ function doPost(e) {
     const payload = JSON.parse(raw);
     const ss = getSpreadsheet();
 
+    // 1. Full Database Sync (All 12 Tables)
     if (payload.action === 'full_sync' && payload.data && typeof payload.data === 'object') {
       const syncedTabs = [];
 
@@ -158,6 +198,7 @@ function doPost(e) {
       });
     }
 
+    // 2. Append Single Row
     if (payload.action === 'append_row' && payload.sheet && Array.isArray(payload.row)) {
       const headers = SHEET_SCHEMAS[payload.sheet];
       if (!headers) {
@@ -174,6 +215,26 @@ function doPost(e) {
         action: 'append_row',
         sheet: payload.sheet
       });
+    }
+
+    // 3. Restore Full Database from Google Sheet
+    if (payload.action === 'restore_all') {
+      return jsonResponse(readAllSheetsData());
+    }
+
+    // 4. Send Email via Google Apps Script (HTTPS fallback / guaranteed delivery)
+    if (payload.action === 'send_email' && payload.to && payload.subject && payload.htmlBody) {
+      const mailOptions = {
+        name: payload.senderName || 'Remote Ghar AI',
+        htmlBody: payload.htmlBody
+      };
+      if (payload.attachmentName && payload.attachmentHtml) {
+        mailOptions.attachments = [
+          Utilities.newBlob(payload.attachmentHtml, 'text/html', payload.attachmentName)
+        ];
+      }
+      MailApp.sendEmail(payload.to, payload.subject, 'Please view this email in an HTML-compatible client.', mailOptions);
+      return jsonResponse({ status: 'ok', action: 'send_email', to: payload.to });
     }
 
     return jsonResponse({ status: 'error', message: 'Invalid action payload' });

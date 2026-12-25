@@ -104,9 +104,14 @@
                     <div class="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-[#f5f3ef]/70">
                         <span>CODE: <strong class="text-white">{{ $cert->certificate_code }}</strong></span>
                         <span>ISSUED: <strong class="text-white">{{ optional($cert->issued_at)->format('d M Y') }}</strong></span>
-                        <button type="button" onclick="window.print()" class="rg-pill-btn px-4 py-1.5 text-[11px] bg-[#fe5015] text-white">
-                            Print / Save PDF
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('certification.download', $cert) }}" class="rg-pill-btn px-4 py-1.5 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white">
+                                Download Certificate ↓
+                            </a>
+                            <button type="button" onclick="window.print()" class="rg-pill-btn px-4 py-1.5 text-[11px] bg-[#fe5015] text-white">
+                                Print / Save PDF
+                            </button>
+                        </div>
                     </div>
                 </div>
             @elseif($cert->status === 'pending')

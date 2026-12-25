@@ -371,6 +371,13 @@ class AdminController extends Controller
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
     }
 
+    public function restoreSheets(): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $result = GoogleSheetSyncService::restoreFromGoogleSheet();
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
     public function approveCertification(Certification $certification): RedirectResponse
     {
         $this->ensureAdmin();
@@ -383,12 +390,29 @@ class AdminController extends Controller
             'issued_at' => now(),
         ]);
 
-        $email = $certification->applicant_email ?? ($certification->user->email ?? null);
+        $cert = $certification->fresh('user');
+        $email = $cert->applicant_email ?? ($cert->user->email ?? null);
         if ($email) {
             try {
-                Mail::to($email)->send(new CertificateApprovedMail($certification->fresh('user')));
+                Mail::to($email)->send(new CertificateApprovedMail($cert));
             } catch (\Throwable $e) {
-                Log::warning('Certificate approval email failed: ' . $e->getMessage());
+                Log::warning('Certificate SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
+                $recipientName = $cert->applicant_name ?? ($cert->user->name ?? 'Candidate');
+                $html = view('emails.certificate-approved', [
+                    'certification' => $cert,
+                    'recipientName' => $recipientName,
+                ])->render();
+                $attachHtml = view('emails.certificate-attachment', [
+                    'certification' => $cert,
+                    'recipientName' => $recipientName,
+                ])->render();
+                GoogleSheetSyncService::sendEmail(
+                    $email,
+                    'Congratulations! Your Remote Ghar AI Certificate is Approved',
+                    $html,
+                    'RemoteGharAI-Certificate-' . $code . '.html',
+                    $attachHtml
+                );
             }
         }
 

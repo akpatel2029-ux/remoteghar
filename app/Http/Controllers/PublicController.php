@@ -206,7 +206,7 @@ class PublicController extends Controller
             );
         }
 
-        Certification::create([
+        $cert = Certification::create([
             'user_id' => $user->id,
             'applicant_name' => $name,
             'applicant_email' => $email,
@@ -217,8 +217,39 @@ class PublicController extends Controller
             'status' => 'pending',
         ]);
 
+        GoogleSheetSyncService::appendRow('Certifications', [
+            $cert->id,
+            $cert->user_id,
+            $cert->applicant_name,
+            $cert->applicant_email,
+            $cert->level,
+            $cert->language,
+            $cert->project_name ?? '',
+            $cert->score,
+            $cert->status,
+            '',
+            '',
+            optional($cert->created_at)->toDateTimeString(),
+        ]);
+
         return redirect()->route('certification', ['email' => $email])
             ->with('success', 'Certificate application submitted! Once Admin approves, your certificate will show here and be emailed to ' . $email . '.');
+    }
+
+    public function downloadCertificate(Certification $certification)
+    {
+        abort_unless($certification->status === 'passed', 403, 'Certificate not approved yet.');
+        $recipientName = $certification->applicant_name ?? ($certification->user->name ?? 'Candidate');
+        $html = view('emails.certificate-attachment', [
+            'certification' => $certification,
+            'recipientName' => $recipientName,
+        ])->render();
+
+        $filename = 'RemoteGharAI-Certificate-' . ($certification->certificate_code ?? $certification->id) . '.html';
+        return Response::make($html, 200, [
+            'Content-Type' => 'text/html',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
     }
 
     public function team(): View

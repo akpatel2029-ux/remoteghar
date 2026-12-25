@@ -16,6 +16,12 @@
                     Sync to Google Sheet
                 </button>
             </form>
+            <form method="POST" action="{{ route('admin.sheets.restore') }}">
+                @csrf
+                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-emerald-400/50 text-emerald-300 hover:bg-emerald-600/20">
+                    Restore from Sheet
+                </button>
+            </form>
             <form method="POST" action="{{ route('admin.logout') }}">
                 @csrf
                 <button type="submit" class="rg-pill-btn px-5 py-2 text-xs border border-white/20 text-white hover:border-[#fe5015]">Logout</button>

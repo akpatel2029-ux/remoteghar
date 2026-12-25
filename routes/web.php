@@ -16,6 +16,7 @@ Route::get('/projects', [PublicController::class, 'projects'])->name('projects.i
 Route::post('/projects/{project}/apply', [PublicController::class, 'applyProject'])->name('projects.apply');
 Route::get('/certification', [PublicController::class, 'certification'])->name('certification');
 Route::post('/certification/apply', [PublicController::class, 'applyCertification'])->name('certification.apply');
+Route::get('/certification/{certification}/download', [PublicController::class, 'downloadCertificate'])->name('certification.download');
 Route::get('/team', [PublicController::class, 'team'])->name('team');
 Route::get('/vendor', [PublicController::class, 'vendor'])->name('vendor');
 Route::get('/vendor-status', [PublicController::class, 'vendorStatus'])->name('vendor.status');
@@ -93,6 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Subscribers & Google Sheets Sync
     Route::get('/subscribers/export', [AdminController::class, 'exportSubscribers'])->name('subscribers.export');
     Route::post('/sync-sheets', [AdminController::class, 'syncSheets'])->name('sheets.sync');
+    Route::post('/restore-sheets', [AdminController::class, 'restoreSheets'])->name('sheets.restore');
 
     // Certifications
     Route::put('/certifications/{certification}/approve', [AdminController::class, 'approveCertification'])->name('certifications.approve');
