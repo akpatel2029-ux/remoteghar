@@ -31,7 +31,9 @@ class RemoteGharTest extends TestCase
         $home->assertSee('Bank-to-Bank');
         $home->assertSee('ONLINE · INDIA');
 
-        $this->get('/projects')->assertStatus(200)->assertSee('No projects published yet');
+        $home->assertSee('Hindi & Hinglish RLHF Preference Ranking');
+
+        $this->get('/projects')->assertStatus(200)->assertSee('Hindi & Hinglish RLHF Preference Ranking');
         $this->get('/team')->assertStatus(200)->assertSee('Your Team');
         $this->get('/vendor')->assertStatus(200)->assertSee('Apply as Vendor');
         $this->get('/live-chat')->assertStatus(200)->assertSee('Remote Ghar AI Support Desk');
@@ -130,7 +132,7 @@ class RemoteGharTest extends TestCase
             'whatsapp_group_link' => 'https://chat.whatsapp.com/testgroup123',
         ])->assertRedirect();
 
-        $project = Project::first();
+        $project = Project::where('title', 'Hindi Voice QA Project')->first();
         $this->assertNotNull($project);
 
         $this->get('/')
