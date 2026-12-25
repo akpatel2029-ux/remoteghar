@@ -76,6 +76,19 @@ function setupAllSheets() {
   Logger.log('All 12 Remote Ghar AI sheets initialized successfully.');
 }
 
+/**
+ * Optional: Run this once in Apps Script Editor to verify email delivery.
+ */
+function testSendEmail() {
+  MailApp.sendEmail({
+    to: 'chatzonehelp@gmail.com',
+    subject: 'Remote Ghar AI — Apps Script Mail Test',
+    name: 'Remote Ghar AI',
+    htmlBody: '<h2>Remote Ghar AI</h2><p>Google Apps Script email delivery is working!</p>'
+  });
+  Logger.log('Test email sent successfully.');
+}
+
 function getSpreadsheet() {
   const active = SpreadsheetApp.getActiveSpreadsheet();
   if (active) {
