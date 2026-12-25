@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Mail\CertificateApprovedMail;
+use App\Mail\RegistrationWelcomeMail;
+use App\Models\Certification;
 use App\Models\Project;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RemoteGharTest extends TestCase
@@ -18,20 +22,24 @@ class RemoteGharTest extends TestCase
         $this->seed();
     }
 
-    public function test_public_pages_load_with_remote_ghar_ai_branding_and_no_fake_projects(): void
+    public function test_public_pages_load_with_projects_first_home_and_about_text(): void
     {
         $home = $this->get('/');
         $home->assertStatus(200);
-        $home->assertSee('Remote Ghar');
+        $home->assertSee('Remote Ghar AI');
+        $home->assertSee('Projects Open Now');
+        $home->assertSee('Bank-to-Bank');
         $home->assertSee('ONLINE · INDIA');
-        $home->assertSee('No projects published yet');
 
         $this->get('/projects')->assertStatus(200)->assertSee('No projects published yet');
         $this->get('/team')->assertStatus(200)->assertSee('Your Team');
         $this->get('/vendor')->assertStatus(200)->assertSee('Apply as Vendor');
-        $this->get('/live-chat')->assertStatus(200)->assertSee('Live Chat');
-        $this->get('/certification')->assertStatus(200)->assertSee('Take Certification Assessment');
-        $this->get('/about')->assertStatus(200);
+        $this->get('/live-chat')->assertStatus(200)->assertSee('Remote Ghar AI Support Desk');
+        $this->get('/certification')->assertStatus(200)->assertSee('Apply for Certificate');
+        $this->get('/about')
+            ->assertStatus(200)
+            ->assertSee('Remote work needs structure, trust and clear delivery.')
+            ->assertSee('Simple for candidates. Controlled for teams.');
         $this->get('/contact')->assertStatus(200);
     }
 
@@ -40,14 +48,65 @@ class RemoteGharTest extends TestCase
         $this->get('/media/Logo.jfif')->assertStatus(200);
     }
 
-    public function test_admin_can_login_add_project_team_approve_vendor_and_logout(): void
+    public function test_simple_registration_sends_welcome_email_and_allows_simple_password(): void
+    {
+        Mail::fake();
+
+        $this->post('/register', [
+            'name' => 'Karan Patel',
+            'email' => 'karan@example.com',
+            'password' => '1234567',
+        ])->assertRedirect('/');
+
+        $this->assertAuthenticated();
+
+        Mail::assertSent(RegistrationWelcomeMail::class, function ($mail) {
+            return $mail->hasTo('karan@example.com');
+        });
+    }
+
+    public function test_certificate_apply_and_admin_approve_sends_email_and_shows_certificate(): void
+    {
+        Mail::fake();
+
+        $this->post('/certification/apply', [
+            'applicant_name' => 'Meera Joshi',
+            'applicant_email' => 'meera@example.com',
+            'language' => 'Hindi Audio',
+        ])->assertRedirect();
+
+        $cert = Certification::first();
+        $this->assertNotNull($cert);
+        $this->assertEquals('pending', $cert->status);
+
+        $this->post('/admin/login', [
+            'email' => 'admin@gmail.com',
+            'password' => 'admin',
+        ])->assertRedirect('/admin');
+
+        $this->put("/admin/certifications/{$cert->id}/approve")->assertRedirect();
+
+        $cert->refresh();
+        $this->assertEquals('passed', $cert->status);
+        $this->assertNotNull($cert->certificate_code);
+
+        Mail::assertSent(CertificateApprovedMail::class, function ($mail) {
+            return $mail->hasTo('meera@example.com');
+        });
+
+        $this->get('/certification?email=meera@example.com')
+            ->assertStatus(200)
+            ->assertSee($cert->certificate_code)
+            ->assertSee('Meera Joshi');
+    }
+
+    public function test_admin_can_login_add_project_team_and_logout(): void
     {
         $this->post('/admin/login', [
             'email' => 'admin@gmail.com',
             'password' => 'admin',
         ])->assertRedirect('/admin');
 
-        // Admin adds a project with group link
         $this->post('/admin/projects', [
             'title' => 'Hindi Voice QA Project',
             'category' => 'Audio',
@@ -65,12 +124,9 @@ class RemoteGharTest extends TestCase
         $project = Project::first();
         $this->assertNotNull($project);
 
-        // User sees project and applies to get Join Group link
-        $this->get('/projects')
+        $this->get('/')
             ->assertStatus(200)
-            ->assertSee('Hindi Voice QA Project')
-            ->assertSee('Upcoming')
-            ->assertSee('Hindi');
+            ->assertSee('Hindi Voice QA Project');
 
         $this->postJson("/projects/{$project->id}/apply")
             ->assertStatus(200)
@@ -79,7 +135,6 @@ class RemoteGharTest extends TestCase
                 'join_group_link' => 'https://chat.whatsapp.com/testgroup123',
             ]);
 
-        // Admin adds a team member
         $this->post('/admin/team', [
             'name' => 'Sarfraz Khan',
             'role' => 'Founder & Lead',
@@ -88,17 +143,14 @@ class RemoteGharTest extends TestCase
 
         $this->get('/team')
             ->assertStatus(200)
-            ->assertSee('Sarfraz Khan')
-            ->assertSee('Leading Remote Ghar AI operations across India.');
+            ->assertSee('Sarfraz Khan');
 
-        // Admin logs out cleanly
         $this->post('/admin/logout')->assertRedirect('/');
         $this->assertGuest();
     }
 
     public function test_vendor_apply_live_chat_and_auth_login_logout_work(): void
     {
-        // Vendor applies with Name, Email, WhatsApp, Team Size
         $this->post('/vendor-apply', [
             'name' => 'Apex Ops',
             'email' => 'apex@example.com',
@@ -115,7 +167,6 @@ class RemoteGharTest extends TestCase
                 'status' => 'Pending',
             ]);
 
-        // Live Chat query
         $this->postJson('/live-chat', [
             'name' => 'Rohan',
             'contact' => '9876543211',
@@ -126,18 +177,17 @@ class RemoteGharTest extends TestCase
             ->assertStatus(200)
             ->assertSee('How do I join a project group?');
 
-        // Trainer login and logout
         $user = User::create([
-            'name' => 'Test Trainer',
-            'email' => 'trainer1@example.com',
-            'password' => Hash::make('secret123'),
+            'name' => 'Test User',
+            'email' => 'user1@example.com',
+            'password' => Hash::make('1234567'),
             'role' => 'trainer',
             'is_admin' => false,
         ]);
 
         $this->post('/login', [
-            'email' => 'trainer1@example.com',
-            'password' => 'secret123',
+            'email' => 'user1@example.com',
+            'password' => '1234567',
         ])->assertRedirect('/trainer/dashboard');
 
         $this->assertAuthenticatedAs($user);

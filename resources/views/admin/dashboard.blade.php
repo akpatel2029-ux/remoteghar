@@ -48,8 +48,41 @@
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
-        {{-- Left Column: Vendors, Live Chat / Inquiries, Projects List, Task Reviews, Payouts --}}
+        {{-- Left Column: Vendors, Certificates, Live Chat / Inquiries, Projects List --}}
         <div class="lg:col-span-7 space-y-6">
+            {{-- Certificate Applications (Approve & Send Email with Attachment) --}}
+            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+                <h2 class="font-mono font-bold text-lg text-white mb-4">Certificate Applications</h2>
+                @forelse($certifications as $cert)
+                    <div class="mb-3 last:mb-0 rounded-xl border border-white/10 bg-[#0f0f24]/85 p-4 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <strong class="text-white text-sm">{{ $cert->applicant_name ?? ($cert->user->name ?? 'Candidate') }}</strong>
+                            <span class="font-mono text-[10px] uppercase px-2.5 py-0.5 rounded-full {{ $cert->status === 'passed' ? 'bg-emerald-500/20 text-emerald-300' : ($cert->status === 'failed' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300') }}">
+                                {{ $cert->status === 'passed' ? 'Approved' : ucfirst($cert->status) }}
+                            </span>
+                        </div>
+                        <div class="text-[#f5f3ef]/70 mt-1">
+                            Email: {{ $cert->applicant_email ?? ($cert->user->email ?? 'N/A') }} · Track: <strong class="text-white">{{ $cert->language }}</strong>
+                            @if($cert->certificate_code) · Code: <strong class="text-[#fe5015]">{{ $cert->certificate_code }}</strong>@endif
+                        </div>
+                        @if($cert->status !== 'passed')
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <form method="POST" action="{{ route('admin.certifications.approve', $cert) }}">
+                                    @csrf @method('PUT')
+                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono">Approve &amp; Email Certificate</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.certifications.reject', $cert) }}">
+                                    @csrf @method('PUT')
+                                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono">Reject</button>
+                                </form>
+                            </div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-xs text-[#f5f3ef]/50">No certificate applications yet.</p>
+                @endforelse
+            </div>
+
             {{-- Vendor Applications (Approve / Reject / Contact) --}}
             <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Vendor Applications</h2>

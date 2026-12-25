@@ -8,8 +8,11 @@ class Certification extends Model
 {
     protected $fillable = [
         'user_id',
+        'applicant_name',
+        'applicant_email',
         'level',
         'language',
+        'project_name',
         'score',
         'status',
         'certificate_code',

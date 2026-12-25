@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
+use App\Models\Certification;
 use App\Models\Feedback;
 use App\Models\GapAudit;
 use App\Models\Project;
@@ -46,11 +47,10 @@ class PublicController extends Controller
     public function index(): View
     {
         $data = $this->sharedData();
-        $data['liveProjects'] = Project::whereIn('status', ['available', 'in_progress'])
-            ->orderByDesc('is_featured')
-            ->latest()
-            ->take(4)
+        $data['projects'] = Project::orderByRaw("CASE status WHEN 'available' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END")
+            ->orderBy('deadline')
             ->get();
+        $data['liveProjects'] = $data['projects'];
         $data['feedbacks'] = Feedback::where('is_approved', true)->latest()->take(6)->get();
         return view('home', $data);
     }
@@ -156,9 +156,69 @@ class PublicController extends Controller
         return view('pages.projects', $data);
     }
 
-    public function certification(): View
+    public function certification(Request $request): View
     {
-        return view('pages.certification', $this->sharedData());
+        $data = $this->sharedData();
+        $queryEmail = trim((string) $request->query('email', ''));
+        $lookupEmail = $queryEmail !== '' ? $queryEmail : (Auth::check() ? Auth::user()->email : '');
+
+        $certifications = collect();
+        if ($queryEmail !== '') {
+            $certifications = Certification::where('applicant_email', $queryEmail)
+                ->latest()
+                ->get();
+        } elseif (Auth::check()) {
+            $certifications = Certification::where('user_id', Auth::id())
+                ->orWhere('applicant_email', Auth::user()->email)
+                ->latest()
+                ->get();
+        }
+
+        $data['certifications'] = $certifications;
+        $data['lookupEmail'] = $lookupEmail;
+        $data['projects'] = Project::orderBy('title')->get();
+
+        return view('pages.certification', $data);
+    }
+
+    public function applyCertification(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'applicant_name' => [Auth::check() ? 'nullable' : 'required', 'string', 'max:120'],
+            'applicant_email' => [Auth::check() ? 'nullable' : 'required', 'email', 'max:150'],
+            'language' => ['required', 'string', 'max:120'],
+            'project_name' => ['nullable', 'string', 'max:180'],
+        ]);
+
+        $user = Auth::user();
+        $name = $user ? $user->name : $validated['applicant_name'];
+        $email = $user ? $user->email : $validated['applicant_email'];
+
+        if (!$user) {
+            $user = User::firstOrCreate(
+                ['email' => $email],
+                [
+                    'name' => $name,
+                    'password' => bcrypt('1234567'),
+                    'role' => 'trainer',
+                    'is_admin' => false,
+                ]
+            );
+        }
+
+        Certification::create([
+            'user_id' => $user->id,
+            'applicant_name' => $name,
+            'applicant_email' => $email,
+            'level' => 1,
+            'language' => $validated['language'],
+            'project_name' => $validated['project_name'] ?? null,
+            'score' => 100,
+            'status' => 'pending',
+        ]);
+
+        return redirect()->route('certification', ['email' => $email])
+            ->with('success', 'Certificate application submitted! Once Admin approves, your certificate will show here and be emailed to ' . $email . '.');
     }
 
     public function team(): View
@@ -489,18 +549,12 @@ class PublicController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
         $pages = [
-            ['title' => 'Our Services', 'url' => route('services.index'), 'tag' => 'SERVICES'],
-            ['title' => 'AI Data Collection', 'url' => route('services.detail', 'ai-data-collection'), 'tag' => 'SERVICE'],
-            ['title' => 'Data Annotation', 'url' => route('services.detail', 'data-annotation'), 'tag' => 'SERVICE'],
-            ['title' => 'AI Model Training & RLHF', 'url' => route('services.detail', 'ai-model-training'), 'tag' => 'SERVICE'],
-            ['title' => 'AI Evaluation & Red-Teaming', 'url' => route('services.detail', 'ai-evaluation'), 'tag' => 'SERVICE'],
-            ['title' => 'Case Studies', 'url' => route('case-studies'), 'tag' => 'PROOF'],
-            ['title' => 'Our Methodology (5-Phase)', 'url' => route('methodology'), 'tag' => 'METHOD'],
-            ['title' => 'Become an AI Trainer', 'url' => route('ai-trainers'), 'tag' => 'EARN'],
             ['title' => 'Active Projects', 'url' => route('projects.index'), 'tag' => 'PROJECTS'],
-            ['title' => 'Trainer Certification', 'url' => route('certification'), 'tag' => 'CERTIFY'],
-            ['title' => 'About Remote Ghar AI LLP', 'url' => route('about'), 'tag' => 'COMPANY'],
-            ['title' => 'Blog & Research', 'url' => route('blog.index'), 'tag' => 'BLOG'],
+            ['title' => 'Your Team', 'url' => route('team'), 'tag' => 'TEAM'],
+            ['title' => 'Get Certificate', 'url' => route('certification'), 'tag' => 'CERTIFY'],
+            ['title' => 'Apply as Vendor', 'url' => route('vendor'), 'tag' => 'VENDOR'],
+            ['title' => 'Live Chat with Team', 'url' => route('live-chat'), 'tag' => 'CHAT'],
+            ['title' => 'About Remote Ghar AI', 'url' => route('about'), 'tag' => 'ABOUT'],
             ['title' => 'Contact Us', 'url' => route('contact'), 'tag' => 'CONTACT'],
         ];
 

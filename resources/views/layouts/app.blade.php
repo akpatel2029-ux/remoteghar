@@ -319,11 +319,11 @@
                         And every model deserves a <span class="text-[#fe5015]">human layer.</span>
                     </h2>
                     <div class="mt-7 flex flex-wrap gap-3">
-                        <a href="{{ route('contact') }}" class="rg-pill-btn px-6 py-3 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef]">
-                            Start a pilot →
+                        <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef]">
+                            Explore Projects →
                         </a>
-                        <a href="{{ route('register') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-[#f5f3ef] hover:bg-white/5">
-                            Join as AI Trainer
+                        <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-[#f5f3ef] hover:bg-white/5">
+                            Live Chat with Team
                         </a>
                     </div>
                 </div>
@@ -336,42 +336,35 @@
                     <a href="https://wa.me/{{ $waPrefix }}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">whatsapp</a>
                     <a href="https://www.instagram.com/{{ $instagramHandle }}/" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">instagram</a>
                     <a href="mailto:{{ $supportEmail }}" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">email</a>
-                    <a href="{{ route('blog.index') }}" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">research</a>
                 </div>
             </div>
 
             {{-- 3-Column Sitemap --}}
             <div class="py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 border-b border-white/10 text-xs">
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">POPULAR SERVICES</p>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">PLATFORM</p>
                     <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
-                        <a href="{{ route('services.detail', 'ai-data-collection') }}" class="hover:text-[#fe5015]">AI Data Collection</a>
-                        <a href="{{ route('services.detail', 'data-annotation') }}" class="hover:text-[#fe5015]">Data Annotation</a>
-                        <a href="{{ route('services.detail', 'ai-model-training') }}" class="hover:text-[#fe5015]">AI Model Training</a>
-                        <a href="{{ route('services.detail', 'ai-evaluation') }}" class="hover:text-[#fe5015]">AI Evaluation</a>
-                        <a href="{{ route('services.detail', 'ai-model-training') }}" class="hover:text-[#fe5015]">RLHF Services</a>
-                        <a href="{{ route('services.index') }}" class="text-[#fe5015] font-mono">All services →</a>
+                        <a href="{{ route('projects.index') }}" class="hover:text-[#fe5015]">Projects</a>
+                        <a href="{{ route('team') }}" class="hover:text-[#fe5015]">Your Team</a>
+                        <a href="{{ route('certification') }}" class="hover:text-[#fe5015]">Get Certificate</a>
+                        <a href="{{ route('vendor') }}" class="hover:text-[#fe5015]">Apply as Vendor</a>
+                        <a href="{{ route('live-chat') }}" class="text-[#fe5015] font-mono">Live Chat →</a>
                     </div>
                 </div>
                 <div>
                     <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">COMPANY</p>
                     <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
                         <a href="{{ route('about') }}" class="hover:text-[#fe5015]">About Us</a>
-                        <a href="{{ route('case-studies') }}" class="hover:text-[#fe5015]">Case Studies</a>
-                        <a href="{{ route('methodology') }}" class="hover:text-[#fe5015]">Our Methodology</a>
-                        <a href="{{ route('blog.index') }}" class="hover:text-[#fe5015]">Blog</a>
-                        <a href="{{ route('projects.index') }}" class="hover:text-[#fe5015]">Projects</a>
+                        <a href="{{ route('about') }}" class="hover:text-[#fe5015]">Hamare Bareme</a>
                         <a href="{{ route('contact') }}" class="hover:text-[#fe5015]">Contact Us</a>
+                        <a href="{{ route('privacy') }}" class="hover:text-[#fe5015]">Privacy Policy</a>
                     </div>
                 </div>
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">QUICK LINKS</p>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">ACCOUNT</p>
                     <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
-                        <a href="{{ route('ai-trainers') }}" class="hover:text-[#fe5015]">Become an AI Trainer</a>
-                        <a href="{{ route('register') }}" class="hover:text-[#fe5015]">Trainer Registration</a>
-                        <a href="{{ route('login') }}" class="hover:text-[#fe5015]">Trainer Login</a>
-                        <a href="{{ route('trainer.dashboard') }}" class="hover:text-[#fe5015]">Trainer Dashboard</a>
-                        <a href="{{ route('certification') }}" class="hover:text-[#fe5015]">Certification</a>
+                        <a href="{{ route('login') }}" class="hover:text-[#fe5015]">Login</a>
+                        <a href="{{ route('register') }}" class="hover:text-[#fe5015]">Register</a>
                         <a href="{{ route('admin.index') }}" class="hover:text-[#fe5015]">Admin Portal</a>
                     </div>
                 </div>
@@ -385,14 +378,13 @@
                         <span>INDIA · HQ · <span id="rgLiveClock">--:--</span> IST</span>
                     </span>
                     <span class="inline-flex items-center px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.03]">
-                        22+ LANGUAGES · 4-LAYER QA · 95%+ ACCURACY
+                        EVERY PROJECT PAYMENT VIA BANK-TO-BANK &amp; UPI
                     </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="uppercase tracking-wider mr-1">PAYOUT RAILS</span>
+                    <span class="uppercase tracking-wider mr-1">PAYOUTS</span>
+                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">BANK TO BANK</span>
                     <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">UPI</span>
-                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">IMPS</span>
-                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">NEFT</span>
                 </div>
             </div>
 

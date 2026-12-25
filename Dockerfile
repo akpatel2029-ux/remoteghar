@@ -16,7 +16,7 @@ COPY . .
 
 RUN if [ ! -f .env ]; then \
         if [ -f .env.example ]; then cp .env.example .env; \
-        else printf "APP_NAME=TestWeb\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\n" > .env; \
+        else printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\n" > .env; \
         fi; \
     fi \
     && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache public/img/team \

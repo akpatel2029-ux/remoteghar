@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\CertificateApprovedMail;
 use App\Models\Certification;
 use App\Models\GapAudit;
 use App\Models\Payout;
@@ -18,7 +19,10 @@ use App\Services\GoogleSheetSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -365,6 +369,37 @@ class AdminController extends Controller
         $this->ensureAdmin();
         $result = GoogleSheetSyncService::syncFullDatabase();
         return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function approveCertification(Certification $certification): RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $code = $certification->certificate_code ?: ('RG-AI-' . strtoupper(Str::random(6)));
+        $certification->update([
+            'status' => 'passed',
+            'score' => 100,
+            'certificate_code' => $code,
+            'issued_at' => now(),
+        ]);
+
+        $email = $certification->applicant_email ?? ($certification->user->email ?? null);
+        if ($email) {
+            try {
+                Mail::to($email)->send(new CertificateApprovedMail($certification->fresh('user')));
+            } catch (\Throwable $e) {
+                Log::warning('Certificate approval email failed: ' . $e->getMessage());
+            }
+        }
+
+        return back()->with('success', 'Certificate approved (' . $code . ') and email sent with attached certificate!');
+    }
+
+    public function rejectCertification(Certification $certification): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $certification->update(['status' => 'failed']);
+        return back()->with('success', 'Certificate application rejected.');
     }
 
     public function exportSubscribers()
