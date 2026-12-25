@@ -14,8 +14,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 COPY . .
 
-RUN composer install --no-dev --optimize-autoloader --no-interaction \
-    && if [ ! -f .env ]; then \
+RUN if [ ! -f .env ]; then \
         if [ -f .env.example ]; then cp .env.example .env; \
         else printf "APP_NAME=TestWeb\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\n" > .env; \
         fi; \
@@ -23,6 +22,7 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache \
     && touch database/database.sqlite \
     && chmod -R 777 storage bootstrap/cache database \
+    && composer install --no-dev --optimize-autoloader --no-interaction \
     && php artisan key:generate --force --no-interaction
 
 ENV LOG_CHANNEL=stderr
