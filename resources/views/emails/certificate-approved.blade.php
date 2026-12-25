@@ -16,6 +16,8 @@
                                     <td style="padding-right:14px;">
                                         @if(isset($message) && is_file(public_path('img/Logo.jfif')))
                                             <img src="{{ $message->embed(public_path('img/Logo.jfif')) }}" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
+                                        @else
+                                            <img src="https://remoteghar.onrender.com/media/Logo.jfif" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
                                         @endif
                                     </td>
                                     <td>

@@ -1,5 +1,5 @@
 /**
- * Remote Ghar AI — Full Database Sync, Restore & Email Webhook (Google Apps Script)
+ * Remote Ghar AI â€” Full Database Sync, Restore & Email Webhook (Google Apps Script)
  * Matches App\Services\GoogleSheetSyncService
  *
  * Deployment steps:
@@ -72,6 +72,7 @@ function setupAllSheets() {
   Object.keys(SHEET_SCHEMAS).forEach(function (tabName) {
     ensureTab(ss, tabName, SHEET_SCHEMAS[tabName]);
   });
+  Logger.log('Mail quota: ' + MailApp.getRemainingDailyQuota());
   Logger.log('All 12 Remote Ghar AI sheets initialized successfully.');
 }
 
