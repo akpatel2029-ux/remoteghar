@@ -1,28 +1,54 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\TrainerController;
 use Illuminate\Support\Facades\Route;
 
-// Public Multi-Page Routes
+// Public Website Pages (All 19 Core Pages)
 Route::get('/', [PublicController::class, 'index'])->name('home');
+Route::get('/about', [PublicController::class, 'about'])->name('about');
+Route::get('/services', [PublicController::class, 'services'])->name('services.index');
+Route::get('/services/{slug}', [PublicController::class, 'serviceDetail'])->name('services.detail');
+Route::get('/case-studies', [PublicController::class, 'caseStudies'])->name('case-studies');
+Route::get('/methodology', [PublicController::class, 'methodology'])->name('methodology');
+Route::get('/ai-trainers', [PublicController::class, 'aiTrainers'])->name('ai-trainers');
 Route::get('/projects', [PublicController::class, 'projects'])->name('projects.index');
-Route::get('/tasks', [PublicController::class, 'tasks'])->name('tasks.index');
-Route::get('/team', [PublicController::class, 'team'])->name('team.index');
-Route::get('/vendor', [PublicController::class, 'vendor'])->name('vendor.index');
-Route::get('/support', [PublicController::class, 'support'])->name('support.index');
+Route::get('/certification', [PublicController::class, 'certification'])->name('certification');
+Route::get('/blog', [PublicController::class, 'blog'])->name('blog.index');
+Route::get('/blog/{slug}', [PublicController::class, 'blogShow'])->name('blog.show');
+Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
+Route::get('/privacy-policy', [PublicController::class, 'privacy'])->name('privacy');
+Route::get('/terms-and-conditions', [PublicController::class, 'terms'])->name('terms');
 
-// Public Form & API Actions
-Route::post('/vendor-apply', [PublicController::class, 'storeVendor'])->name('vendor.store');
-Route::get('/vendor-status', [PublicController::class, 'checkVendorStatus'])->name('vendor.status');
+// Public Interactive & Form Endpoints
+Route::post('/gap-audit', [PublicController::class, 'storeGapAudit'])->name('gap-audit.store');
 Route::post('/query-submit', [PublicController::class, 'storeQuery'])->name('query.store');
-Route::post('/feedback-submit', [PublicController::class, 'storeFeedback'])->name('feedback.store');
+Route::post('/vendor-apply', [PublicController::class, 'storeVendor'])->name('vendor.store');
 Route::post('/subscribe-updates', [PublicController::class, 'storeSubscribe'])->name('subscribe.store');
-
-// Media Route (serves from Img/ or public/img/)
+Route::get('/api/search', [PublicController::class, 'search'])->name('api.search');
 Route::get('/media/{filename}', [PublicController::class, 'media'])->name('media.show');
 
-// Hidden Admin Panel Routes (Only accessible directly via /admin)
+// Trainer & User Authentication
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Trainer Dashboard & Portal Actions
+Route::prefix('trainer')->name('trainer.')->group(function () {
+    Route::get('/dashboard', [TrainerController::class, 'dashboard'])->name('dashboard');
+    Route::post('/profile', [TrainerController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/projects/{project}/claim', [TrainerController::class, 'claimProjectTask'])->name('projects.claim');
+    Route::post('/assignments/{assignment}/submit', [TrainerController::class, 'submitTask'])->name('assignments.submit');
+    Route::post('/payouts/request', [TrainerController::class, 'requestPayout'])->name('payouts.request');
+    Route::post('/certification/submit', [TrainerController::class, 'submitCertification'])->name('certification.submit');
+    Route::post('/notifications/read', [TrainerController::class, 'markNotificationsRead'])->name('notifications.read');
+});
+
+// Admin Panel Routes
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::post('/login', [AdminController::class, 'login'])->name('login');
@@ -33,32 +59,27 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/projects/{project}', [AdminController::class, 'updateProject'])->name('projects.update');
     Route::delete('/projects/{project}', [AdminController::class, 'deleteProject'])->name('projects.delete');
 
-    // Upcoming Tasks
-    Route::post('/tasks', [AdminController::class, 'storeTask'])->name('tasks.store');
-    Route::put('/tasks/{task}', [AdminController::class, 'updateTask'])->name('tasks.update');
-    Route::delete('/tasks/{task}', [AdminController::class, 'deleteTask'])->name('tasks.delete');
+    // Task Assignments & Verification
+    Route::post('/assignments', [AdminController::class, 'assignTask'])->name('assignments.store');
+    Route::put('/assignments/{assignment}/review', [AdminController::class, 'reviewAssignment'])->name('assignments.review');
 
-    // Team & Trusted Team
-    Route::post('/team', [AdminController::class, 'storeTeam'])->name('team.store');
-    Route::delete('/team/{team}', [AdminController::class, 'deleteTeam'])->name('team.delete');
+    // Payouts
+    Route::put('/payouts/{payout}', [AdminController::class, 'updatePayout'])->name('payouts.update');
+
+    // Trainers
+    Route::post('/trainers/{user}/verify', [AdminController::class, 'toggleTrainerVerify'])->name('trainers.verify');
+
+    // Notifications
+    Route::post('/notifications', [AdminController::class, 'sendNotification'])->name('notifications.store');
+
+    // Inquiries / Queries
+    Route::put('/queries/{query}', [AdminController::class, 'answerQuery'])->name('queries.answer');
+    Route::delete('/queries/{query}', [AdminController::class, 'deleteQuery'])->name('queries.delete');
 
     // Vendors
     Route::put('/vendors/{vendor}', [AdminController::class, 'updateVendor'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [AdminController::class, 'deleteVendor'])->name('vendors.delete');
 
-    // Queries
-    Route::put('/queries/{query}', [AdminController::class, 'answerQuery'])->name('queries.answer');
-    Route::delete('/queries/{query}', [AdminController::class, 'deleteQuery'])->name('queries.delete');
-
-    // Feedbacks
-    Route::post('/feedbacks/{feedback}/toggle', [AdminController::class, 'toggleFeedback'])->name('feedbacks.toggle');
-    Route::delete('/feedbacks/{feedback}', [AdminController::class, 'deleteFeedback'])->name('feedbacks.delete');
-
-    // Subscribers
-    Route::delete('/subscribers/{subscriber}', [AdminController::class, 'deleteSubscriber'])->name('subscribers.delete');
-    Route::get('/subscribers/export', [AdminController::class, 'exportSubscribers'])->name('subscribers.export');
-
-    // Site Settings & Google Sheet Sync
+    // Site Settings
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
-    Route::post('/sync-google-sheet', [AdminController::class, 'syncGoogleSheet'])->name('sync.sheet');
 });
