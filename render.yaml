@@ -23,10 +23,10 @@ services:
       - key: MAIL_PORT
         value: "587"
       - key: MAIL_USERNAME
-        value: patoliyapatoliya5656@gmail.com
+        value: chatzonehelp@gmail.com
       - key: MAIL_PASSWORD
-        value: xiiekzimjbezlowl
+        value: fmoeszvjvncaszff
       - key: MAIL_FROM_ADDRESS
-        value: patoliyapatoliya5656@gmail.com
+        value: chatzonehelp@gmail.com
       - key: MAIL_FROM_NAME
         value: "Remote Ghar AI"

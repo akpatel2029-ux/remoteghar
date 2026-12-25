@@ -42,7 +42,7 @@ Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->name('register.post');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Trainer Dashboard & Portal Actions
 Route::prefix('trainer')->name('trainer.')->group(function () {
@@ -59,7 +59,7 @@ Route::prefix('trainer')->name('trainer.')->group(function () {
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::post('/login', [AdminController::class, 'login'])->name('login');
-    Route::post('/logout', [AdminController::class, 'logout'])->name('logout');
+    Route::match(['get', 'post'], '/logout', [AdminController::class, 'logout'])->name('logout');
 
     // Projects
     Route::post('/projects', [AdminController::class, 'storeProject'])->name('projects.store');

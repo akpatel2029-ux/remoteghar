@@ -147,6 +147,9 @@ class RemoteGharTest extends TestCase
 
         $this->post('/admin/logout')->assertRedirect('/');
         $this->assertGuest();
+
+        $this->get('/admin/logout')->assertRedirect('/');
+        $this->get('/logout')->assertRedirect('/');
     }
 
     public function test_vendor_apply_live_chat_and_auth_login_logout_work(): void

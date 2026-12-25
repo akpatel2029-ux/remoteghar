@@ -19,10 +19,13 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleSheetSyncService
 {
+    public const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby63W_171UP7dZbxrgCsqLHpZuJT9vFvE8HpsP1-3rVJmeBLQ0z4L7bO9YcnMAR8dgo/exec';
+
     public static function getWebhookUrl(): ?string
     {
         $url = SiteSetting::getValue('google_sheet_webhook_url');
-        return $url ? trim($url) : null;
+        $url = $url ? trim($url) : '';
+        return $url !== '' ? $url : self::DEFAULT_WEBHOOK_URL;
     }
 
     public static function syncFullDatabase(): array
@@ -373,7 +376,7 @@ class GoogleSheetSyncService
         }
 
         try {
-            Http::timeout(5)->post($url, [
+            Http::timeout(12)->post($url, [
                 'action' => 'append_row',
                 'sheet' => $sheet,
                 'row' => $row,

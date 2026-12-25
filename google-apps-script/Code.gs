@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Remote Ghar AI — Full Database Sync, Restore & Email Webhook (Google Apps Script)
  * Matches App\Services\GoogleSheetSyncService
  *
@@ -10,7 +10,7 @@
  * 5. Copy the Web App URL into Admin Panel -> Settings -> Google Sheet Web App URL (or DatabaseSeeder).
  */
 
-const SPREADSHEET_ID = '1JKC1KJiuZUhWyfQtYcXTlhwEKc58FObFR1dGv2nFm5Y';
+const SPREADSHEET_ID = '1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ';
 
 const SHEET_SCHEMAS = {
   Users: [
