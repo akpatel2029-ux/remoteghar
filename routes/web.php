@@ -6,7 +6,7 @@ use App\Http\Controllers\PublicController;
 use App\Http\Controllers\TrainerController;
 use Illuminate\Support\Facades\Route;
 
-// Public Website Pages (All 19 Core Pages)
+// Public Website Pages
 Route::get('/', [PublicController::class, 'index'])->name('home');
 Route::get('/about', [PublicController::class, 'about'])->name('about');
 Route::get('/services', [PublicController::class, 'services'])->name('services.index');
@@ -15,7 +15,14 @@ Route::get('/case-studies', [PublicController::class, 'caseStudies'])->name('cas
 Route::get('/methodology', [PublicController::class, 'methodology'])->name('methodology');
 Route::get('/ai-trainers', [PublicController::class, 'aiTrainers'])->name('ai-trainers');
 Route::get('/projects', [PublicController::class, 'projects'])->name('projects.index');
+Route::post('/projects/{project}/apply', [PublicController::class, 'applyProject'])->name('projects.apply');
 Route::get('/certification', [PublicController::class, 'certification'])->name('certification');
+Route::get('/team', [PublicController::class, 'team'])->name('team');
+Route::get('/vendor', [PublicController::class, 'vendor'])->name('vendor');
+Route::get('/vendor-status', [PublicController::class, 'vendorStatus'])->name('vendor.status');
+Route::get('/live-chat', [PublicController::class, 'liveChat'])->name('live-chat');
+Route::post('/live-chat', [PublicController::class, 'storeLiveChat'])->name('live-chat.store');
+Route::get('/api/live-chat/messages', [PublicController::class, 'liveChatMessages'])->name('live-chat.messages');
 Route::get('/blog', [PublicController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{slug}', [PublicController::class, 'blogShow'])->name('blog.show');
 Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
@@ -59,6 +66,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/projects/{project}', [AdminController::class, 'updateProject'])->name('projects.update');
     Route::delete('/projects/{project}', [AdminController::class, 'deleteProject'])->name('projects.delete');
 
+    // Team Members
+    Route::post('/team', [AdminController::class, 'storeTeamMember'])->name('team.store');
+    Route::delete('/team/{teamMember}', [AdminController::class, 'deleteTeamMember'])->name('team.delete');
+
     // Task Assignments & Verification
     Route::post('/assignments', [AdminController::class, 'assignTask'])->name('assignments.store');
     Route::put('/assignments/{assignment}/review', [AdminController::class, 'reviewAssignment'])->name('assignments.review');
@@ -79,6 +90,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Vendors
     Route::put('/vendors/{vendor}', [AdminController::class, 'updateVendor'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [AdminController::class, 'deleteVendor'])->name('vendors.delete');
+
+    // Subscribers & Google Sheets Sync
+    Route::get('/subscribers/export', [AdminController::class, 'exportSubscribers'])->name('subscribers.export');
+    Route::post('/sync-sheets', [AdminController::class, 'syncSheets'])->name('sheets.sync');
 
     // Site Settings
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');

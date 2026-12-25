@@ -1,8 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'REMOTE GHAR AI LLP — The Human Layer Behind AI')
+@section('title', ($settings['site_name'] ?? 'Remote Ghar AI') . ' — The Human Layer Behind AI')
 
 @section('content')
+@php
+    $logoUrl = route('media.show', ['filename' => basename($settings['logo_file'] ?? 'Logo.jfif')]);
+@endphp
 {{-- 1. HERO SECTION --}}
 <section class="pt-28 sm:pt-36 pb-14 sm:pb-20 px-4 sm:px-6 overflow-hidden">
     <div class="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -10,7 +13,7 @@
         <div class="lg:col-span-7 min-w-0 order-2 lg:order-1">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.03] font-mono text-[10px] sm:text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/80 mb-6">
                 <span class="w-2 h-2 rounded-full bg-[#fe5015] rg-live-dot shrink-0"></span>
-                <span>BASED IN INDIA · SERVING GLOBALLY</span>
+                <span>BASED IN INDIA · REMOTE GHAR AI</span>
             </div>
 
             <h1 class="rg-display-xl text-[#f5f3ef] break-words">
@@ -24,21 +27,38 @@
                 <span id="rgTypewriter" class="text-white font-semibold"></span><span class="text-[#fe5015] animate-pulse">|</span>
             </p>
 
-            <div class="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                <a href="{{ route('contact') }}" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef] shadow-lg shadow-[#fe5015]/25">
-                    Start your free pilot →
-                </a>
-                <a href="{{ route('ai-trainers') }}" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm border border-white/25 hover:border-white/50 hover:bg-white/5 text-[#f5f3ef]">
-                    Become an AI Trainer
-                </a>
+            {{-- Remote Ghar AI Real Logo Slideshow --}}
+            <div class="mt-6 rounded-2xl border border-white/15 bg-[#13132b]/90 p-3.5 sm:p-4 max-w-xl">
+                <div class="flex items-center gap-4">
+                    <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-[#fe5015]/50 shrink-0 shadow-lg shadow-[#fe5015]/20 bg-[#0f0f24]">
+                        <img src="{{ $logoUrl }}" alt="Remote Ghar AI Logo" class="rg-logo-slide w-full h-full object-cover transition-all duration-700">
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#fe5015]">REMOTE GHAR AI · OFFICIAL</span>
+                            <div class="flex items-center gap-1" id="rgLogoDots">
+                                <span class="w-2 h-1 rounded-full bg-[#fe5015] transition-all"></span>
+                                <span class="w-1.5 h-1 rounded-full bg-white/30 transition-all"></span>
+                                <span class="w-1.5 h-1 rounded-full bg-white/30 transition-all"></span>
+                            </div>
+                        </div>
+                        <h2 id="rgLogoSlideTitle" class="mt-1 font-mono font-bold text-sm sm:text-base text-white truncate">Remote Ghar AI — India's Human Layer</h2>
+                        <p id="rgLogoSlideDesc" class="mt-0.5 text-xs text-[#f5f3ef]/70 truncate">Verified projects, native languages &amp; direct team support.</p>
+                    </div>
+                </div>
             </div>
 
-            <p class="mt-4 font-mono text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-[#f5f3ef]/45">
-                100 TASKS · 5 DAYS · FULL QUALITY REPORT
-            </p>
+            <div class="mt-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef] shadow-lg shadow-[#fe5015]/25">
+                    Explore Projects →
+                </a>
+                <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm border border-white/25 hover:border-white/50 hover:bg-white/5 text-[#f5f3ef]">
+                    Live Chat with Team
+                </a>
+            </div>
         </div>
 
-        {{-- Right 3D Dot-Matrix Globe Column --}}
+        {{-- Right 3D Dot-Matrix Globe Column (INDIA) --}}
         <div class="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2">
             <div class="relative w-full max-w-[340px] sm:max-w-[420px] aspect-square flex items-center justify-center">
                 <canvas id="heroGlobeCanvas" class="w-full h-full"></canvas>
@@ -73,39 +93,33 @@
         </div>
     </div>
 
-    {{-- Infinite Horizontal Marquee of Trainer Reviews & Case Studies --}}
-    <div class="rg-marquee-wrap overflow-hidden pb-16">
-        <div class="rg-marquee-track gap-5 px-4">
-            @php
-                $marqueeCards = [
-                    ['type' => 'CASE STUDY', 'quote' => '“Hindi & Hinglish RLHF at scale: preference ranking across 500 prompts with urban, rural, and code-mixed inputs — 96% QA pass.”', 'meta' => 'CASE 01 · RLHF · 500 TASKS · 96% · 0.82 κ', 'tag' => 'READ CASE →', 'url' => route('case-studies')],
-                    ['type' => 'TRAINER REVIEW', 'quote' => '“Remote Ghar AI LLP lets me evaluate Hindi LLM responses from home with transparent rubric feedback and timely UPI payouts.”', 'meta' => 'PRIYA S. · HINDI RLHF EVALUATOR · JAIPUR', 'tag' => 'VERIFIED TRAINER', 'url' => route('ai-trainers')],
-                    ['type' => 'CASE STUDY', 'quote' => '“Multi-accent speech collection across 8 regional Indian dialects — clean phonetic transcription and diarization under 5% rework.”', 'meta' => 'CASE 02 · AUDIO & SPEECH · 0.84 κ', 'tag' => 'READ CASE →', 'url' => route('case-studies')],
-                    ['type' => 'TRAINER REVIEW', 'quote' => '“Tamil & Tanglish audio annotation tasks are clearly structured. Certification helped me move to Gold tier.”', 'meta' => 'ARUN R. · TAMIL VOICE SPECIALIST · CHENNAI', 'tag' => 'VERIFIED TRAINER', 'url' => route('ai-trainers')],
-                    ['type' => 'CASE STUDY', 'quote' => '“Frame-accurate retail & traffic bounding-box annotation for Indian edge cases with 4-layer human verification.”', 'meta' => 'CASE 03 · COMPUTER VISION · <4% REWORK', 'tag' => 'READ CASE →', 'url' => route('case-studies')],
-                ];
-            @endphp
-            @for($loopIdx = 0; $loopIdx < 2; $loopIdx++)
-                @foreach($marqueeCards as $card)
-                    <a href="{{ $card['url'] }}" class="w-[290px] sm:w-[360px] shrink-0 rounded-2xl border border-white/10 bg-[#13132b]/85 hover:border-[#fe5015]/50 p-5 sm:p-6 flex flex-col justify-between transition-colors">
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-[#f5f3ef]/60">{{ $card['type'] }}</span>
-                                <span class="text-[#f5b90a] text-xs">★★★★★</span>
+    {{-- Real Database Feedbacks Marquee (only shows if Admin/users have approved feedbacks) --}}
+    @if($feedbacks->isNotEmpty())
+        <div class="rg-marquee-wrap overflow-hidden pb-16">
+            <div class="rg-marquee-track gap-5 px-4">
+                @for($loopIdx = 0; $loopIdx < 2; $loopIdx++)
+                    @foreach($feedbacks as $fb)
+                        <div class="w-[290px] sm:w-[360px] shrink-0 rounded-2xl border border-white/10 bg-[#13132b]/85 p-5 sm:p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-[#f5f3ef]/60">{{ $fb->role ?? 'VERIFIED MEMBER' }}</span>
+                                    <span class="text-[#f5b90a] text-xs">{{ str_repeat('★', (int) ($fb->rating ?? 5)) }}</span>
+                                </div>
+                                <p class="font-serif italic text-base sm:text-lg text-[#f5f3ef]/90 leading-snug">
+                                    “{{ $fb->message }}”
+                                </p>
                             </div>
-                            <p class="font-serif italic text-base sm:text-lg text-[#f5f3ef]/90 leading-snug">
-                                {{ $card['quote'] }}
-                            </p>
+                            <div class="mt-5 pt-3 border-t border-white/10">
+                                <div class="font-mono text-[10px] text-[#fe5015] uppercase">{{ $fb->name }}</div>
+                            </div>
                         </div>
-                        <div class="mt-5 pt-3 border-t border-white/10">
-                            <div class="font-mono text-[10px] text-[#fe5015] mb-1.5">{{ $card['tag'] }}</div>
-                            <div class="font-mono text-[10px] text-[#f5f3ef]/55 truncate">{{ $card['meta'] }}</div>
-                        </div>
-                    </a>
-                @endforeach
-            @endfor
+                    @endforeach
+                @endfor
+            </div>
         </div>
-    </div>
+    @else
+        <div class="pb-12"></div>
+    @endif
 
     {{-- Organic Torn-Edge SVG Transition to White #method Section --}}
     <div class="w-full overflow-hidden leading-none">
@@ -222,21 +236,21 @@
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <span class="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#fe5015]/15 text-[#fe5015] border border-[#fe5015]/30">
-                                {{ $proj->service_type ?? $proj->category }}
+                                {{ $proj->status === 'upcoming' ? 'Upcoming' : ($proj->status === 'completed' ? 'Completed' : 'Ongoing') }}
                             </span>
-                            <span class="font-mono text-[11px] text-[#f5f3ef]/60">{{ $proj->language }}</span>
+                            <span class="font-mono text-[11px] text-[#f5f3ef]/75">Language: <strong class="text-white">{{ $proj->language }}</strong></span>
                         </div>
                         <h3 class="font-mono font-bold text-lg text-white">{{ $proj->title }}</h3>
                         <p class="mt-2 text-xs sm:text-sm text-[#f5f3ef]/65 leading-relaxed">{{ $proj->description }}</p>
                     </div>
                     <div class="mt-5 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-                        <span class="text-[#f5f3ef]/75">Rate: <strong class="text-white">₹{{ number_format($proj->task_rate ?? 50, 0) }}/task</strong></span>
-                        <a href="{{ route('projects.index') }}" class="text-[#fe5015] hover:underline">View programme →</a>
+                        <span class="text-[#f5f3ef]/75">Ends: <strong class="text-white">{{ optional($proj->end_date)->format('d M Y') }}</strong></span>
+                        <a href="{{ route('projects.index') }}" class="text-[#fe5015] hover:underline">Apply This Project →</a>
                     </div>
                 </div>
             @empty
                 <div class="col-span-full rounded-2xl border border-white/10 bg-[#13132b]/60 p-8 text-center text-sm text-[#f5f3ef]/60">
-                    Active data collection programmes are published in the Projects portal.
+                    No projects published yet. Projects added by Admin will appear here automatically.
                 </div>
             @endforelse
         </div>
@@ -392,6 +406,47 @@
 
 @push('scripts')
 <script>
+    // Remote Ghar AI Logo Slideshow
+    (function initLogoSlideshow() {
+        const titleEl = document.getElementById('rgLogoSlideTitle');
+        const descEl = document.getElementById('rgLogoSlideDesc');
+        const dotsWrap = document.getElementById('rgLogoDots');
+        const imgEl = document.querySelector('.rg-logo-slide');
+        if (!titleEl || !descEl || !dotsWrap) return;
+
+        const slides = [
+            {
+                title: "Remote Ghar AI — India's Human Layer",
+                desc: "Verified projects, native languages & direct team support."
+            },
+            {
+                title: "Live Projects & Group Onboarding",
+                desc: "Apply to active or upcoming projects and join the group link."
+            },
+            {
+                title: "Certified Trainers & Verified Vendors",
+                desc: "Get certified, collaborate with Your Team & grow with us."
+            }
+        ];
+
+        let idx = 0;
+        setInterval(() => {
+            idx = (idx + 1) % slides.length;
+            if (imgEl) {
+                imgEl.style.transform = 'scale(1.06)';
+                setTimeout(() => { imgEl.style.transform = 'scale(1)'; }, 300);
+            }
+            titleEl.textContent = slides[idx].title;
+            descEl.textContent = slides[idx].desc;
+            const dots = dotsWrap.querySelectorAll('span');
+            dots.forEach((dot, dIdx) => {
+                dot.className = dIdx === idx
+                    ? 'w-3 h-1 rounded-full bg-[#fe5015] transition-all'
+                    : 'w-1.5 h-1 rounded-full bg-white/30 transition-all';
+            });
+        }, 3200);
+    })();
+
     // Typewriter Subtitle
     (function initTypewriter() {
         const el = document.getElementById('rgTypewriter');

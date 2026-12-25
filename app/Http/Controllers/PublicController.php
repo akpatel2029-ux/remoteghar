@@ -9,13 +9,16 @@ use App\Models\Project;
 use App\Models\Query;
 use App\Models\SiteSetting;
 use App\Models\Subscriber;
+use App\Models\TaskAssignment;
 use App\Models\TeamMember;
 use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Services\GoogleSheetSyncService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
 
@@ -158,6 +161,161 @@ class PublicController extends Controller
         return view('pages.certification', $this->sharedData());
     }
 
+    public function team(): View
+    {
+        $data = $this->sharedData();
+        $data['teamMembers'] = TeamMember::where('is_active', true)->orderBy('sort_order')->latest()->get();
+        return view('pages.team', $data);
+    }
+
+    public function vendor(): View
+    {
+        return view('pages.vendor', $this->sharedData());
+    }
+
+    public function vendorStatus(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        if ($q === '') {
+            return response()->json(['found' => false]);
+        }
+
+        $vendor = VendorApplication::where('email', $q)
+            ->orWhere('whatsapp', $q)
+            ->latest()
+            ->first();
+
+        if (!$vendor) {
+            return response()->json(['found' => false]);
+        }
+
+        return response()->json([
+            'found' => true,
+            'name' => $vendor->name,
+            'team_size' => $vendor->team_size,
+            'status' => ucfirst($vendor->status),
+            'admin_note' => $vendor->admin_note,
+        ]);
+    }
+
+    public function liveChat(): View
+    {
+        $data = $this->sharedData();
+        $data['messages'] = Query::where('persona_type', 'live_chat')
+            ->latest()
+            ->take(25)
+            ->get()
+            ->reverse()
+            ->values();
+        return view('pages.live-chat', $data);
+    }
+
+    public function liveChatMessages(): JsonResponse
+    {
+        $messages = Query::where('persona_type', 'live_chat')
+            ->latest()
+            ->take(25)
+            ->get()
+            ->reverse()
+            ->values()
+            ->map(fn ($m) => [
+                'id' => $m->id,
+                'name' => $m->name,
+                'question' => $m->question,
+                'admin_answer' => $m->admin_answer,
+                'status' => $m->status,
+                'time' => optional($m->created_at)->format('d M, H:i'),
+            ]);
+
+        return response()->json(['messages' => $messages]);
+    }
+
+    public function storeLiveChat(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'contact' => ['required', 'string', 'max:150'],
+            'question' => ['required', 'string', 'min:2', 'max:2000'],
+        ]);
+
+        $query = Query::create([
+            'name' => $validated['name'],
+            'persona_type' => 'live_chat',
+            'contact' => $validated['contact'],
+            'project_name' => 'Live Chat',
+            'question' => $validated['question'],
+            'status' => 'pending',
+            'is_public' => true,
+        ]);
+
+        GoogleSheetSyncService::appendRow('Queries', [
+            $query->id,
+            $query->name,
+            $query->contact,
+            $query->project_name,
+            $query->question,
+            $query->admin_answer ?? '',
+            $query->status,
+            'Yes',
+            optional($query->created_at)->toDateTimeString(),
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => [
+                    'id' => $query->id,
+                    'name' => $query->name,
+                    'question' => $query->question,
+                    'admin_answer' => $query->admin_answer,
+                    'status' => $query->status,
+                    'time' => optional($query->created_at)->format('d M, H:i'),
+                ],
+            ]);
+        }
+
+        return back()->with('success', 'Message sent to Remote Ghar AI Team! Our team will reply shortly.');
+    }
+
+    public function applyProject(Request $request, Project $project): JsonResponse|RedirectResponse
+    {
+        if (Auth::check() && !Auth::user()->is_admin) {
+            $user = Auth::user();
+            $existing = TaskAssignment::where('user_id', $user->id)
+                ->where('project_id', $project->id)
+                ->whereIn('status', ['assigned', 'submitted'])
+                ->first();
+
+            if (!$existing) {
+                TaskAssignment::create([
+                    'user_id' => $user->id,
+                    'project_id' => $project->id,
+                    'title' => $project->title . ' — Batch Task',
+                    'instructions' => $project->description,
+                    'status' => 'assigned',
+                    'payout_amount' => $project->task_rate ?? 50,
+                ]);
+            }
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'project_id' => $project->id,
+                'project_title' => $project->title,
+                'join_group_link' => $project->whatsapp_group_link,
+                'message' => $project->whatsapp_group_link
+                    ? 'Application recorded! Click Join Group below to join the project group.'
+                    : 'Application recorded for ' . $project->title . '!',
+            ]);
+        }
+
+        return back()
+            ->with('applied_project_id', $project->id)
+            ->with('join_group_link', $project->whatsapp_group_link)
+            ->with('success', 'Applied for "' . $project->title . '"! ' . ($project->whatsapp_group_link ? 'Use the Join Group link below to join the project group.' : 'Our team will update you soon.'));
+    }
+
     public function blog(): View
     {
         $data = $this->sharedData();
@@ -236,7 +394,7 @@ class PublicController extends Controller
             'question' => ['required', 'string', 'min:5', 'max:2000'],
         ]);
 
-        Query::create([
+        $query = Query::create([
             'name' => $validated['name'],
             'persona_type' => $validated['persona_type'] ?? 'client',
             'company' => $validated['company'] ?? null,
@@ -248,7 +406,19 @@ class PublicController extends Controller
             'is_public' => false,
         ]);
 
-        return back()->with('success', 'Thank you! Your inquiry has been received by Remote Ghar AI LLP. Our team will respond shortly.');
+        GoogleSheetSyncService::appendRow('Queries', [
+            $query->id,
+            $query->name,
+            $query->contact,
+            $query->project_name ?? '',
+            $query->question,
+            '',
+            $query->status,
+            'No',
+            optional($query->created_at)->toDateTimeString(),
+        ]);
+
+        return back()->with('success', 'Thank you! Your inquiry has been received by Remote Ghar AI. Our team will respond shortly.');
     }
 
     public function storeVendor(Request $request): RedirectResponse
@@ -257,26 +427,62 @@ class PublicController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:150'],
             'whatsapp' => ['required', 'string', 'max:30'],
-            'experience' => ['required', 'string', 'max:100'],
             'team_size' => ['required', 'string', 'max:50'],
+            'experience' => ['nullable', 'string', 'max:100'],
             'skills' => ['nullable', 'string', 'max:255'],
             'message' => ['nullable', 'string', 'max:1500'],
         ]);
 
-        VendorApplication::create($validated);
+        $vendor = VendorApplication::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'whatsapp' => $validated['whatsapp'],
+            'team_size' => $validated['team_size'],
+            'experience' => $validated['experience'] ?? 'Not specified',
+            'skills' => $validated['skills'] ?? null,
+            'message' => $validated['message'] ?? null,
+            'status' => 'pending',
+        ]);
 
-        return back()->with('success', 'Partner/Vendor application submitted! Our operations team will review and reach out.');
+        GoogleSheetSyncService::appendRow('VendorApplications', [
+            $vendor->id,
+            $vendor->name,
+            $vendor->email,
+            $vendor->whatsapp,
+            $vendor->experience,
+            $vendor->team_size,
+            $vendor->skills ?? '',
+            $vendor->message ?? '',
+            $vendor->status,
+            '',
+            optional($vendor->created_at)->toDateTimeString(),
+        ]);
+
+        return back()
+            ->with('vendor_success', 'Vendor application submitted! Once Admin approves your application, our team will contact you on WhatsApp.')
+            ->with('success', 'Vendor application submitted! Admin will approve and contact you.');
     }
 
     public function storeSubscribe(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'email' => ['required', 'email', 'max:150'],
+            'mobile' => ['nullable', 'string', 'max:30'],
         ]);
 
-        Subscriber::firstOrCreate(['email' => $validated['email']]);
+        $sub = Subscriber::firstOrCreate(
+            ['email' => $validated['email']],
+            ['mobile' => $validated['mobile'] ?? 'N/A']
+        );
 
-        return back()->with('success', 'Subscribed to Remote Ghar AI LLP updates.');
+        GoogleSheetSyncService::appendRow('Subscribers', [
+            $sub->id,
+            $sub->email,
+            $sub->mobile,
+            optional($sub->created_at)->toDateTimeString(),
+        ]);
+
+        return back()->with('success', 'Subscribed to Remote Ghar AI updates.');
     }
 
     public function search(Request $request): JsonResponse
@@ -309,7 +515,7 @@ class PublicController extends Controller
     public function media(string $filename)
     {
         $safe = basename($filename);
-        foreach ([base_path('Img/' . $safe), public_path('img/' . $safe)] as $path) {
+        foreach ([base_path('Img/' . $safe), public_path('img/' . $safe), public_path('img/team/' . $safe)] as $path) {
             if (is_file($path)) {
                 return Response::file($path);
             }

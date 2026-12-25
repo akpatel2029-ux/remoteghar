@@ -1,142 +1,97 @@
 @extends('layouts.app')
 
-@section('title', 'Apply as Vendor — ' . ($settings['site_name'] ?? 'Test Web'))
+@section('title', 'Apply as Vendor — Remote Ghar AI')
 
 @section('content')
 @php
-    $siteName = $settings['site_name'] ?? 'Test Web';
+    $siteName = $settings['site_name'] ?? 'Remote Ghar AI';
     $whatsappNum = preg_replace('/\D+/', '', $settings['whatsapp_number'] ?? '8228847398');
     $waPrefix = strlen($whatsappNum) === 10 ? '91' . $whatsappNum : $whatsappNum;
-    $instagramHandle = ltrim($settings['instagram_handle'] ?? 'remotegharai', '@');
-    $supportEmailRaw = $settings['support_email'] ?? 'mdsarfraz.remoteghar.com';
-    $mailtoAddress = str_contains($supportEmailRaw, '@') ? $supportEmailRaw : 'mdsarfraz@remoteghar.com';
 @endphp
 
-<section class="bg-white border-b border-zinc-200">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        <h1 class="text-xl sm:text-2xl font-bold text-zinc-900">Apply as a Vendor (Optional)</h1>
-        <p class="mt-1 text-xs sm:text-sm text-zinc-600 max-w-2xl">
-            Regular users can join projects directly. If you manage a team or agency and want bulk allocations, you can optionally apply as a vendor here.
+<section class="pt-32 pb-12 px-4 sm:px-6 border-b border-white/10">
+    <div class="max-w-[1280px] mx-auto">
+        <p class="rg-eyebrow mb-3">[ VENDOR PARTNER APPLICATION ]</p>
+        <h1 class="rg-display-l text-[#f5f3ef]">Apply as <span class="text-[#fe5015]">Vendor.</span></h1>
+        <p class="mt-4 text-sm text-[#f5f3ef]/75 max-w-2xl">
+            Submit your Name, Email, WhatsApp Number, and Team Size. Once Admin approves your application, our team will contact you directly on WhatsApp.
         </p>
-
-        <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div class="p-3 rounded-md bg-zinc-50 border border-zinc-200">
-                <strong class="block font-semibold text-zinc-900">1. Submit Details</strong>
-                <span class="text-zinc-600 mt-0.5 block">Agency/team size &amp; WhatsApp.</span>
-            </div>
-            <div class="p-3 rounded-md bg-zinc-50 border border-zinc-200">
-                <strong class="block font-semibold text-zinc-900">2. Admin Verification</strong>
-                <span class="text-zinc-600 mt-0.5 block">Track status live below.</span>
-            </div>
-            <div class="p-3 rounded-md bg-zinc-50 border border-zinc-200">
-                <strong class="block font-semibold text-zinc-900">3. WhatsApp Onboarding</strong>
-                <span class="text-zinc-600 mt-0.5 block">Join verified vendor groups.</span>
-            </div>
-        </div>
     </div>
 </section>
 
-<section class="py-5 sm:py-8">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-7 bg-white rounded-lg border border-zinc-200 p-4 sm:p-6">
-                <h2 class="text-lg font-bold text-zinc-900 mb-4">Vendor Registration Form</h2>
+<section class="py-12 px-4 sm:px-6 max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <div class="lg:col-span-7 rounded-2xl border border-white/15 bg-[#13132b] p-6 sm:p-8">
+        <h2 class="font-mono font-bold text-xl text-white mb-2">Vendor Application Form</h2>
+        <p class="text-xs text-[#f5f3ef]/60 mb-6">Fill in your details below to apply as a vendor with {{ $siteName }}.</p>
 
-                @if(session('vendor_success'))
-                    <div class="mb-4 p-3.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-medium">
-                        {{ session('vendor_success') }}
-                    </div>
-                @endif
+        @if(session('vendor_success'))
+            <div class="mb-5 p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm">
+                {{ session('vendor_success') }}
+            </div>
+        @endif
 
-                @if($errors->any())
-                    <div class="mb-4 p-3.5 rounded-md bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium space-y-1">
-                        @foreach($errors->all() as $error)
-                            <div>• {{ $error }}</div>
-                        @endforeach
-                    </div>
-                @endif
-
-                <form action="{{ route('vendor.store') }}" method="POST" class="space-y-3.5">
-                    @csrf
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-700 mb-1">Full Name / Agency Name *</label>
-                            <input type="text" name="name" value="{{ old('name') }}" required placeholder="e.g. Apex Remote Ops"
-                                   class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-700 mb-1">Email Address *</label>
-                            <input type="email" name="email" value="{{ old('email') }}" required placeholder="agency@example.com"
-                                   class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-700 mb-1">WhatsApp Number *</label>
-                            <input type="text" name="whatsapp" value="{{ old('whatsapp') }}" required placeholder="10-digit WhatsApp no."
-                                   class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-700 mb-1">Experience *</label>
-                            <input type="text" name="experience" value="{{ old('experience') }}" required placeholder="e.g. 2 Years"
-                                   class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-zinc-700 mb-1">Team Size *</label>
-                            <input type="text" name="team_size" value="{{ old('team_size') }}" required placeholder="e.g. 10 Members"
-                                   class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-700 mb-1">Skills / Domain</label>
-                        <input type="text" name="skills" value="{{ old('skills') }}" placeholder="e.g. Data Annotation, Catalog QA, Multilingual"
-                               class="w-full px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-medium text-zinc-700 mb-1">Additional Notes</label>
-                        <textarea name="message" rows="3" placeholder="Share availability or past project experience..."
-                                  class="w-full px-3 py-2 rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">{{ old('message') }}</textarea>
-                    </div>
-                    <button type="submit" class="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-md bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-sm transition-colors">
-                        Submit Vendor Application
-                    </button>
-                </form>
+        <form action="{{ route('vendor.store') }}" method="POST" class="space-y-4 text-xs sm:text-sm">
+            @csrf
+            <div>
+                <label class="block font-mono text-[11px] uppercase text-[#f5f3ef]/70 mb-1.5">Full Name *</label>
+                <input type="text" name="name" value="{{ old('name') }}" required placeholder="Enter your full name"
+                       class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-4 py-3 text-white focus:border-[#fe5015] focus:outline-none">
             </div>
 
-            <div class="lg:col-span-5 space-y-4 min-w-0">
-                <div class="bg-white rounded-lg border border-zinc-200 p-4 sm:p-5">
-                    <h3 class="text-base font-bold text-zinc-900">Check Vendor Status</h3>
-                    <p class="text-xs text-zinc-500 mt-0.5 mb-3">Enter your registered Email or WhatsApp number.</p>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <input id="vendorStatusInput" type="text" placeholder="Email or WhatsApp..."
-                               class="flex-1 min-w-0 px-3 py-2 min-h-[44px] rounded-md border border-zinc-300 text-base sm:text-sm text-zinc-900 focus:ring-1 focus:ring-emerald-600 focus:border-emerald-600 focus:outline-none">
-                        <button type="button" onclick="checkVendorStatus()"
-                                class="px-4 py-2 min-h-[44px] rounded-md bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold transition-colors shrink-0">
-                            Check
-                        </button>
-                    </div>
-                    <div id="vendorStatusResult" class="mt-3 hidden p-3 rounded-md bg-zinc-50 border border-zinc-200 text-sm"></div>
-                </div>
+            <div>
+                <label class="block font-mono text-[11px] uppercase text-[#f5f3ef]/70 mb-1.5">Email Address *</label>
+                <input type="email" name="email" value="{{ old('email') }}" required placeholder="you@example.com"
+                       class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-4 py-3 text-white focus:border-[#fe5015] focus:outline-none">
+            </div>
 
-                <div class="bg-white rounded-lg border border-zinc-200 p-4 sm:p-5 space-y-2">
-                    <h3 class="text-base font-bold text-zinc-900 mb-1">Direct Vendor Support</h3>
-                    <a href="https://wa.me/{{ $waPrefix }}?text={{ urlencode('Need help with Vendor Application on ' . $siteName) }}" target="_blank" rel="noopener"
-                       class="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] rounded-md bg-zinc-50 hover:bg-emerald-50 border border-zinc-200 text-zinc-800 font-medium text-xs sm:text-sm transition-colors min-w-0">
-                        <span class="truncate">WhatsApp (+91 {{ $whatsappNum }})</span>
-                        <span class="text-emerald-700 shrink-0">Open</span>
-                    </a>
-                    <a href="https://www.instagram.com/{{ $instagramHandle }}/" target="_blank" rel="noopener"
-                       class="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] rounded-md bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-800 font-medium text-xs sm:text-sm transition-colors min-w-0">
-                        <span class="truncate">Instagram ({{ '@' . $instagramHandle }})</span>
-                        <span class="text-zinc-500 shrink-0">Visit</span>
-                    </a>
-                    <a href="mailto:{{ $mailtoAddress }}?subject={{ urlencode('Vendor Support - ' . $siteName) }}"
-                       class="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[44px] rounded-md bg-zinc-50 hover:bg-zinc-100 border border-zinc-200 text-zinc-800 font-medium text-xs sm:text-sm transition-colors min-w-0">
-                        <span class="truncate">Email ({{ $supportEmailRaw }})</span>
-                        <span class="text-zinc-500 shrink-0">Mail</span>
-                    </a>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-mono text-[11px] uppercase text-[#f5f3ef]/70 mb-1.5">WhatsApp Number *</label>
+                    <input type="text" name="whatsapp" value="{{ old('whatsapp') }}" required placeholder="10-digit WhatsApp number"
+                           class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-4 py-3 text-white focus:border-[#fe5015] focus:outline-none">
+                </div>
+                <div>
+                    <label class="block font-mono text-[11px] uppercase text-[#f5f3ef]/70 mb-1.5">Team Size *</label>
+                    <input type="text" name="team_size" value="{{ old('team_size') }}" required placeholder="e.g. 10 Members"
+                           class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-4 py-3 text-white focus:border-[#fe5015] focus:outline-none">
                 </div>
             </div>
+
+            <div>
+                <label class="block font-mono text-[11px] uppercase text-[#f5f3ef]/70 mb-1.5">Additional Notes (Optional)</label>
+                <textarea name="message" rows="3" placeholder="Languages, skills, or availability..."
+                          class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-4 py-3 text-white focus:border-[#fe5015] focus:outline-none">{{ old('message') }}</textarea>
+            </div>
+
+            <button type="submit" class="rg-pill-btn px-7 py-3.5 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-white">
+                Submit Vendor Application →
+            </button>
+        </form>
+    </div>
+
+    <div class="lg:col-span-5 space-y-5">
+        <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+            <h3 class="font-mono font-bold text-base text-white">Check Approval Status</h3>
+            <p class="text-xs text-[#f5f3ef]/60 mt-1 mb-4">Enter your registered Email or WhatsApp number to check if Admin has approved your request.</p>
+            <div class="flex gap-2">
+                <input id="vendorStatusInput" type="text" placeholder="Email or WhatsApp..."
+                       class="flex-1 min-w-0 rounded-xl bg-[#0f0f24] border border-white/20 px-3.5 py-2.5 text-xs text-white focus:border-[#fe5015] focus:outline-none">
+                <button type="button" onclick="checkVendorStatus()"
+                        class="rg-pill-btn px-4 py-2.5 text-xs bg-[#fe5015] text-white shrink-0">
+                    Check
+                </button>
+            </div>
+            <div id="vendorStatusResult" class="mt-4 hidden rounded-xl bg-[#0f0f24] border border-white/15 p-3.5 text-xs"></div>
+        </div>
+
+        <div class="rounded-2xl border border-white/10 bg-[#13132b]/85 p-6 text-xs space-y-3">
+            <div class="font-mono text-[#fe5015] uppercase">HOW IT WORKS</div>
+            <p class="text-[#f5f3ef]/75">1. Submit Name, Email, WhatsApp &amp; Team Size.</p>
+            <p class="text-[#f5f3ef]/75">2. Admin reviews and approves your application.</p>
+            <p class="text-[#f5f3ef]/75">3. Once approved, our team contacts you on WhatsApp.</p>
+            <a href="https://wa.me/{{ $waPrefix }}" target="_blank" rel="noopener" class="inline-flex text-[#fe5015] font-mono hover:underline pt-1">
+                Direct WhatsApp Support →
+            </a>
         </div>
     </div>
 </section>
@@ -144,41 +99,30 @@
 
 @push('scripts')
 <script>
-    document.getElementById('vendorStatusInput')?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            checkVendorStatus();
-        }
-    });
-
     async function checkVendorStatus() {
-        const q = document.getElementById('vendorStatusInput').value.trim();
+        const input = document.getElementById('vendorStatusInput');
         const box = document.getElementById('vendorStatusResult');
-        box.classList.remove('hidden');
-        if (!q) {
-            box.innerHTML = '<span class="text-zinc-600 text-xs font-medium">Please enter your registered email or WhatsApp number.</span>';
-            return;
-        }
-        box.textContent = 'Checking...';
+        const q = (input?.value || '').trim();
+        if (!q) return;
+
         try {
             const res = await fetch(`{{ route('vendor.status') }}?q=${encodeURIComponent(q)}`);
             const data = await res.json();
+            box.classList.remove('hidden');
             if (!data.found) {
-                box.innerHTML = `<span class="text-zinc-700 font-medium">${data.message}</span>`;
-            } else {
-                const badgeColor = data.status === 'Approved'
-                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                    : (data.status === 'Rejected' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200');
-                box.innerHTML = `
-                    <div class="font-bold text-zinc-900">${data.name} (${data.team_size})</div>
-                    <div class="mt-1.5">Status: <span class="px-2 py-0.5 rounded border font-medium text-xs ${badgeColor}">${data.status}</span></div>
-                    <div class="text-xs text-zinc-500 mt-1">Submitted: ${data.submitted_at}</div>
-                    ${data.admin_note ? `<div class="text-xs text-zinc-700 mt-1">Admin Note: ${data.admin_note}</div>` : ''}
-                `;
+                box.innerHTML = '<span class="text-[#f5f3ef]/60">No vendor application found for this Email or WhatsApp.</span>';
+                return;
             }
-        } catch (e) {
-            box.textContent = 'Unable to check status right now.';
-        }
+            const color = data.status === 'Approved' ? 'text-emerald-400' : (data.status === 'Rejected' ? 'text-rose-400' : 'text-amber-300');
+            box.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <strong class="text-white">${data.name}</strong>
+                    <span class="font-mono font-bold ${color}">${data.status}</span>
+                </div>
+                <div class="text-[#f5f3ef]/60 mt-1">Team Size: ${data.team_size}</div>
+                ${data.admin_note ? `<div class="mt-2 text-[#f5f3ef]/80 border-t border-white/10 pt-2">Note: ${data.admin_note}</div>` : ''}
+            `;
+        } catch (e) {}
     }
 </script>
 @endpush

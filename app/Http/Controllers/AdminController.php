@@ -11,11 +11,14 @@ use App\Models\Query;
 use App\Models\SiteSetting;
 use App\Models\Subscriber;
 use App\Models\TaskAssignment;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Services\GoogleSheetSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -42,6 +45,7 @@ class AdminController extends Controller
         $vendors = VendorApplication::latest()->get();
         $certifications = Certification::with('user')->latest()->get();
         $subscribers = Subscriber::latest()->get();
+        $teamMembers = TeamMember::orderBy('sort_order')->latest()->get();
 
         $stats = [
             'projects' => $projects->count(),
@@ -66,6 +70,7 @@ class AdminController extends Controller
             'vendors',
             'certifications',
             'subscribers',
+            'teamMembers',
             'stats'
         ));
     }
@@ -93,7 +98,7 @@ class AdminController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('admin.index');
+        return redirect()->route('home')->with('success', 'Logged out successfully.');
     }
 
     public function storeProject(Request $request): RedirectResponse
@@ -110,12 +115,32 @@ class AdminController extends Controller
             'start_date' => ['required', 'date'],
             'end_date' => ['required', 'date'],
             'deadline' => ['required', 'date'],
+            'whatsapp_group_link' => ['nullable', 'string', 'max:500'],
+            'community_name' => ['nullable', 'string', 'max:120'],
             'positions_info' => ['nullable', 'string', 'max:120'],
         ]);
         $validated['is_featured'] = $request->boolean('is_featured');
-        Project::create($validated);
+        $project = Project::create($validated);
 
-        return back()->with('success', 'Project created.');
+        GoogleSheetSyncService::appendRow('Projects', [
+            $project->id,
+            $project->title,
+            $project->category,
+            $project->language,
+            $project->service_type,
+            $project->task_rate,
+            $project->status,
+            optional($project->start_date)->format('Y-m-d'),
+            optional($project->end_date)->format('Y-m-d'),
+            optional($project->deadline)->format('Y-m-d'),
+            $project->whatsapp_group_link ?? '',
+            $project->community_name ?? '',
+            $project->positions_info ?? '',
+            $project->description,
+            optional($project->updated_at)->toDateTimeString(),
+        ]);
+
+        return back()->with('success', 'Project published successfully.');
     }
 
     public function updateProject(Request $request, Project $project): RedirectResponse
@@ -123,9 +148,12 @@ class AdminController extends Controller
         $this->ensureAdmin();
         $validated = $request->validate([
             'status' => ['required', 'in:available,upcoming,in_progress,completed'],
+            'language' => ['nullable', 'string', 'max:120'],
             'task_rate' => ['nullable', 'numeric', 'min:1'],
+            'end_date' => ['nullable', 'date'],
+            'whatsapp_group_link' => ['nullable', 'string', 'max:500'],
         ]);
-        $project->update($validated);
+        $project->update(array_filter($validated, fn ($v) => $v !== null));
         return back()->with('success', 'Project updated.');
     }
 
@@ -275,5 +303,81 @@ class AdminController extends Controller
             SiteSetting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
         return back()->with('success', 'Settings saved.');
+    }
+
+    public function storeTeamMember(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'role' => ['required', 'string', 'max:120'],
+            'bio' => ['nullable', 'string', 'max:1000'],
+            'type' => ['nullable', 'in:our_team,trusted_team'],
+            'image_file' => ['nullable', 'image', 'max:4096'],
+            'image' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $imageName = $validated['image'] ?? null;
+        if ($request->hasFile('image_file')) {
+            $file = $request->file('image_file');
+            $filename = 'team_' . time() . '_' . preg_replace('/[^A-Za-z0-9._-]/', '', $file->getClientOriginalName());
+            $dir = public_path('img/team');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $file->move($dir, $filename);
+            $imageName = $filename;
+        }
+
+        $member = TeamMember::create([
+            'name' => $validated['name'],
+            'role' => $validated['role'],
+            'bio' => $validated['bio'] ?? null,
+            'image' => $imageName,
+            'type' => $validated['type'] ?? 'our_team',
+            'is_active' => true,
+        ]);
+
+        GoogleSheetSyncService::appendRow('TeamMembers', [
+            $member->id,
+            $member->name,
+            $member->role,
+            $member->type,
+            $member->image ?? '',
+            $member->bio ?? '',
+            $member->sort_order ?? 0,
+            'Yes',
+            optional($member->updated_at)->toDateTimeString(),
+        ]);
+
+        return back()->with('success', 'Team member added to Your Team.');
+    }
+
+    public function deleteTeamMember(TeamMember $teamMember): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $teamMember->delete();
+        return back()->with('success', 'Team member removed.');
+    }
+
+    public function syncSheets(): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $result = GoogleSheetSyncService::syncFullDatabase();
+        return back()->with($result['ok'] ? 'success' : 'error', $result['message']);
+    }
+
+    public function exportSubscribers()
+    {
+        $this->ensureAdmin();
+        $subscribers = Subscriber::latest()->get();
+        $csv = "ID,Email,Mobile,Subscribed At\n";
+        foreach ($subscribers as $s) {
+            $csv .= "{$s->id},\"{$s->email}\",\"{$s->mobile}\",\"{$s->created_at}\"\n";
+        }
+        return Response::make($csv, 200, [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => 'attachment; filename="subscribers.csv"',
+        ]);
     }
 }

@@ -14,9 +14,9 @@ const SPREADSHEET_ID = '1JKC1KJiuZUhWyfQtYcXTlhwEKc58FObFR1dGv2nFm5Y';
 
 const SHEET_SCHEMAS = {
   Projects: [
-    'ID', 'Title', 'Category', 'Status', 'Start Date', 'End Date',
-    'Deadline', 'WhatsApp Group Link', 'Community Name', 'Openings',
-    'Description', 'Updated At'
+    'ID', 'Title', 'Category', 'Language', 'Service Type', 'Task Rate',
+    'Status', 'Start Date', 'End Date', 'Deadline', 'WhatsApp Group Link',
+    'Community Name', 'Openings', 'Description', 'Updated At'
   ],
   UpcomingTasks: [
     'ID', 'Project ID', 'Title', 'Due Date', 'Priority', 'Status',
