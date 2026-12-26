@@ -697,8 +697,12 @@ class GoogleSheetSyncService
                 $payload['attachmentName'] = $attachmentName;
                 $payload['attachmentHtml'] = $attachmentHtml;
             }
-            $res = Http::timeout(8)->post($url, $payload);
-            return $res->successful() && ($res->json('status') === 'ok');
+            $res = Http::timeout(25)->post($url, $payload);
+            if ($res->successful() && ($res->json('status') === 'ok')) {
+                return true;
+            }
+            Log::warning('Google Apps Script email non-ok response: HTTP ' . $res->status() . ' ' . substr($res->body(), 0, 200));
+            return false;
         } catch (\Throwable $e) {
             Log::warning('Google Apps Script email failed: ' . $e->getMessage());
             return false;

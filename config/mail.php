@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'prefer_apps_script' => filter_var(env('MAIL_PREFER_APPS_SCRIPT', false), FILTER_VALIDATE_BOOLEAN),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

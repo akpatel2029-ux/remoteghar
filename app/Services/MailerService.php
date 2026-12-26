@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\Mail;
 class MailerService
 {
     /**
-     * Send email via SMTP first, then fall back to Google Apps Script HTTPS webhook,
-     * and record pass/fail delivery status in mail_logs for the Admin Dashboard.
+     * Send email reliably and record pass/fail delivery status in mail_logs.
+     * In production (MAIL_PREFER_APPS_SCRIPT=true), uses Google Apps Script HTTPS
+     * MailApp first (avoids Render SMTP port blocks), with SMTP as fallback.
      */
     public static function send(
         string $to,
@@ -23,8 +24,54 @@ class MailerService
         ?string $attachmentName = null,
         ?string $attachmentHtml = null
     ): bool {
-        $smtpError = null;
+        $preferAppsScript = !app()->runningUnitTests() && (bool) config('mail.prefer_apps_script', false);
 
+        if ($preferAppsScript) {
+            $scriptError = null;
+            try {
+                $html = view($fallbackView, $fallbackData)->render();
+                if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
+                    MailLog::create([
+                        'to_email' => $to,
+                        'subject' => $subject,
+                        'type' => $type,
+                        'driver' => 'apps_script',
+                        'status' => 'passed',
+                    ]);
+                    return true;
+                }
+                $scriptError = 'Apps Script webhook returned non-ok response.';
+            } catch (\Throwable $e) {
+                $scriptError = 'Apps Script: ' . $e->getMessage();
+                Log::warning("Apps Script mail failed ({$type} -> {$to}), trying SMTP fallback: {$scriptError}");
+            }
+
+            try {
+                Mail::to($to)->send($mailable);
+                MailLog::create([
+                    'to_email' => $to,
+                    'subject' => $subject,
+                    'type' => $type,
+                    'driver' => 'smtp',
+                    'status' => 'passed',
+                ]);
+                return true;
+            } catch (\Throwable $e) {
+                $err = ($scriptError ? $scriptError . ' | ' : '') . 'SMTP: ' . $e->getMessage();
+                MailLog::create([
+                    'to_email' => $to,
+                    'subject' => $subject,
+                    'type' => $type,
+                    'driver' => 'none',
+                    'status' => 'failed',
+                    'error_message' => $err,
+                ]);
+                return false;
+            }
+        }
+
+        // Default / Testing path: SMTP first, then Apps Script fallback
+        $smtpError = null;
         try {
             Mail::to($to)->send($mailable);
             MailLog::create([
@@ -42,9 +89,7 @@ class MailerService
 
         try {
             $html = view($fallbackView, $fallbackData)->render();
-            $sent = GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml);
-
-            if ($sent) {
+            if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
                 MailLog::create([
                     'to_email' => $to,
                     'subject' => $subject,
