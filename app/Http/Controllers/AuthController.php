@@ -7,6 +7,7 @@ use App\Models\PlatformNotification;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Services\GoogleSheetSyncService;
+use App\Services\MailerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -116,13 +117,14 @@ class AuthController extends Controller
             ]);
         }
 
-        try {
-            Mail::to($user->email)->send(new RegistrationWelcomeMail($user));
-        } catch (\Throwable $e) {
-            Log::warning('Registration SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
-            $html = view('emails.registration-welcome', ['user' => $user])->render();
-            GoogleSheetSyncService::sendEmail($user->email, 'Congratulations! Welcome to Remote Ghar AI', $html);
-        }
+        MailerService::send(
+            $user->email,
+            'Congratulations! Welcome to Remote Ghar AI',
+            new RegistrationWelcomeMail($user),
+            'emails.registration-welcome',
+            ['user' => $user],
+            'welcome'
+        );
 
         Auth::login($user);
         $request->session()->regenerate();

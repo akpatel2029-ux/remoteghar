@@ -6,6 +6,7 @@ use App\Models\BlogPost;
 use App\Models\Project;
 use App\Models\SiteSetting;
 use App\Models\User;
+use App\Services\GoogleSheetSyncService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -35,12 +36,17 @@ class DatabaseSeeder extends Seeder
             'instagram_handle' => 'remotegharai',
             'support_email' => 'mdsarfraz@remoteghar.com',
             'footer_text' => '© 2026 Remote Ghar AI · INDIA',
-            'google_sheet_webhook_url' => 'https://script.google.com/macros/s/AKfycby63W_171UP7dZbxrgCsqLHpZuJT9vFvE8HpsP1-3rVJmeBLQ0z4L7bO9YcnMAR8dgo/exec',
+            'google_sheet_webhook_url' => GoogleSheetSyncService::DEFAULT_WEBHOOK_URL,
         ];
 
         foreach ($settings as $key => $value) {
             SiteSetting::firstOrCreate(['key' => $key], ['value' => $value]);
         }
+
+        // Automatically upgrade legacy broken Apps Script URL if still stored
+        SiteSetting::where('key', 'google_sheet_webhook_url')
+            ->where('value', GoogleSheetSyncService::LEGACY_WEBHOOK_URL)
+            ->update(['value' => GoogleSheetSyncService::DEFAULT_WEBHOOK_URL]);
 
         // Seed starter Projects if empty (so / and /projects always load data when Google Sheet is empty/unavailable)
         if (Project::count() === 0) {

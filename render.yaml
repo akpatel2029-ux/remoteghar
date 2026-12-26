@@ -39,3 +39,5 @@ services:
         value: chatzonehelp@gmail.com
       - key: MAIL_FROM_NAME
         value: "Remote Ghar AI"
+      - key: GOOGLE_SHEET_WEBHOOK_URL
+        value: https://script.google.com/macros/s/AKfycbyQxSQog07bOzTgmdwmrwXQQYrlW0LqZtDpVn97qcAhvxCfqgi2vaUXHa3CEYmloN1p/exec

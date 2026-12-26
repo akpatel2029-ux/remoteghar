@@ -17,6 +17,7 @@ use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Services\GoogleSheetSyncService;
+use App\Services\MailerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -506,18 +507,14 @@ class PublicController extends Controller
             return false;
         }
 
-        try {
-            Mail::to($email)->send(new QueryTicketCreatedMail($query));
-            return true;
-        } catch (\Throwable $e) {
-            Log::warning('Ticket created SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
-            $html = view('emails.query-ticket-created', ['queryRecord' => $query])->render();
-            return GoogleSheetSyncService::sendEmail(
-                $email,
-                'Support Ticket Generated [' . ($query->ticket_id ?? 'RG-TKT') . '] — Remote Ghar AI',
-                $html
-            );
-        }
+        return MailerService::send(
+            $email,
+            'Support Ticket Generated [' . ($query->ticket_id ?? 'RG-TKT') . '] — Remote Ghar AI',
+            new QueryTicketCreatedMail($query),
+            'emails.query-ticket-created',
+            ['queryRecord' => $query],
+            'ticket_created'
+        );
     }
 
     public function storeVendor(Request $request): RedirectResponse

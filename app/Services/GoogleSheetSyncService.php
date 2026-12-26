@@ -24,14 +24,15 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleSheetSyncService
 {
-    public const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby63W_171UP7dZbxrgCsqLHpZuJT9vFvE8HpsP1-3rVJmeBLQ0z4L7bO9YcnMAR8dgo/exec';
+    public const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyQxSQog07bOzTgmdwmrwXQQYrlW0LqZtDpVn97qcAhvxCfqgi2vaUXHa3CEYmloN1p/exec';
+    public const LEGACY_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycby63W_171UP7dZbxrgCsqLHpZuJT9vFvE8HpsP1-3rVJmeBLQ0z4L7bO9YcnMAR8dgo/exec';
     public const DEFAULT_SPREADSHEET_ID = '1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ';
 
     public static function getWebhookUrl(): ?string
     {
         $url = SiteSetting::getValue('google_sheet_webhook_url');
         $url = $url ? trim($url) : '';
-        if ($url !== '') {
+        if ($url !== '' && $url !== self::LEGACY_WEBHOOK_URL) {
             return $url;
         }
         $envUrl = trim((string) env('GOOGLE_SHEET_WEBHOOK_URL', ''));
@@ -206,6 +207,13 @@ class GoogleSheetSyncService
             $restoredCounts = self::applyRestoredData($data);
             $totalRows = array_sum($restoredCounts);
             if ($totalRows === 0) {
+                // Sheet is empty while local DB has seeded/created data: auto-push so Sheet stays populated without manual Sync
+                if (Project::count() > 0 || User::count() > 0) {
+                    $push = self::syncFullDatabase();
+                    if ($push['ok']) {
+                        return ['ok' => true, 'message' => "Google Sheet was empty; auto-synced local database to {$source}!"];
+                    }
+                }
                 return ['ok' => true, 'message' => "Connected to {$source}, but all sheets are currently empty (0 rows)."];
             }
             return ['ok' => true, 'message' => "Database restored {$totalRows} records from {$source} successfully!"];

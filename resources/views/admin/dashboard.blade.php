@@ -35,7 +35,7 @@
     </div>
 
     {{-- Analytics KPI Grid --}}
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
+    <div class="grid grid-cols-2 md:grid-cols-6 gap-3 mt-6">
         <div class="rounded-2xl border border-white/10 bg-[#13132b] p-4">
             <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Projects</div>
             <div class="mt-1 font-mono text-2xl font-bold text-white">{{ $stats['projects'] }}</div>
@@ -49,12 +49,21 @@
             <div class="mt-1 font-mono text-2xl font-bold text-white">{{ $teamMembers->count() }}</div>
         </div>
         <div class="rounded-2xl border border-white/10 bg-[#13132b] p-4">
-            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Pending Queries</div>
+            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Pending Tickets</div>
             <div class="mt-1 font-mono text-2xl font-bold text-amber-300">{{ $stats['queries_pending'] }}</div>
         </div>
         <div class="rounded-2xl border border-white/10 bg-[#13132b] p-4">
             <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Trainers / QA</div>
             <div class="mt-1 font-mono text-2xl font-bold text-emerald-400">{{ $stats['trainers'] }} / {{ $stats['pending_reviews'] }}</div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-[#13132b] p-4">
+            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Mail Pass / Fail</div>
+            <div class="mt-1 font-mono text-2xl font-bold">
+                <span class="text-emerald-400">{{ $mailStats['passed'] ?? 0 }}</span>
+                <span class="text-[#f5f3ef]/35 text-lg">/</span>
+                <span class="text-rose-400">{{ $mailStats['failed'] ?? 0 }}</span>
+            </div>
+            <div class="text-[10px] text-[#f5f3ef]/50 mt-0.5">Total: {{ $mailStats['total'] ?? 0 }}</div>
         </div>
     </div>
 
@@ -317,6 +326,44 @@
                     </div>
                     <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs border border-[#fe5015] text-[#fe5015] hover:bg-[#fe5015] hover:text-white">Save Sheet URL</button>
                 </form>
+            </div>
+
+            {{-- Mail Delivery Stats & Logs --}}
+            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="font-mono font-bold text-base text-white">Mail Delivery Logs</h2>
+                    <div class="font-mono text-[11px]">
+                        <span class="text-emerald-400">Pass: {{ $mailStats['passed'] ?? 0 }}</span>
+                        <span class="text-white/30 mx-1">·</span>
+                        <span class="text-rose-400">Fail: {{ $mailStats['failed'] ?? 0 }}</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mb-3 text-[11px] font-mono">
+                    <div class="p-2 rounded-lg bg-[#0f0f24]/80 border border-white/10 text-[#f5f3ef]/75">
+                        SMTP Pass: <strong class="text-white">{{ $mailStats['smtp_passed'] ?? 0 }}</strong>
+                    </div>
+                    <div class="p-2 rounded-lg bg-[#0f0f24]/80 border border-white/10 text-[#f5f3ef]/75">
+                        Apps Script Pass: <strong class="text-white">{{ $mailStats['script_passed'] ?? 0 }}</strong>
+                    </div>
+                </div>
+                <div class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                    @forelse($recentMailLogs ?? [] as $ml)
+                        <div class="p-2 rounded-lg bg-[#0f0f24]/80 border border-white/10">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-white truncate">{{ $ml->to_email }}</span>
+                                <span class="font-mono text-[10px] uppercase px-1.5 py-0.5 rounded {{ $ml->status === 'passed' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300' }}">
+                                    {{ $ml->status }} ({{ $ml->driver }})
+                                </span>
+                            </div>
+                            <div class="text-[11px] text-[#f5f3ef]/60 truncate">{{ $ml->subject }}</div>
+                            @if($ml->error_message)
+                                <div class="text-[10px] text-rose-300/90 mt-0.5 truncate">{{ $ml->error_message }}</div>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="text-[#f5f3ef]/50">No emails sent yet.</p>
+                    @endforelse
+                </div>
             </div>
 
             {{-- Subscribers --}}

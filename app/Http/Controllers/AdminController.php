@@ -6,6 +6,7 @@ use App\Mail\CertificateApprovedMail;
 use App\Mail\QueryTicketSolvedMail;
 use App\Models\Certification;
 use App\Models\GapAudit;
+use App\Models\MailLog;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
 use App\Models\Project;
@@ -17,6 +18,7 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Services\GoogleSheetSyncService;
+use App\Services\MailerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,6 +70,15 @@ class AdminController extends Controller
             'gap_audits' => GapAudit::count(),
         ];
 
+        $mailStats = [
+            'total' => MailLog::count(),
+            'passed' => MailLog::where('status', 'passed')->count(),
+            'failed' => MailLog::where('status', 'failed')->count(),
+            'smtp_passed' => MailLog::where('status', 'passed')->where('driver', 'smtp')->count(),
+            'script_passed' => MailLog::where('status', 'passed')->where('driver', 'apps_script')->count(),
+        ];
+        $recentMailLogs = MailLog::latest()->take(12)->get();
+
         return view('admin.dashboard', compact(
             'settings',
             'sheetUrl',
@@ -80,7 +91,9 @@ class AdminController extends Controller
             'certifications',
             'subscribers',
             'teamMembers',
-            'stats'
+            'stats',
+            'mailStats',
+            'recentMailLogs'
         ));
     }
 
@@ -278,18 +291,14 @@ class AdminController extends Controller
         $emailSent = false;
         $email = $freshQuery->extractEmail();
         if ($email) {
-            try {
-                Mail::to($email)->send(new QueryTicketSolvedMail($freshQuery));
-                $emailSent = true;
-            } catch (\Throwable $e) {
-                Log::warning('Ticket solved SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
-                $html = view('emails.query-ticket-solved', ['queryRecord' => $freshQuery])->render();
-                $emailSent = GoogleSheetSyncService::sendEmail(
-                    $email,
-                    'Ticket Solved [' . $ticketId . '] — Remote Ghar AI',
-                    $html
-                );
-            }
+            $emailSent = MailerService::send(
+                $email,
+                'Ticket Solved [' . $ticketId . '] — Remote Ghar AI',
+                new QueryTicketSolvedMail($freshQuery),
+                'emails.query-ticket-solved',
+                ['queryRecord' => $freshQuery],
+                'ticket_solved'
+            );
         }
 
         return back()->with(
@@ -414,27 +423,22 @@ class AdminController extends Controller
         GoogleSheetSyncService::upsertRow('Certifications', GoogleSheetSyncService::formatCertificationRow($cert));
         $email = $cert->applicant_email ?? ($cert->user->email ?? null);
         if ($email) {
-            try {
-                Mail::to($email)->send(new CertificateApprovedMail($cert));
-            } catch (\Throwable $e) {
-                Log::warning('Certificate SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
-                $recipientName = $cert->applicant_name ?? ($cert->user->name ?? 'Candidate');
-                $html = view('emails.certificate-approved', [
-                    'certification' => $cert,
-                    'recipientName' => $recipientName,
-                ])->render();
-                $attachHtml = view('emails.certificate-attachment', [
-                    'certification' => $cert,
-                    'recipientName' => $recipientName,
-                ])->render();
-                GoogleSheetSyncService::sendEmail(
-                    $email,
-                    'Congratulations! Your Remote Ghar AI Certificate is Approved',
-                    $html,
-                    'RemoteGharAI-Certificate-' . $code . '.html',
-                    $attachHtml
-                );
-            }
+            $recipientName = $cert->applicant_name ?? ($cert->user->name ?? 'Candidate');
+            $attachHtml = view('emails.certificate-attachment', [
+                'certification' => $cert,
+                'recipientName' => $recipientName,
+            ])->render();
+
+            MailerService::send(
+                $email,
+                'Congratulations! Your Remote Ghar AI Certificate is Approved',
+                new CertificateApprovedMail($cert),
+                'emails.certificate-approved',
+                ['certification' => $cert, 'recipientName' => $recipientName],
+                'certificate',
+                'RemoteGharAI-Certificate-' . $code . '.html',
+                $attachHtml
+            );
         }
 
         return back()->with('success', 'Certificate approved (' . $code . ') and email sent with attached certificate!');

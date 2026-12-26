@@ -243,6 +243,8 @@ class RemoteGharTest extends TestCase
         $this->get('/admin')
             ->assertStatus(200)
             ->assertSee('Open Google Sheet')
+            ->assertSee('Mail Pass / Fail')
+            ->assertSee('Mail Delivery Logs')
             ->assertSee($query->ticket_id);
 
         $solveResponse = $this->put("/admin/queries/{$query->id}", [
@@ -265,5 +267,16 @@ class RemoteGharTest extends TestCase
         $this->assertStringContainsString($query->ticket_id, $rendered);
         $this->assertStringContainsString('Payouts are processed every Friday via Bank-to-Bank or UPI.', $rendered);
         $this->assertStringNotContainsString('http://localhost', $rendered);
+
+        $this->assertDatabaseHas('mail_logs', [
+            'to_email' => 'aarti@example.com',
+            'type' => 'ticket_created',
+            'status' => 'passed',
+        ]);
+        $this->assertDatabaseHas('mail_logs', [
+            'to_email' => 'aarti@example.com',
+            'type' => 'ticket_solved',
+            'status' => 'passed',
+        ]);
     }
 }
