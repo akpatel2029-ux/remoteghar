@@ -355,6 +355,7 @@
                     <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">COMPANY</p>
                     <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
                         <a href="{{ route('about') }}" class="hover:text-[#fe5015]">About Us</a>
+                        <a href="{{ route('home') }}#partners" class="hover:text-[#fe5015]">Partners</a>
                         <a href="{{ route('about') }}" class="hover:text-[#fe5015]">Hamare Bareme</a>
                         <a href="{{ route('contact') }}" class="hover:text-[#fe5015]">Contact Us</a>
                         <a href="{{ route('privacy') }}" class="hover:text-[#fe5015]">Privacy Policy</a>
