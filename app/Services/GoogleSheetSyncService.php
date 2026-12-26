@@ -2,9 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\BlogPost;
 use App\Models\Certification;
 use App\Models\Feedback;
+use App\Models\GapAudit;
 use App\Models\Payout;
+use App\Models\PlatformNotification;
 use App\Models\Project;
 use App\Models\Query;
 use App\Models\SiteSetting;
@@ -14,6 +17,8 @@ use App\Models\TeamMember;
 use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -29,6 +34,34 @@ class GoogleSheetSyncService
         return $url !== '' ? $url : self::DEFAULT_WEBHOOK_URL;
     }
 
+    public static function getSpreadsheetUrl(): string
+    {
+        return 'https://docs.google.com/spreadsheets/d/' . self::DEFAULT_SPREADSHEET_ID . '/edit';
+    }
+
+    /**
+     * Automatically pull from Google Sheet if cache expired (every 120s) or DB is empty,
+     * so data appears directly on the website without manual sync.
+     */
+    public static function ensureAutoSynced(): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        if (Cache::has('rg_sheet_auto_pull_lock')) {
+            return;
+        }
+
+        Cache::put('rg_sheet_auto_pull_lock', true, now()->addSeconds(120));
+
+        try {
+            self::restoreFromGoogleSheet(5);
+        } catch (\Throwable $e) {
+            Log::debug('Auto sheet pull skipped: ' . $e->getMessage());
+        }
+    }
+
     public static function syncFullDatabase(): array
     {
         $url = self::getWebhookUrl();
@@ -37,42 +70,8 @@ class GoogleSheetSyncService
         }
 
         $data = [
-            'Users' => User::orderBy('id')->get()->map(fn ($u) => [
-                $u->id,
-                $u->name,
-                $u->email,
-                $u->password,
-                $u->is_admin ? 'Yes' : 'No',
-                $u->role ?? 'trainer',
-                $u->phone ?? '',
-                $u->city ?? '',
-                $u->languages ?? '',
-                $u->skills ?? '',
-                $u->tier ?? 'Bronze',
-                $u->certification_level ?? 0,
-                $u->upi_id ?? '',
-                $u->is_verified ? 'Yes' : 'No',
-                optional($u->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'Projects' => Project::orderBy('id')->get()->map(fn ($p) => [
-                $p->id,
-                $p->title,
-                $p->category,
-                $p->language,
-                $p->service_type,
-                $p->task_rate,
-                $p->status,
-                optional($p->start_date)->format('Y-m-d'),
-                optional($p->end_date)->format('Y-m-d'),
-                optional($p->deadline)->format('Y-m-d'),
-                $p->whatsapp_group_link,
-                $p->community_name,
-                $p->positions_info,
-                $p->description,
-                optional($p->updated_at)->toDateTimeString(),
-            ])->values()->all(),
-
+            'Users' => User::orderBy('id')->get()->map(fn ($u) => self::formatUserRow($u))->values()->all(),
+            'Projects' => Project::orderBy('id')->get()->map(fn ($p) => self::formatProjectRow($p))->values()->all(),
             'UpcomingTasks' => UpcomingTask::orderBy('id')->get()->map(fn ($t) => [
                 $t->id,
                 $t->project_id,
@@ -83,91 +82,12 @@ class GoogleSheetSyncService
                 $t->description,
                 optional($t->updated_at)->toDateTimeString(),
             ])->values()->all(),
-
-            'TeamMembers' => TeamMember::orderBy('id')->get()->map(fn ($m) => [
-                $m->id,
-                $m->name,
-                $m->role,
-                $m->type,
-                $m->image,
-                $m->bio,
-                $m->sort_order,
-                $m->is_active ? 'Yes' : 'No',
-                optional($m->updated_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'VendorApplications' => VendorApplication::orderBy('id')->get()->map(fn ($v) => [
-                $v->id,
-                $v->name,
-                $v->email,
-                $v->whatsapp,
-                $v->experience,
-                $v->team_size,
-                $v->skills,
-                $v->message,
-                $v->status,
-                $v->admin_note,
-                optional($v->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'Queries' => Query::orderBy('id')->get()->map(fn ($q) => [
-                $q->id,
-                $q->name,
-                $q->persona_type ?? 'general',
-                $q->contact,
-                $q->project_name,
-                $q->question,
-                $q->admin_answer,
-                $q->status,
-                $q->is_public ? 'Yes' : 'No',
-                optional($q->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'Certifications' => Certification::orderBy('id')->get()->map(fn ($c) => [
-                $c->id,
-                $c->user_id,
-                $c->applicant_name ?? '',
-                $c->applicant_email ?? '',
-                $c->level,
-                $c->language,
-                $c->project_name ?? '',
-                $c->score,
-                $c->status,
-                $c->certificate_code ?? '',
-                optional($c->issued_at)->toDateTimeString(),
-                optional($c->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'TaskAssignments' => TaskAssignment::orderBy('id')->get()->map(fn ($a) => [
-                $a->id,
-                $a->user_id,
-                $a->project_id,
-                $a->task_id ?? '',
-                $a->title,
-                $a->instructions ?? '',
-                $a->status,
-                $a->submission_text ?? '',
-                $a->submission_url ?? '',
-                $a->qa_score ?? '',
-                $a->reviewer_notes ?? '',
-                $a->payout_amount,
-                optional($a->submitted_at)->toDateTimeString(),
-                optional($a->reviewed_at)->toDateTimeString(),
-                optional($a->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
-            'Payouts' => Payout::orderBy('id')->get()->map(fn ($p) => [
-                $p->id,
-                $p->user_id,
-                $p->amount,
-                $p->method,
-                $p->reference_no ?? '',
-                $p->status,
-                $p->notes ?? '',
-                optional($p->paid_at)->toDateTimeString(),
-                optional($p->created_at)->toDateTimeString(),
-            ])->values()->all(),
-
+            'TeamMembers' => TeamMember::orderBy('id')->get()->map(fn ($m) => self::formatTeamMemberRow($m))->values()->all(),
+            'VendorApplications' => VendorApplication::orderBy('id')->get()->map(fn ($v) => self::formatVendorRow($v))->values()->all(),
+            'Queries' => Query::orderBy('id')->get()->map(fn ($q) => self::formatQueryRow($q))->values()->all(),
+            'Certifications' => Certification::orderBy('id')->get()->map(fn ($c) => self::formatCertificationRow($c))->values()->all(),
+            'TaskAssignments' => TaskAssignment::orderBy('id')->get()->map(fn ($a) => self::formatAssignmentRow($a))->values()->all(),
+            'Payouts' => Payout::orderBy('id')->get()->map(fn ($p) => self::formatPayoutRow($p))->values()->all(),
             'Feedbacks' => Feedback::orderBy('id')->get()->map(fn ($f) => [
                 $f->id,
                 $f->name,
@@ -177,14 +97,42 @@ class GoogleSheetSyncService
                 $f->is_approved ? 'Yes' : 'No',
                 optional($f->created_at)->toDateTimeString(),
             ])->values()->all(),
-
             'Subscribers' => Subscriber::orderBy('id')->get()->map(fn ($s) => [
                 $s->id,
                 $s->email,
                 $s->mobile,
                 optional($s->created_at)->toDateTimeString(),
             ])->values()->all(),
-
+            'BlogPosts' => BlogPost::orderBy('id')->get()->map(fn ($b) => [
+                $b->id,
+                $b->slug,
+                $b->title,
+                $b->category,
+                $b->language_tag,
+                $b->excerpt,
+                $b->content,
+                $b->author,
+                $b->read_time,
+                $b->is_published ? 'Yes' : 'No',
+                optional($b->published_at)->toDateTimeString(),
+                optional($b->created_at)->toDateTimeString(),
+            ])->values()->all(),
+            'GapAudits' => GapAudit::orderBy('id')->get()->map(fn ($g) => [
+                $g->id,
+                $g->prompt,
+                $g->diagnosis,
+                $g->recommended_service,
+                optional($g->created_at)->toDateTimeString(),
+            ])->values()->all(),
+            'PlatformNotifications' => PlatformNotification::orderBy('id')->get()->map(fn ($n) => [
+                $n->id,
+                $n->user_id ?? '',
+                $n->title,
+                $n->message,
+                $n->type,
+                $n->is_read ? 'Yes' : 'No',
+                optional($n->created_at)->toDateTimeString(),
+            ])->values()->all(),
             'SiteSettings' => SiteSetting::orderBy('id')->get()->map(fn ($s) => [
                 $s->key,
                 $s->value,
@@ -201,7 +149,7 @@ class GoogleSheetSyncService
             if ($response->successful()) {
                 $json = $response->json();
                 if (is_array($json) && ($json['status'] ?? '') === 'ok') {
-                    return ['ok' => true, 'message' => 'All 12 database tables synced to Google Sheet successfully!'];
+                    return ['ok' => true, 'message' => 'All 15 database tables synced to Google Sheet successfully!'];
                 }
                 if (str_contains($response->body(), 'accounts.google.com')) {
                     return ['ok' => false, 'message' => 'Google Apps Script requires login. Set Web App access to "Anyone".'];
@@ -210,7 +158,7 @@ class GoogleSheetSyncService
             }
 
             if ($response->status() === 401) {
-                return ['ok' => false, 'message' => 'HTTP 401 Unauthorized: In Google Apps Script -> Deploy -> Manage deployments -> Edit -> set "Execute as: Me" and "Who has access: Anyone" (not "Only myself" or "Anyone with Google account").'];
+                return ['ok' => false, 'message' => 'HTTP 401 Unauthorized: In Google Apps Script -> Deploy -> Manage deployments -> Edit -> set "Execute as: Me" and "Who has access: Anyone".'];
             }
 
             return ['ok' => false, 'message' => 'Google Sheet responded with HTTP ' . $response->status()];
@@ -220,7 +168,7 @@ class GoogleSheetSyncService
         }
     }
 
-    public static function restoreFromGoogleSheet(): array
+    public static function restoreFromGoogleSheet(int $timeoutSeconds = 12): array
     {
         $url = self::getWebhookUrl();
         $data = null;
@@ -228,7 +176,7 @@ class GoogleSheetSyncService
 
         if ($url) {
             try {
-                $response = Http::timeout(20)->post($url, ['action' => 'restore_all']);
+                $response = Http::timeout($timeoutSeconds)->post($url, ['action' => 'restore_all']);
                 if ($response->successful()) {
                     $json = $response->json();
                     if (is_array($json) && ($json['status'] ?? '') === 'ok' && is_array($json['data'] ?? null)) {
@@ -244,9 +192,9 @@ class GoogleSheetSyncService
 
         if ($data === null) {
             $source = 'Google Sheet CSV';
-            $data = self::fetchAllTabsFromPublicCsv();
+            $data = self::fetchAllTabsFromPublicCsv($timeoutSeconds);
             if ($data === null) {
-                return ['ok' => false, 'message' => 'Restore failed: Apps Script returned HTTP 401 and public Google Sheet CSV fallback could not be reached.'];
+                return ['ok' => false, 'message' => 'Restore failed: Apps Script and public Google Sheet CSV fallback could not be reached.'];
             }
         }
 
@@ -254,7 +202,7 @@ class GoogleSheetSyncService
             $restoredCounts = self::applyRestoredData($data);
             $totalRows = array_sum($restoredCounts);
             if ($totalRows === 0) {
-                return ['ok' => true, 'message' => "Connected to {$source}, but all 12 sheets are currently empty (0 rows)."];
+                return ['ok' => true, 'message' => "Connected to {$source}, but all sheets are currently empty (0 rows)."];
             }
             return ['ok' => true, 'message' => "Database restored {$totalRows} records from {$source} successfully!"];
         } catch (\Throwable $e) {
@@ -263,22 +211,31 @@ class GoogleSheetSyncService
         }
     }
 
-    private static function fetchAllTabsFromPublicCsv(): ?array
+    private static function fetchAllTabsFromPublicCsv(int $timeoutSeconds = 6): ?array
     {
         $tabs = [
             'Users', 'Projects', 'UpcomingTasks', 'TeamMembers',
             'VendorApplications', 'Queries', 'Certifications',
-            'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers', 'SiteSettings',
+            'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
+            'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
         ];
 
         $data = [];
         $anySuccess = false;
 
-        foreach ($tabs as $tab) {
-            try {
-                $csvUrl = 'https://docs.google.com/spreadsheets/d/' . self::DEFAULT_SPREADSHEET_ID . '/gviz/tq?tqx=out:csv&sheet=' . urlencode($tab);
-                $res = Http::timeout(10)->get($csvUrl);
-                if (!$res->successful()) {
+        try {
+            $responses = Http::pool(function (Pool $pool) use ($tabs, $timeoutSeconds) {
+                $reqs = [];
+                foreach ($tabs as $tab) {
+                    $csvUrl = 'https://docs.google.com/spreadsheets/d/' . self::DEFAULT_SPREADSHEET_ID . '/gviz/tq?tqx=out:csv&sheet=' . urlencode($tab);
+                    $reqs[$tab] = $pool->as($tab)->timeout($timeoutSeconds)->get($csvUrl);
+                }
+                return $reqs;
+            });
+
+            foreach ($tabs as $tab) {
+                $res = $responses[$tab] ?? null;
+                if (!$res || $res instanceof \Throwable || !$res->successful()) {
                     $data[$tab] = [];
                     continue;
                 }
@@ -302,10 +259,10 @@ class GoogleSheetSyncService
                     $rows[] = $parsed;
                 }
                 $data[$tab] = $rows;
-            } catch (\Throwable $e) {
-                Log::warning("CSV fetch failed for tab {$tab}: " . $e->getMessage());
-                $data[$tab] = [];
             }
+        } catch (\Throwable $e) {
+            Log::warning('Pooled CSV fetch failed: ' . $e->getMessage());
+            return null;
         }
 
         return $anySuccess ? $data : null;
@@ -318,6 +275,7 @@ class GoogleSheetSyncService
         $counts['Users'] = 0;
         foreach ($d['Users'] ?? [] as $row) {
             if (empty($row[2])) continue;
+            $hasBioCol = count($row) >= 16;
             User::updateOrCreate(
                 ['email' => strtolower(trim((string) $row[2]))],
                 [
@@ -332,7 +290,8 @@ class GoogleSheetSyncService
                     'tier' => $row[10] ?: 'Bronze',
                     'certification_level' => (int) ($row[11] ?: 0),
                     'upi_id' => $row[12] ?: null,
-                    'is_verified' => ($row[13] ?? '') === 'Yes',
+                    'bio' => $hasBioCol ? ($row[13] ?: null) : null,
+                    'is_verified' => ($hasBioCol ? ($row[14] ?? '') : ($row[13] ?? '')) === 'Yes',
                 ]
             );
             $counts['Users']++;
@@ -341,6 +300,7 @@ class GoogleSheetSyncService
         $counts['Projects'] = 0;
         foreach ($d['Projects'] ?? [] as $row) {
             if (empty($row[1])) continue;
+            $hasFeaturedCol = count($row) >= 16;
             Project::updateOrCreate(
                 ['id' => (int) $row[0]],
                 [
@@ -356,7 +316,8 @@ class GoogleSheetSyncService
                     'whatsapp_group_link' => $row[10] ?: null,
                     'community_name' => $row[11] ?: null,
                     'positions_info' => $row[12] ?: null,
-                    'description' => $row[13] ?: '',
+                    'is_featured' => $hasFeaturedCol ? (($row[13] ?? '') === 'Yes') : false,
+                    'description' => ($hasFeaturedCol ? ($row[14] ?? '') : ($row[13] ?? '')) ?: '',
                 ]
             );
             $counts['Projects']++;
@@ -419,20 +380,45 @@ class GoogleSheetSyncService
 
         $counts['Queries'] = 0;
         foreach ($d['Queries'] ?? [] as $row) {
-            if (empty($row[5])) continue;
-            Query::updateOrCreate(
-                ['id' => (int) $row[0]],
-                [
-                    'name' => $row[1] ?: 'User',
-                    'persona_type' => $row[2] ?: 'general',
-                    'contact' => $row[3] ?: '',
-                    'project_name' => $row[4] ?: null,
-                    'question' => $row[5],
-                    'admin_answer' => $row[6] ?: null,
-                    'status' => in_array($row[7] ?? '', ['pending', 'answered', 'resolved']) ? $row[7] : 'pending',
-                    'is_public' => ($row[8] ?? 'Yes') === 'Yes',
-                ]
-            );
+            // Support both new 14-column schema (with Ticket ID) and legacy 10-column schema
+            $isNewSchema = count($row) >= 13;
+            $question = $isNewSchema ? ($row[8] ?? '') : ($row[5] ?? '');
+            if (empty($question)) continue;
+
+            if ($isNewSchema) {
+                Query::updateOrCreate(
+                    ['id' => (int) $row[0]],
+                    [
+                        'ticket_id' => $row[1] ?: ('RG-TKT-' . str_pad((string) $row[0], 5, '0', STR_PAD_LEFT)),
+                        'name' => $row[2] ?: 'User',
+                        'persona_type' => $row[3] ?: 'general',
+                        'company' => $row[4] ?: null,
+                        'service_interest' => $row[5] ?: null,
+                        'contact' => $row[6] ?: '',
+                        'project_name' => $row[7] ?: null,
+                        'question' => $question,
+                        'admin_answer' => $row[9] ?: null,
+                        'status' => in_array($row[10] ?? '', ['pending', 'answered', 'resolved']) ? $row[10] : 'pending',
+                        'is_public' => ($row[11] ?? 'Yes') === 'Yes',
+                        'resolved_at' => !empty($row[12]) ? $row[12] : null,
+                    ]
+                );
+            } else {
+                Query::updateOrCreate(
+                    ['id' => (int) $row[0]],
+                    [
+                        'ticket_id' => 'RG-TKT-' . str_pad((string) $row[0], 5, '0', STR_PAD_LEFT),
+                        'name' => $row[1] ?: 'User',
+                        'persona_type' => $row[2] ?: 'general',
+                        'contact' => $row[3] ?: '',
+                        'project_name' => $row[4] ?: null,
+                        'question' => $question,
+                        'admin_answer' => $row[6] ?: null,
+                        'status' => in_array($row[7] ?? '', ['pending', 'answered', 'resolved']) ? $row[7] : 'pending',
+                        'is_public' => ($row[8] ?? 'Yes') === 'Yes',
+                    ]
+                );
+            }
             $counts['Queries']++;
         }
 
@@ -534,6 +520,58 @@ class GoogleSheetSyncService
             $counts['Subscribers']++;
         }
 
+        $counts['BlogPosts'] = 0;
+        foreach ($d['BlogPosts'] ?? [] as $row) {
+            if (empty($row[1]) || empty($row[2])) continue;
+            BlogPost::updateOrCreate(
+                ['slug' => $row[1]],
+                [
+                    'title' => $row[2],
+                    'category' => $row[3] ?: 'AI OPERATIONS',
+                    'language_tag' => $row[4] ?: 'EN',
+                    'excerpt' => $row[5] ?: '',
+                    'content' => $row[6] ?: '',
+                    'author' => $row[7] ?: 'Remote Ghar Research',
+                    'read_time' => $row[8] ?: '5 min read',
+                    'is_published' => ($row[9] ?? 'Yes') === 'Yes',
+                    'published_at' => !empty($row[10]) ? $row[10] : now(),
+                ]
+            );
+            $counts['BlogPosts']++;
+        }
+
+        $counts['GapAudits'] = 0;
+        foreach ($d['GapAudits'] ?? [] as $row) {
+            if (empty($row[1])) continue;
+            GapAudit::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'prompt' => $row[1],
+                    'diagnosis' => $row[2] ?: '',
+                    'recommended_service' => $row[3] ?: 'AI Model Training & RLHF',
+                ]
+            );
+            $counts['GapAudits']++;
+        }
+
+        $counts['PlatformNotifications'] = 0;
+        foreach ($d['PlatformNotifications'] ?? [] as $row) {
+            if (empty($row[2])) continue;
+            $userId = !empty($row[1]) ? (int) $row[1] : null;
+            if ($userId && !User::find($userId)) continue;
+            PlatformNotification::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'user_id' => $userId,
+                    'title' => $row[2],
+                    'message' => $row[3] ?: '',
+                    'type' => $row[4] ?: 'info',
+                    'is_read' => ($row[5] ?? 'No') === 'Yes',
+                ]
+            );
+            $counts['PlatformNotifications']++;
+        }
+
         $counts['SiteSettings'] = 0;
         foreach ($d['SiteSettings'] ?? [] as $row) {
             if (empty($row[0])) continue;
@@ -549,20 +587,74 @@ class GoogleSheetSyncService
 
     public static function appendRow(string $sheet, array $row): void
     {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
         $url = self::getWebhookUrl();
         if (!$url) {
             return;
         }
 
-        try {
-            Http::timeout(12)->post($url, [
-                'action' => 'append_row',
-                'sheet' => $sheet,
-                'row' => $row,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Google Sheet append failed: ' . $e->getMessage());
+        dispatch(function () use ($url, $sheet, $row) {
+            try {
+                Http::timeout(6)->post($url, [
+                    'action' => 'append_row',
+                    'sheet' => $sheet,
+                    'row' => $row,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Google Sheet append failed: ' . $e->getMessage());
+            }
+        })->afterResponse();
+    }
+
+    public static function upsertRow(string $sheet, array $row): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
         }
+
+        $url = self::getWebhookUrl();
+        if (!$url) {
+            return;
+        }
+
+        dispatch(function () use ($url, $sheet, $row) {
+            try {
+                Http::timeout(6)->post($url, [
+                    'action' => 'upsert_row',
+                    'sheet' => $sheet,
+                    'row' => $row,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Google Sheet upsert failed: ' . $e->getMessage());
+            }
+        })->afterResponse();
+    }
+
+    public static function deleteRow(string $sheet, int|string $id): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $url = self::getWebhookUrl();
+        if (!$url) {
+            return;
+        }
+
+        dispatch(function () use ($url, $sheet, $id) {
+            try {
+                Http::timeout(6)->post($url, [
+                    'action' => 'delete_row',
+                    'sheet' => $sheet,
+                    'id' => $id,
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Google Sheet delete failed: ' . $e->getMessage());
+            }
+        })->afterResponse();
     }
 
     public static function sendEmail(
@@ -572,6 +664,10 @@ class GoogleSheetSyncService
         ?string $attachmentName = null,
         ?string $attachmentHtml = null
     ): bool {
+        if (app()->runningUnitTests()) {
+            return false;
+        }
+
         $url = self::getWebhookUrl();
         if (!$url) {
             return false;
@@ -589,11 +685,163 @@ class GoogleSheetSyncService
                 $payload['attachmentName'] = $attachmentName;
                 $payload['attachmentHtml'] = $attachmentHtml;
             }
-            $res = Http::timeout(10)->post($url, $payload);
+            $res = Http::timeout(8)->post($url, $payload);
             return $res->successful() && ($res->json('status') === 'ok');
         } catch (\Throwable $e) {
             Log::warning('Google Apps Script email failed: ' . $e->getMessage());
             return false;
         }
+    }
+
+    // --- Row Formatters matching SHEET_SCHEMAS in Code.gs ---
+
+    public static function formatUserRow(User $u): array
+    {
+        return [
+            $u->id,
+            $u->name,
+            $u->email,
+            $u->password,
+            $u->is_admin ? 'Yes' : 'No',
+            $u->role ?? 'trainer',
+            $u->phone ?? '',
+            $u->city ?? '',
+            $u->languages ?? '',
+            $u->skills ?? '',
+            $u->tier ?? 'Bronze',
+            $u->certification_level ?? 0,
+            $u->upi_id ?? '',
+            $u->bio ?? '',
+            $u->is_verified ? 'Yes' : 'No',
+            optional($u->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatProjectRow(Project $p): array
+    {
+        return [
+            $p->id,
+            $p->title,
+            $p->category,
+            $p->language,
+            $p->service_type,
+            $p->task_rate,
+            $p->status,
+            optional($p->start_date)->format('Y-m-d'),
+            optional($p->end_date)->format('Y-m-d'),
+            optional($p->deadline)->format('Y-m-d'),
+            $p->whatsapp_group_link ?? '',
+            $p->community_name ?? '',
+            $p->positions_info ?? '',
+            $p->is_featured ? 'Yes' : 'No',
+            $p->description,
+            optional($p->updated_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatTeamMemberRow(TeamMember $m): array
+    {
+        return [
+            $m->id,
+            $m->name,
+            $m->role,
+            $m->type,
+            $m->image ?? '',
+            $m->bio ?? '',
+            $m->sort_order ?? 0,
+            $m->is_active ? 'Yes' : 'No',
+            optional($m->updated_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatVendorRow(VendorApplication $v): array
+    {
+        return [
+            $v->id,
+            $v->name,
+            $v->email,
+            $v->whatsapp,
+            $v->experience,
+            $v->team_size,
+            $v->skills ?? '',
+            $v->message ?? '',
+            $v->status,
+            $v->admin_note ?? '',
+            optional($v->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatQueryRow(Query $q): array
+    {
+        return [
+            $q->id,
+            $q->ticket_id ?? '',
+            $q->name,
+            $q->persona_type ?? 'general',
+            $q->company ?? '',
+            $q->service_interest ?? '',
+            $q->contact,
+            $q->project_name ?? '',
+            $q->question,
+            $q->admin_answer ?? '',
+            $q->status,
+            $q->is_public ? 'Yes' : 'No',
+            optional($q->resolved_at)->toDateTimeString(),
+            optional($q->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatCertificationRow(Certification $c): array
+    {
+        return [
+            $c->id,
+            $c->user_id,
+            $c->applicant_name ?? '',
+            $c->applicant_email ?? '',
+            $c->level,
+            $c->language,
+            $c->project_name ?? '',
+            $c->score,
+            $c->status,
+            $c->certificate_code ?? '',
+            optional($c->issued_at)->toDateTimeString(),
+            optional($c->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatAssignmentRow(TaskAssignment $a): array
+    {
+        return [
+            $a->id,
+            $a->user_id,
+            $a->project_id,
+            $a->task_id ?? '',
+            $a->title,
+            $a->instructions ?? '',
+            $a->status,
+            $a->submission_text ?? '',
+            $a->submission_url ?? '',
+            $a->qa_score ?? '',
+            $a->reviewer_notes ?? '',
+            $a->payout_amount,
+            optional($a->submitted_at)->toDateTimeString(),
+            optional($a->reviewed_at)->toDateTimeString(),
+            optional($a->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatPayoutRow(Payout $p): array
+    {
+        return [
+            $p->id,
+            $p->user_id,
+            $p->amount,
+            $p->method,
+            $p->reference_no ?? '',
+            $p->status,
+            $p->notes ?? '',
+            optional($p->paid_at)->toDateTimeString(),
+            optional($p->created_at)->toDateTimeString(),
+        ];
     }
 }

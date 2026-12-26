@@ -10,10 +10,15 @@
             <h1 class="font-mono font-bold text-2xl sm:text-3xl text-white">Remote Ghar AI Control Center</h1>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
+            <a href="{{ $sheetUrl ?? 'https://docs.google.com/spreadsheets/d/1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ/edit' }}"
+               target="_blank" rel="noopener"
+               class="rg-pill-btn px-4 py-2 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-white">
+                Open Google Sheet ↗
+            </a>
             <form method="POST" action="{{ route('admin.sheets.sync') }}">
                 @csrf
                 <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
-                    Sync to Google Sheet
+                    Sync to Sheet
                 </button>
             </form>
             <form method="POST" action="{{ route('admin.sheets.restore') }}">
@@ -125,22 +130,34 @@
                 @endforelse
             </div>
 
-            {{-- Live Chat & Contact Inquiries (Reply Here) --}}
+            {{-- Live Chat & Contact Inquiries (Support Tickets) --}}
             <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
-                <h2 class="font-mono font-bold text-lg text-white mb-4">Live Chat &amp; Inquiries</h2>
+                <h2 class="font-mono font-bold text-lg text-white mb-4">Support Tickets &amp; Live Chat</h2>
                 @forelse($queries as $q)
                     <div class="mb-3 last:mb-0 rounded-xl border border-white/10 bg-[#0f0f24]/85 p-4 text-xs">
-                        <div class="flex items-center justify-between">
-                            <strong class="text-white">{{ $q->name }} ({{ $q->persona_type }})</strong>
-                            <span class="font-mono text-[10px] uppercase text-[#fe5015]">{{ $q->status }}</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#fe5015]/20 border border-[#fe5015]/40 text-[#fe5015] font-bold">
+                                    {{ $q->ticket_id ?? ('RG-TKT-' . str_pad((string) $q->id, 5, '0', STR_PAD_LEFT)) }}
+                                </span>
+                                <strong class="text-white">{{ $q->name }} ({{ $q->persona_type }})</strong>
+                            </div>
+                            <span class="font-mono text-[10px] uppercase px-2 py-0.5 rounded-full {{ in_array($q->status, ['answered', 'resolved']) ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300' }}">
+                                {{ $q->status === 'resolved' ? 'Solved' : ucfirst($q->status) }}
+                            </span>
                         </div>
-                        <div class="text-[#f5f3ef]/55">{{ $q->contact }} @if($q->service_interest)· {{ $q->service_interest }}@endif</div>
+                        <div class="text-[#f5f3ef]/55 mt-1">{{ $q->contact }} @if($q->company)· {{ $q->company }}@endif @if($q->service_interest)· {{ $q->service_interest }}@endif</div>
                         <p class="mt-2 text-[#f5f3ef]/90">{{ $q->question }}</p>
+                        @if($q->admin_answer)
+                            <div class="mt-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-200">
+                                <strong class="font-mono text-[10px] uppercase">Solution:</strong> {{ $q->admin_answer }}
+                            </div>
+                        @endif
                         <form method="POST" action="{{ route('admin.queries.answer', $q) }}" class="mt-3 flex flex-wrap gap-2">
                             @csrf @method('PUT')
-                            <input type="text" name="admin_answer" value="{{ $q->admin_answer }}" required placeholder="Write reply to user..." class="flex-1 min-w-[180px] rounded-lg bg-[#13132b] border border-white/20 px-2.5 py-1.5 text-white">
-                            <input type="hidden" name="status" value="answered">
-                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#fe5015] text-white font-mono">Send Reply</button>
+                            <input type="text" name="admin_answer" value="{{ $q->admin_answer }}" required placeholder="Write solution / reply to user..." class="flex-1 min-w-[180px] rounded-lg bg-[#13132b] border border-white/20 px-2.5 py-1.5 text-white">
+                            <input type="hidden" name="status" value="resolved">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#fe5015] hover:bg-[#e5450e] text-white font-mono">Solve &amp; Email Ticket</button>
                         </form>
                     </div>
                 @empty
@@ -285,7 +302,13 @@
 
             {{-- Google Sheet Webhook Settings --}}
             <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
-                <h2 class="font-mono font-bold text-base text-white mb-2">Google Sheet &amp; App Settings</h2>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <h2 class="font-mono font-bold text-base text-white">Google Sheet &amp; App Settings</h2>
+                    <a href="{{ $sheetUrl ?? 'https://docs.google.com/spreadsheets/d/1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ/edit' }}"
+                       target="_blank" rel="noopener"
+                       class="font-mono text-[11px] text-[#fe5015] hover:underline">View Sheet ↗</a>
+                </div>
+                <p class="text-[11px] text-[#f5f3ef]/60 mb-3">Website auto-syncs with your Google Sheet. Use the link above to open your live sheet directly.</p>
                 <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-3 text-xs">
                     @csrf
                     <div>

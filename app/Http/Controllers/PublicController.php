@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\QueryTicketCreatedMail;
 use App\Models\BlogPost;
 use App\Models\Certification;
 use App\Models\Feedback;
@@ -20,6 +21,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
 use Illuminate\View\View;
 
@@ -27,6 +30,8 @@ class PublicController extends Controller
 {
     private function sharedData(): array
     {
+        GoogleSheetSyncService::ensureAutoSynced();
+
         $settings = SiteSetting::allAsArray();
         $projects = Project::orderByRaw("CASE status WHEN 'available' THEN 1 WHEN 'in_progress' THEN 2 WHEN 'upcoming' THEN 3 ELSE 4 END")
             ->orderBy('deadline')
@@ -217,20 +222,7 @@ class PublicController extends Controller
             'status' => 'pending',
         ]);
 
-        GoogleSheetSyncService::appendRow('Certifications', [
-            $cert->id,
-            $cert->user_id,
-            $cert->applicant_name,
-            $cert->applicant_email,
-            $cert->level,
-            $cert->language,
-            $cert->project_name ?? '',
-            $cert->score,
-            $cert->status,
-            '',
-            '',
-            optional($cert->created_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('Certifications', GoogleSheetSyncService::formatCertificationRow($cert));
 
         return redirect()->route('certification', ['email' => $email])
             ->with('success', 'Certificate application submitted! Once Admin approves, your certificate will show here and be emailed to ' . $email . '.');
@@ -311,6 +303,7 @@ class PublicController extends Controller
             ->values()
             ->map(fn ($m) => [
                 'id' => $m->id,
+                'ticket_id' => $m->ticket_id,
                 'name' => $m->name,
                 'question' => $m->question,
                 'admin_answer' => $m->admin_answer,
@@ -330,6 +323,7 @@ class PublicController extends Controller
         ]);
 
         $query = Query::create([
+            'ticket_id' => Query::generateTicketId(),
             'name' => $validated['name'],
             'persona_type' => 'live_chat',
             'contact' => $validated['contact'],
@@ -339,23 +333,19 @@ class PublicController extends Controller
             'is_public' => true,
         ]);
 
-        GoogleSheetSyncService::appendRow('Queries', [
-            $query->id,
-            $query->name,
-            $query->contact,
-            $query->project_name,
-            $query->question,
-            $query->admin_answer ?? '',
-            $query->status,
-            'Yes',
-            optional($query->created_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('Queries', GoogleSheetSyncService::formatQueryRow($query));
+
+        $emailSent = $this->sendTicketCreatedEmail($query);
 
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
+                'ticket_id' => $query->ticket_id,
+                'email_sent' => $emailSent,
+                'notice' => 'Ticket ' . $query->ticket_id . ' generated!' . ($emailSent ? ' Confirmation email sent.' : ''),
                 'message' => [
                     'id' => $query->id,
+                    'ticket_id' => $query->ticket_id,
                     'name' => $query->name,
                     'question' => $query->question,
                     'admin_answer' => $query->admin_answer,
@@ -365,7 +355,7 @@ class PublicController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Message sent to Remote Ghar AI Team! Our team will reply shortly.');
+        return back()->with('success', 'Ticket ' . $query->ticket_id . ' generated! Our team will reply shortly.' . ($emailSent ? ' Confirmation sent to your email.' : ''));
     }
 
     public function applyProject(Request $request, Project $project): JsonResponse|RedirectResponse
@@ -486,6 +476,7 @@ class PublicController extends Controller
         ]);
 
         $query = Query::create([
+            'ticket_id' => Query::generateTicketId(),
             'name' => $validated['name'],
             'persona_type' => $validated['persona_type'] ?? 'client',
             'company' => $validated['company'] ?? null,
@@ -497,19 +488,36 @@ class PublicController extends Controller
             'is_public' => false,
         ]);
 
-        GoogleSheetSyncService::appendRow('Queries', [
-            $query->id,
-            $query->name,
-            $query->contact,
-            $query->project_name ?? '',
-            $query->question,
-            '',
-            $query->status,
-            'No',
-            optional($query->created_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('Queries', GoogleSheetSyncService::formatQueryRow($query));
 
-        return back()->with('success', 'Thank you! Your inquiry has been received by Remote Ghar AI. Our team will respond shortly.');
+        $emailSent = $this->sendTicketCreatedEmail($query);
+
+        return back()->with(
+            'success',
+            'Ticket ' . $query->ticket_id . ' generated! Your inquiry has been received by Remote Ghar AI.'
+            . ($emailSent ? ' Ticket confirmation has been sent to your email.' : ' Our team will respond shortly.')
+        );
+    }
+
+    private function sendTicketCreatedEmail(Query $query): bool
+    {
+        $email = $query->extractEmail();
+        if (!$email) {
+            return false;
+        }
+
+        try {
+            Mail::to($email)->send(new QueryTicketCreatedMail($query));
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning('Ticket created SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
+            $html = view('emails.query-ticket-created', ['queryRecord' => $query])->render();
+            return GoogleSheetSyncService::sendEmail(
+                $email,
+                'Support Ticket Generated [' . ($query->ticket_id ?? 'RG-TKT') . '] — Remote Ghar AI',
+                $html
+            );
+        }
     }
 
     public function storeVendor(Request $request): RedirectResponse
@@ -535,19 +543,7 @@ class PublicController extends Controller
             'status' => 'pending',
         ]);
 
-        GoogleSheetSyncService::appendRow('VendorApplications', [
-            $vendor->id,
-            $vendor->name,
-            $vendor->email,
-            $vendor->whatsapp,
-            $vendor->experience,
-            $vendor->team_size,
-            $vendor->skills ?? '',
-            $vendor->message ?? '',
-            $vendor->status,
-            '',
-            optional($vendor->created_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('VendorApplications', GoogleSheetSyncService::formatVendorRow($vendor));
 
         return back()
             ->with('vendor_success', 'Vendor application submitted! Once Admin approves your application, our team will contact you on WhatsApp.')
@@ -566,7 +562,7 @@ class PublicController extends Controller
             ['mobile' => $validated['mobile'] ?? 'N/A']
         );
 
-        GoogleSheetSyncService::appendRow('Subscribers', [
+        GoogleSheetSyncService::upsertRow('Subscribers', [
             $sub->id,
             $sub->email,
             $sub->mobile,

@@ -3,6 +3,7 @@ services:
     name: remoteghar-test-web
     runtime: docker
     plan: free
+    healthCheckPath: /up
     envVars:
       - key: APP_NAME
         value: "Remote Ghar AI"
@@ -10,9 +11,15 @@ services:
         value: production
       - key: APP_DEBUG
         value: "false"
+      - key: APP_URL
+        value: https://remoteghar.onrender.com
       - key: DB_CONNECTION
         value: sqlite
       - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
         value: database
       - key: MAIL_MAILER
         value: smtp
@@ -22,6 +29,8 @@ services:
         value: smtp.gmail.com
       - key: MAIL_PORT
         value: "587"
+      - key: MAIL_TIMEOUT
+        value: "5"
       - key: MAIL_USERNAME
         value: chatzonehelp@gmail.com
       - key: MAIL_PASSWORD

@@ -1,13 +1,13 @@
 /**
- * Remote Ghar AI â€” Full Database Sync, Restore & Email Webhook (Google Apps Script)
- * Matches App\Services\GoogleSheetSyncService
+ * Remote Ghar AI — Full 15-Table Database Sync, Upsert, Restore & Email Webhook (Google Apps Script)
+ * Matches App\Services\GoogleSheetSyncService (Updated for New Website Architecture)
  *
  * Deployment steps:
  * 1. Open Extensions -> Apps Script in your Google Sheet.
  * 2. Paste this entire code and save.
- * 3. Run `setupAllSheets()` once to create all 12 tabs and authorize permissions (Sheets + MailApp).
+ * 3. Run `setupAllSheets()` once to create/update all 15 tabs and authorize permissions (Sheets + MailApp).
  * 4. Deploy -> New deployment (or Manage deployments -> Edit) -> Web app -> Execute as: Me -> Who has access: Anyone.
- * 5. Copy the Web App URL into Admin Panel -> Settings -> Google Sheet Web App URL (or DatabaseSeeder).
+ * 5. Copy the Web App URL into Admin Panel -> Settings -> Google Sheet Web App URL.
  */
 
 const SPREADSHEET_ID = '1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ';
@@ -16,12 +16,12 @@ const SHEET_SCHEMAS = {
   Users: [
     'ID', 'Name', 'Email', 'Password Hash', 'Is Admin', 'Role',
     'Phone', 'City', 'Languages', 'Skills', 'Tier',
-    'Certification Level', 'UPI ID', 'Is Verified', 'Created At'
+    'Certification Level', 'UPI ID', 'Bio', 'Is Verified', 'Created At'
   ],
   Projects: [
     'ID', 'Title', 'Category', 'Language', 'Service Type', 'Task Rate',
     'Status', 'Start Date', 'End Date', 'Deadline', 'WhatsApp Group Link',
-    'Community Name', 'Openings', 'Description', 'Updated At'
+    'Community Name', 'Openings', 'Is Featured', 'Description', 'Updated At'
   ],
   UpcomingTasks: [
     'ID', 'Project ID', 'Title', 'Due Date', 'Priority', 'Status',
@@ -36,8 +36,9 @@ const SHEET_SCHEMAS = {
     'Skills', 'Message', 'Status', 'Admin Note', 'Created At'
   ],
   Queries: [
-    'ID', 'Name', 'Persona Type', 'Contact', 'Project Name', 'Question',
-    'Admin Answer', 'Status', 'Public', 'Created At'
+    'ID', 'Ticket ID', 'Name', 'Persona Type', 'Company', 'Service Interest',
+    'Contact', 'Project Name', 'Question', 'Admin Answer', 'Status',
+    'Public', 'Resolved At', 'Created At'
   ],
   Certifications: [
     'ID', 'User ID', 'Applicant Name', 'Applicant Email', 'Level',
@@ -59,13 +60,23 @@ const SHEET_SCHEMAS = {
   Subscribers: [
     'ID', 'Email', 'Mobile', 'Subscribed At'
   ],
+  BlogPosts: [
+    'ID', 'Slug', 'Title', 'Category', 'Language Tag', 'Excerpt',
+    'Content', 'Author', 'Read Time', 'Published', 'Published At', 'Created At'
+  ],
+  GapAudits: [
+    'ID', 'Prompt', 'Diagnosis', 'Recommended Service', 'Created At'
+  ],
+  PlatformNotifications: [
+    'ID', 'User ID', 'Title', 'Message', 'Type', 'Is Read', 'Created At'
+  ],
   SiteSettings: [
     'Key', 'Value', 'Updated At'
   ]
 };
 
 /**
- * Run once manually from Apps Script Editor to initialize all 12 sheets.
+ * Run once manually from Apps Script Editor to initialize all 15 sheets.
  */
 function setupAllSheets() {
   const ss = getSpreadsheet();
@@ -73,7 +84,7 @@ function setupAllSheets() {
     ensureTab(ss, tabName, SHEET_SCHEMAS[tabName]);
   });
   Logger.log('Mail quota: ' + MailApp.getRemainingDailyQuota());
-  Logger.log('All 12 Remote Ghar AI sheets initialized successfully.');
+  Logger.log('All 15 Remote Ghar AI sheets initialized successfully.');
 }
 
 /**
@@ -147,7 +158,8 @@ function doGet(e) {
   }
   return jsonResponse({
     status: 'ok',
-    message: 'Remote Ghar AI Google Sheet DB & Mail Webhook is active.',
+    message: 'Remote Ghar AI Google Sheet DB & Mail Webhook is active (15 tables).',
+    spreadsheet_url: 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID + '/edit',
     sheets: Object.keys(SHEET_SCHEMAS)
   });
 }
@@ -168,6 +180,19 @@ function readAllSheetsData() {
   return { status: 'ok', action: 'restore_all', data: data };
 }
 
+function findRowIndexByKey(sheet, key) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return -1;
+  const keys = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  const needle = String(key);
+  for (let i = 0; i < keys.length; i++) {
+    if (String(keys[i][0]) === needle) {
+      return i + 2; // 1-indexed sheet row
+    }
+  }
+  return -1;
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) {
@@ -179,7 +204,7 @@ function doPost(e) {
     const payload = JSON.parse(raw);
     const ss = getSpreadsheet();
 
-    // 1. Full Database Sync (All 12 Tables)
+    // 1. Full Database Sync (All 15 Tables)
     if (payload.action === 'full_sync' && payload.data && typeof payload.data === 'object') {
       const syncedTabs = [];
 
@@ -231,12 +256,63 @@ function doPost(e) {
       });
     }
 
-    // 3. Restore Full Database from Google Sheet
+    // 3. Upsert Single Row (Update by ID/Key in Column A, or Append if not found)
+    if (payload.action === 'upsert_row' && payload.sheet && Array.isArray(payload.row)) {
+      const headers = SHEET_SCHEMAS[payload.sheet];
+      if (!headers) {
+        return jsonResponse({ status: 'error', message: 'Unknown sheet: ' + payload.sheet });
+      }
+
+      const sheet = ensureTab(ss, payload.sheet, headers);
+      const rowData = normalizeRow(payload.row, headers.length);
+      const key = rowData[0];
+      const existingRow = (key !== '' && key !== null && key !== undefined)
+        ? findRowIndexByKey(sheet, key)
+        : -1;
+
+      if (existingRow > 1) {
+        sheet.getRange(existingRow, 1, 1, headers.length).setValues([rowData]);
+      } else {
+        sheet.appendRow(rowData);
+      }
+
+      SpreadsheetApp.flush();
+      return jsonResponse({
+        status: 'ok',
+        action: 'upsert_row',
+        sheet: payload.sheet,
+        updated: existingRow > 1
+      });
+    }
+
+    // 4. Delete Single Row by ID/Key in Column A
+    if (payload.action === 'delete_row' && payload.sheet && payload.id !== undefined) {
+      const headers = SHEET_SCHEMAS[payload.sheet];
+      if (!headers) {
+        return jsonResponse({ status: 'error', message: 'Unknown sheet: ' + payload.sheet });
+      }
+
+      const sheet = ensureTab(ss, payload.sheet, headers);
+      const existingRow = findRowIndexByKey(sheet, payload.id);
+      if (existingRow > 1) {
+        sheet.deleteRow(existingRow);
+        SpreadsheetApp.flush();
+      }
+
+      return jsonResponse({
+        status: 'ok',
+        action: 'delete_row',
+        sheet: payload.sheet,
+        deleted: existingRow > 1
+      });
+    }
+
+    // 5. Restore Full Database from Google Sheet
     if (payload.action === 'restore_all') {
       return jsonResponse(readAllSheetsData());
     }
 
-    // 4. Send Email via Google Apps Script (HTTPS fallback / guaranteed delivery)
+    // 6. Send Email via Google Apps Script (HTTPS fallback / guaranteed delivery)
     if (payload.action === 'send_email' && payload.to && payload.subject && payload.htmlBody) {
       const mailOptions = {
         name: payload.senderName || 'Remote Ghar AI',

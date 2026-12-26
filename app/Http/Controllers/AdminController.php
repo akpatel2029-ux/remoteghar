@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Mail\CertificateApprovedMail;
+use App\Mail\QueryTicketSolvedMail;
 use App\Models\Certification;
 use App\Models\GapAudit;
 use App\Models\Payout;
@@ -40,7 +41,10 @@ class AdminController extends Controller
             return view('admin.login');
         }
 
+        GoogleSheetSyncService::ensureAutoSynced();
+
         $settings = SiteSetting::allAsArray();
+        $sheetUrl = GoogleSheetSyncService::getSpreadsheetUrl();
         $projects = Project::latest()->get();
         $trainers = User::where('role', 'trainer')->latest()->get();
         $assignments = TaskAssignment::with(['user', 'project'])->latest()->get();
@@ -66,6 +70,7 @@ class AdminController extends Controller
 
         return view('admin.dashboard', compact(
             'settings',
+            'sheetUrl',
             'projects',
             'trainers',
             'assignments',
@@ -126,23 +131,7 @@ class AdminController extends Controller
         $validated['is_featured'] = $request->boolean('is_featured');
         $project = Project::create($validated);
 
-        GoogleSheetSyncService::appendRow('Projects', [
-            $project->id,
-            $project->title,
-            $project->category,
-            $project->language,
-            $project->service_type,
-            $project->task_rate,
-            $project->status,
-            optional($project->start_date)->format('Y-m-d'),
-            optional($project->end_date)->format('Y-m-d'),
-            optional($project->deadline)->format('Y-m-d'),
-            $project->whatsapp_group_link ?? '',
-            $project->community_name ?? '',
-            $project->positions_info ?? '',
-            $project->description,
-            optional($project->updated_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('Projects', GoogleSheetSyncService::formatProjectRow($project));
 
         return back()->with('success', 'Project published successfully.');
     }
@@ -158,13 +147,16 @@ class AdminController extends Controller
             'whatsapp_group_link' => ['nullable', 'string', 'max:500'],
         ]);
         $project->update(array_filter($validated, fn ($v) => $v !== null));
+        GoogleSheetSyncService::upsertRow('Projects', GoogleSheetSyncService::formatProjectRow($project->fresh()));
         return back()->with('success', 'Project updated.');
     }
 
     public function deleteProject(Project $project): RedirectResponse
     {
         $this->ensureAdmin();
+        $id = $project->id;
         $project->delete();
+        GoogleSheetSyncService::deleteRow('Projects', $id);
         return back()->with('success', 'Project deleted.');
     }
 
@@ -271,14 +263,47 @@ class AdminController extends Controller
             'admin_answer' => ['required', 'string'],
             'status' => ['required', 'in:pending,answered,resolved'],
         ]);
-        $query->update($validated);
-        return back()->with('success', 'Inquiry updated.');
+
+        $ticketId = $query->ticket_id ?: Query::generateTicketId();
+        $query->update([
+            'ticket_id' => $ticketId,
+            'admin_answer' => $validated['admin_answer'],
+            'status' => $validated['status'],
+            'resolved_at' => now(),
+        ]);
+
+        $freshQuery = $query->fresh();
+        GoogleSheetSyncService::upsertRow('Queries', GoogleSheetSyncService::formatQueryRow($freshQuery));
+
+        $emailSent = false;
+        $email = $freshQuery->extractEmail();
+        if ($email) {
+            try {
+                Mail::to($email)->send(new QueryTicketSolvedMail($freshQuery));
+                $emailSent = true;
+            } catch (\Throwable $e) {
+                Log::warning('Ticket solved SMTP mail failed, trying Apps Script fallback: ' . $e->getMessage());
+                $html = view('emails.query-ticket-solved', ['queryRecord' => $freshQuery])->render();
+                $emailSent = GoogleSheetSyncService::sendEmail(
+                    $email,
+                    'Ticket Solved [' . $ticketId . '] — Remote Ghar AI',
+                    $html
+                );
+            }
+        }
+
+        return back()->with(
+            'success',
+            'Ticket ' . $ticketId . ' solved! Solution saved' . ($emailSent ? ' and emailed to ' . $email . '.' : '.')
+        );
     }
 
     public function deleteQuery(Query $query): RedirectResponse
     {
         $this->ensureAdmin();
+        $id = $query->id;
         $query->delete();
+        GoogleSheetSyncService::deleteRow('Queries', $id);
         return back()->with('success', 'Inquiry deleted.');
     }
 
@@ -290,13 +315,16 @@ class AdminController extends Controller
             'admin_note' => ['nullable', 'string'],
         ]);
         $vendor->update($validated);
+        GoogleSheetSyncService::upsertRow('VendorApplications', GoogleSheetSyncService::formatVendorRow($vendor->fresh()));
         return back()->with('success', 'Vendor application updated.');
     }
 
     public function deleteVendor(VendorApplication $vendor): RedirectResponse
     {
         $this->ensureAdmin();
+        $id = $vendor->id;
         $vendor->delete();
+        GoogleSheetSyncService::deleteRow('VendorApplications', $id);
         return back()->with('success', 'Vendor application deleted.');
     }
 
@@ -342,17 +370,7 @@ class AdminController extends Controller
             'is_active' => true,
         ]);
 
-        GoogleSheetSyncService::appendRow('TeamMembers', [
-            $member->id,
-            $member->name,
-            $member->role,
-            $member->type,
-            $member->image ?? '',
-            $member->bio ?? '',
-            $member->sort_order ?? 0,
-            'Yes',
-            optional($member->updated_at)->toDateTimeString(),
-        ]);
+        GoogleSheetSyncService::upsertRow('TeamMembers', GoogleSheetSyncService::formatTeamMemberRow($member));
 
         return back()->with('success', 'Team member added to Your Team.');
     }
@@ -360,7 +378,9 @@ class AdminController extends Controller
     public function deleteTeamMember(TeamMember $teamMember): RedirectResponse
     {
         $this->ensureAdmin();
+        $id = $teamMember->id;
         $teamMember->delete();
+        GoogleSheetSyncService::deleteRow('TeamMembers', $id);
         return back()->with('success', 'Team member removed.');
     }
 
@@ -391,6 +411,7 @@ class AdminController extends Controller
         ]);
 
         $cert = $certification->fresh('user');
+        GoogleSheetSyncService::upsertRow('Certifications', GoogleSheetSyncService::formatCertificationRow($cert));
         $email = $cert->applicant_email ?? ($cert->user->email ?? null);
         if ($email) {
             try {
@@ -423,6 +444,7 @@ class AdminController extends Controller
     {
         $this->ensureAdmin();
         $certification->update(['status' => 'failed']);
+        GoogleSheetSyncService::upsertRow('Certifications', GoogleSheetSyncService::formatCertificationRow($certification->fresh()));
         return back()->with('success', 'Certificate application rejected.');
     }
 

@@ -84,6 +84,7 @@ class AuthController extends Controller
                 'password' => Hash::make($validated['password']),
             ]);
             $user = $existingUser;
+            GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user));
         } else {
             $user = User::create([
                 'name' => $validated['name'],
@@ -96,22 +97,22 @@ class AuthController extends Controller
                 'is_verified' => false,
             ]);
 
-            PlatformNotification::create([
+            $notif = PlatformNotification::create([
                 'user_id' => $user->id,
                 'title' => 'Welcome to Remote Ghar AI',
                 'message' => 'Your Remote Ghar AI account is active. Apply to live projects and request your certificate.',
                 'type' => 'system',
             ]);
 
-            GoogleSheetSyncService::appendRow('Users', [
-                $user->id,
-                $user->name,
-                $user->email,
-                $user->password,
-                'No',
-                $user->role,
-                '', '', '', '', 'Bronze', 0, '', 'No',
-                optional($user->created_at)->toDateTimeString(),
+            GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user));
+            GoogleSheetSyncService::upsertRow('PlatformNotifications', [
+                $notif->id,
+                $notif->user_id ?? '',
+                $notif->title,
+                $notif->message,
+                $notif->type,
+                $notif->is_read ? 'Yes' : 'No',
+                optional($notif->created_at)->toDateTimeString(),
             ]);
         }
 

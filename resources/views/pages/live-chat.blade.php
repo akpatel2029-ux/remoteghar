@@ -40,7 +40,7 @@
                 {{-- User Bubble (Right) --}}
                 <div class="flex justify-end">
                     <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#fe5015] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
-                        <div class="font-mono text-[10px] opacity-85 mb-0.5">{{ $msg->name }} · {{ optional($msg->created_at)->format('H:i') }}</div>
+                        <div class="font-mono text-[10px] opacity-90 mb-0.5">{{ $msg->name }} @if($msg->ticket_id)· {{ $msg->ticket_id }}@endif · {{ optional($msg->created_at)->format('H:i') }}</div>
                         <div>{{ $msg->question }}</div>
                     </div>
                 </div>
@@ -105,7 +105,7 @@
             feed.innerHTML = data.messages.map(m => `
                 <div class="flex justify-end">
                     <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#fe5015] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
-                        <div class="font-mono text-[10px] opacity-85 mb-0.5">${m.name} · ${m.time || ''}</div>
+                        <div class="font-mono text-[10px] opacity-90 mb-0.5">${m.name}${m.ticket_id ? ' · ' + m.ticket_id : ''} · ${m.time || ''}</div>
                         <div>${m.question}</div>
                     </div>
                 </div>

@@ -14,9 +14,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /var/www/html
 COPY . .
 
-RUN if [ ! -f .env ]; then \
-        printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\nMAIL_MAILER=smtp\nMAIL_SCHEME=smtp\nMAIL_HOST=smtp.gmail.com\nMAIL_PORT=587\nMAIL_USERNAME=chatzonehelp@gmail.com\nMAIL_PASSWORD=fmoeszvjvncaszzf\nMAIL_FROM_ADDRESS=\"chatzonehelp@gmail.com\"\nMAIL_FROM_NAME=\"Remote Ghar AI\"\n" > .env; \
-    fi \
+RUN printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nAPP_URL=https://remoteghar.onrender.com\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\nMAIL_MAILER=smtp\nMAIL_SCHEME=smtp\nMAIL_HOST=smtp.gmail.com\nMAIL_PORT=587\nMAIL_TIMEOUT=5\nMAIL_USERNAME=chatzonehelp@gmail.com\nMAIL_PASSWORD=fmoeszvjvncaszzf\nMAIL_FROM_ADDRESS=\"chatzonehelp@gmail.com\"\nMAIL_FROM_NAME=\"Remote Ghar AI\"\n" > .env \
     && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs bootstrap/cache public/img/team \
     && touch database/database.sqlite \
     && chmod -R 777 storage bootstrap/cache database public/img \
@@ -24,12 +22,13 @@ RUN if [ ! -f .env ]; then \
     && php artisan key:generate --force --no-interaction
 
 ENV LOG_CHANNEL=stderr
+ENV PHP_CLI_SERVER_WORKERS=6
 
 EXPOSE 10000
 
-CMD php artisan config:clear; \
-    php artisan view:clear; \
-    php artisan migrate --force --no-interaction; \
-    php artisan rg:restore-sheets || true; \
-    php artisan db:seed --force --no-interaction; \
-    php artisan serve --host=0.0.0.0 --port=${PORT:-10000}
+CMD php artisan config:clear && \
+    php artisan view:clear && \
+    php artisan migrate --force --no-interaction && \
+    php artisan db:seed --force --no-interaction && \
+    (php artisan rg:restore-sheets || true) & \
+    php -S 0.0.0.0:${PORT:-10000} -t public

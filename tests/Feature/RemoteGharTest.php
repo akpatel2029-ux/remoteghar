@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Mail\CertificateApprovedMail;
+use App\Mail\QueryTicketCreatedMail;
+use App\Mail\QueryTicketSolvedMail;
 use App\Mail\RegistrationWelcomeMail;
 use App\Models\Certification;
 use App\Models\Project;
+use App\Models\Query;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -208,5 +211,59 @@ class RemoteGharTest extends TestCase
 
         $this->post('/logout')->assertRedirect('/');
         $this->assertGuest();
+    }
+
+    public function test_query_generates_ticket_and_admin_solve_sends_solution_email(): void
+    {
+        Mail::fake();
+
+        $response = $this->post('/query-submit', [
+            'name' => 'Aarti Sharma',
+            'persona_type' => 'general',
+            'contact' => 'aarti@example.com',
+            'question' => 'How do I receive my project payout?',
+        ]);
+        $response->assertRedirect();
+
+        $query = Query::where('contact', 'aarti@example.com')->first();
+        $this->assertNotNull($query);
+        $this->assertStringStartsWith('RG-TKT-', $query->ticket_id);
+        $response->assertSessionHas('success', fn ($msg) => str_contains($msg, $query->ticket_id));
+
+        Mail::assertSent(QueryTicketCreatedMail::class, function ($mail) use ($query) {
+            return $mail->hasTo('aarti@example.com')
+                && $mail->queryRecord->ticket_id === $query->ticket_id;
+        });
+
+        $this->post('/admin/login', [
+            'email' => 'admin@gmail.com',
+            'password' => 'admin',
+        ])->assertRedirect('/admin');
+
+        $this->get('/admin')
+            ->assertStatus(200)
+            ->assertSee('Open Google Sheet')
+            ->assertSee($query->ticket_id);
+
+        $solveResponse = $this->put("/admin/queries/{$query->id}", [
+            'admin_answer' => 'Payouts are processed every Friday via Bank-to-Bank or UPI.',
+            'status' => 'resolved',
+        ]);
+        $solveResponse->assertRedirect();
+        $solveResponse->assertSessionHas('success', fn ($msg) => str_contains($msg, $query->ticket_id));
+
+        $query->refresh();
+        $this->assertEquals('resolved', $query->status);
+        $this->assertNotNull($query->resolved_at);
+
+        Mail::assertSent(QueryTicketSolvedMail::class, function ($mail) use ($query) {
+            return $mail->hasTo('aarti@example.com')
+                && $mail->queryRecord->ticket_id === $query->ticket_id;
+        });
+
+        $rendered = view('emails.query-ticket-solved', ['queryRecord' => $query])->render();
+        $this->assertStringContainsString($query->ticket_id, $rendered);
+        $this->assertStringContainsString('Payouts are processed every Friday via Bank-to-Bank or UPI.', $rendered);
+        $this->assertStringNotContainsString('http://localhost', $rendered);
     }
 }
