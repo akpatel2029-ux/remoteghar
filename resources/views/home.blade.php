@@ -28,7 +28,8 @@
 
 @section('content')
 @php
-    $logoUrl = route('media.show', ['filename' => basename($settings['logo_file'] ?? 'Logo.jfif')]);
+    $logoFile = basename($settings['logo_file'] ?? 'Logo.jfif');
+    $logoUrl = is_file(public_path('img/' . $logoFile)) ? asset('img/' . $logoFile) : route('media.show', ['filename' => $logoFile]);
 @endphp
 
 {{-- 1. HERO + ANIMATED REMOTE GHAR AI LOGO SLIDESHOW + INDIA GLOBE --}}

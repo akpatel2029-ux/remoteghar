@@ -1,7 +1,7 @@
 @php
     $siteName = $settings['site_name'] ?? 'Remote Ghar AI';
-    $logoFile = $settings['logo_file'] ?? 'Logo.jfif';
-    $logoUrl = route('media.show', ['filename' => basename($logoFile)]);
+    $logoFile = basename($settings['logo_file'] ?? 'Logo.jfif');
+    $logoUrl = is_file(public_path('img/' . $logoFile)) ? asset('img/' . $logoFile) : route('media.show', ['filename' => $logoFile]);
     $whatsappNum = preg_replace('/\D+/', '', $settings['whatsapp_number'] ?? '8228847398');
     $waPrefix = strlen($whatsappNum) === 10 ? '91' . $whatsappNum : $whatsappNum;
     $instagramHandle = ltrim($settings['instagram_handle'] ?? 'remotegharai', '@');

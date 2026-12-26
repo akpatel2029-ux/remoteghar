@@ -4,7 +4,8 @@
 
 @section('content')
 @php
-    $logoUrl = route('media.show', ['filename' => basename($settings['logo_file'] ?? 'Logo.jfif')]);
+    $logoFile = basename($settings['logo_file'] ?? 'Logo.jfif');
+    $logoUrl = is_file(public_path('img/' . $logoFile)) ? asset('img/' . $logoFile) : route('media.show', ['filename' => $logoFile]);
 @endphp
 
 <section class="pt-32 pb-12 px-4 sm:px-6 border-b border-white/10">

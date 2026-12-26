@@ -596,9 +596,14 @@ class PublicController extends Controller
     public function media(string $filename)
     {
         $safe = basename($filename);
-        foreach ([base_path('Img/' . $safe), public_path('img/' . $safe), public_path('img/team/' . $safe)] as $path) {
+        foreach ([public_path('img/' . $safe), base_path('Img/' . $safe), public_path('img/team/' . $safe)] as $path) {
             if (is_file($path)) {
-                return Response::file($path);
+                $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+                $headers = ['Cache-Control' => 'public, max-age=86400'];
+                if ($ext === 'jfif') {
+                    $headers['Content-Type'] = 'image/jpeg';
+                }
+                return Response::file($path, $headers);
             }
         }
         abort(404);

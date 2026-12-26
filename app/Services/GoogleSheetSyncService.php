@@ -31,7 +31,11 @@ class GoogleSheetSyncService
     {
         $url = SiteSetting::getValue('google_sheet_webhook_url');
         $url = $url ? trim($url) : '';
-        return $url !== '' ? $url : self::DEFAULT_WEBHOOK_URL;
+        if ($url !== '') {
+            return $url;
+        }
+        $envUrl = trim((string) env('GOOGLE_SHEET_WEBHOOK_URL', ''));
+        return $envUrl !== '' ? $envUrl : self::DEFAULT_WEBHOOK_URL;
     }
 
     public static function getSpreadsheetUrl(): string

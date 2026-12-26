@@ -39,7 +39,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $value) {
-            SiteSetting::updateOrCreate(['key' => $key], ['value' => $value]);
+            SiteSetting::firstOrCreate(['key' => $key], ['value' => $value]);
         }
 
         // Seed starter Projects if empty (so / and /projects always load data when Google Sheet is empty/unavailable)
