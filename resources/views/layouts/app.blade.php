@@ -13,7 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#0f0f24">
+    <meta name="theme-color" content="#0b1f3a">
     <meta name="description" content="@yield('meta_description', 'Remote Ghar AI — AI Data Collection, Data Annotation, RLHF, AI Model Training & Evaluation across 22+ Indian languages.')">
     <title>@yield('title', 'Remote Ghar AI — The Human Layer Behind AI')</title>
 
@@ -27,13 +27,13 @@
                 extend: {
                     colors: {
                         rg: {
-                            bg: '#0f0f24',
-                            surface: '#141430',
-                            card: '#13132b',
-                            ink: '#f5f3ef',
-                            accent: '#fe5015',
-                            accentSoft: '#ff8a5f',
-                            navy: '#1a1a5e',
+                            bg: '#0b1f3a',
+                            surface: '#12304d',
+                            card: '#102a43',
+                            ink: '#ffffff',
+                            accent: '#0ea5e9',
+                            accentSoft: '#7dd3fc',
+                            navy: '#1464b4',
                             gold: '#f5b90a',
                         }
                     },
@@ -48,11 +48,11 @@
     </script>
     <style>
         :root {
-            --rg-bg: #0f0f24;
-            --rg-fg: #f5f3ef;
-            --rg-fg-muted: rgba(245, 243, 239, 0.58);
-            --rg-accent: #fe5015;
-            --rg-accent-soft: #ff8a5f;
+            --rg-bg: #0b1f3a;
+            --rg-fg: #ffffff;
+            --rg-fg-muted: rgba(255, 255, 255, 0.58);
+            --rg-accent: #0ea5e9;
+            --rg-accent-soft: #7dd3fc;
             --rg-gold: #f5b90a;
             --rg-border: rgba(255, 255, 255, 0.10);
             --rg-border-strong: rgba(255, 255, 255, 0.18);
@@ -67,7 +67,7 @@
         }
 
         .rg-dotfield {
-            background-color: #0f0f24;
+            background-color: #0b1f3a;
             background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
             background-size: 24px 24px;
         }
@@ -101,7 +101,7 @@
             font-size: 11px;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: rgba(245, 243, 239, 0.6);
+            color: rgba(255, 255, 255, 0.6);
         }
 
         .rg-pill-btn {
@@ -136,8 +136,25 @@
             animation: rg-pulse-dot 1.8s ease-in-out infinite;
         }
 
+        @keyframes rg-line-stream {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        .rg-flow-line {
+            height: 2px;
+            background: linear-gradient(90deg, rgba(255,255,255,0.06) 0%, #38bdf8 35%, #ffffff 50%, #0ea5e9 65%, rgba(255,255,255,0.06) 100%);
+            background-size: 200% 100%;
+            animation: rg-line-stream 3.6s linear infinite;
+        }
+        .rg-flow-line-light {
+            height: 2px;
+            background: linear-gradient(90deg, rgba(11,31,58,0.08) 0%, #0ea5e9 35%, #1464b4 50%, #38bdf8 65%, rgba(11,31,58,0.08) 100%);
+            background-size: 200% 100%;
+            animation: rg-line-stream 3.6s linear infinite;
+        }
+
         .rg-header-pill {
-            background: rgba(15, 15, 36, 0.88);
+            background: rgba(11, 31, 58, 0.88);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.12);
@@ -150,7 +167,7 @@
     </style>
     @stack('styles')
 </head>
-<body class="min-h-screen flex flex-col rg-dotfield text-[#f5f3ef] antialiased selection:bg-[#fe5015]/30 selection:text-white">
+<body class="min-h-screen flex flex-col rg-dotfield text-[#ffffff] antialiased selection:bg-[#0ea5e9]/30 selection:text-white">
 
     {{-- Floating Pill Header (NO top advancing progress line) --}}
     <header class="fixed inset-x-0 top-0 z-50 px-2.5 pt-3 sm:px-5 sm:pt-4 pointer-events-none">
@@ -159,59 +176,64 @@
                 {{-- Brand Logo + Name --}}
                 <a href="{{ route('home') }}" class="flex items-center gap-2.5 shrink-0 group">
                     <img src="{{ $logoUrl }}" alt="{{ $siteName }} Logo"
-                         class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#fe5015]/50 shadow-md shadow-[#fe5015]/20 shrink-0">
+                         class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-cover border border-[#0ea5e9]/50 shadow-md shadow-[#0ea5e9]/20 shrink-0">
                     <div class="leading-none">
                         <div class="font-mono font-bold text-sm sm:text-base tracking-tight">
-                            <span class="text-[#f5f3ef]">Remote Ghar</span> <span class="text-[#fe5015]">AI</span>
+                            <span class="text-[#ffffff]">Remote Ghar</span> <span class="text-[#0ea5e9]">AI</span>
                         </div>
                         <div class="flex items-center gap-1 mt-1" aria-hidden="true">
-                            <span class="w-1 h-1 rounded-full bg-[#f5f3ef]/80"></span>
-                            <span class="w-1 h-1 rounded-full bg-[#f5f3ef]/80"></span>
-                            <span class="w-1 h-1 rounded-full bg-[#f5f3ef]/80"></span>
-                            <span class="w-1 h-1 rounded-full bg-[#f5f3ef]/80"></span>
-                            <span class="w-1 h-1 rounded-full bg-[#fe5015]"></span>
+                            <span class="w-1 h-1 rounded-full bg-[#ffffff]/80"></span>
+                            <span class="w-1 h-1 rounded-full bg-[#ffffff]/80"></span>
+                            <span class="w-1 h-1 rounded-full bg-[#ffffff]/80"></span>
+                            <span class="w-1 h-1 rounded-full bg-[#ffffff]/80"></span>
+                            <span class="w-1 h-1 rounded-full bg-[#0ea5e9]"></span>
                         </div>
                     </div>
                 </a>
 
                 {{-- Center Desktop Monospace Navigation --}}
                 <nav class="hidden lg:flex items-center gap-5 xl:gap-6 font-mono text-[11px] tracking-[0.12em] uppercase" aria-label="Main Navigation">
-                    <a href="{{ route('projects.index') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('projects.*') ? 'text-[#fe5015]' : '' }}">PROJECTS</a>
-                    <a href="{{ route('team') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('team') ? 'text-[#fe5015]' : '' }}">YOUR TEAM</a>
-                    <a href="{{ route('certification') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('certification') ? 'text-[#fe5015]' : '' }}">GET CERTIFICATE</a>
-                    <a href="{{ route('vendor') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('vendor') ? 'text-[#fe5015]' : '' }}">APPLY AS VENDOR</a>
-                    <a href="{{ route('live-chat') }}" class="py-2 text-[#fe5015] hover:text-white transition-colors {{ request()->routeIs('live-chat') ? 'underline' : '' }}">LIVE CHAT</a>
-                    <a href="{{ route('about') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('about') ? 'text-[#fe5015]' : '' }}">ABOUT US</a>
-                    <a href="{{ route('contact') }}" class="py-2 text-[#f5f3ef]/85 hover:text-white transition-colors {{ request()->routeIs('contact') ? 'text-[#fe5015]' : '' }}">CONTACT US</a>
+                    <a href="{{ route('projects.index') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('projects.*') ? 'text-[#0ea5e9]' : '' }}">PROJECTS</a>
+                    <a href="{{ route('team') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('team') ? 'text-[#0ea5e9]' : '' }}">YOUR TEAM</a>
+                    <a href="{{ route('certification') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('certification') ? 'text-[#0ea5e9]' : '' }}">GET CERTIFICATE</a>
+                    <a href="{{ route('vendor') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('vendor') ? 'text-[#0ea5e9]' : '' }}">APPLY AS VENDOR</a>
+                    <a href="{{ route('live-chat') }}" class="py-2 text-[#0ea5e9] hover:text-white transition-colors {{ request()->routeIs('live-chat') ? 'underline' : '' }}">LIVE CHAT</a>
+                    <a href="{{ route('about') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('about') ? 'text-[#0ea5e9]' : '' }}">ABOUT US</a>
+                    <a href="{{ route('contact') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('contact') ? 'text-[#0ea5e9]' : '' }}">CONTACT US</a>
                 </nav>
 
                 {{-- Right Actions: Search + Login/Dashboard/Logout + 3-Line Menubar --}}
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" onclick="openRgSearch()" aria-label="Search site"
-                            class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#f5f3ef]/75 hover:text-white hover:bg-white/10 transition-colors">
+                            class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#ffffff]/75 hover:text-white hover:bg-white/10 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
                     </button>
 
                     @auth
-                        <a href="{{ Auth::user()->is_admin ? route('admin.index') : route('trainer.dashboard') }}"
-                           class="rg-pill-btn px-3.5 sm:px-4 h-9 text-xs border border-[#fe5015]/60 bg-[#fe5015]/15 text-white hover:bg-[#fe5015]">
+                        @php
+                            $dashRoute = Auth::user()->is_admin
+                                ? route('admin.index')
+                                : (Auth::user()->role === 'hr' ? route('hr.index') : route('trainer.dashboard'));
+                        @endphp
+                        <a href="{{ $dashRoute }}"
+                           class="rg-pill-btn px-3.5 sm:px-4 h-9 text-xs border border-[#0ea5e9]/60 bg-[#0ea5e9]/15 text-white hover:bg-[#0ea5e9]">
                             Dashboard
                         </a>
                         <form method="POST" action="{{ route('logout') }}" class="hidden sm:inline">
                             @csrf
-                            <button type="submit" class="rg-pill-btn px-3.5 h-9 text-xs border border-white/20 text-[#f5f3ef]/85 hover:border-[#fe5015] hover:text-white">
+                            <button type="submit" class="rg-pill-btn px-3.5 h-9 text-xs border border-white/20 text-[#ffffff]/85 hover:border-[#0ea5e9] hover:text-white">
                                 Logout
                             </button>
                         </form>
                     @else
                         <a href="{{ route('login') }}"
-                           class="rg-pill-btn px-3.5 sm:px-5 h-9 text-xs border border-white/25 text-[#f5f3ef] hover:border-white/50 hover:bg-white/5">
+                           class="rg-pill-btn px-3.5 sm:px-5 h-9 text-xs border border-white/25 text-[#ffffff] hover:border-white/50 hover:bg-white/5">
                             Login
                         </a>
                     @endauth
 
                     <button id="rgMobileToggle" type="button" aria-label="Toggle Menu" aria-expanded="false"
-                            class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/20 text-[#f5f3ef] hover:bg-white/10">
+                            class="inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/20 text-[#ffffff] hover:bg-white/10">
                         <svg id="rgIconOpen" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                         <svg id="rgIconClose" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     </button>
@@ -219,51 +241,51 @@
             </div>
 
             {{-- 3-Line Menubar Drawer (Exact Requested Options) --}}
-            <div id="rgMobileDrawer" class="hidden mt-2 ml-auto max-w-sm rounded-3xl bg-[#111129]/95 backdrop-blur-xl border border-white/15 p-4 shadow-2xl max-h-[80vh] overflow-y-auto">
+            <div id="rgMobileDrawer" class="hidden mt-2 ml-auto max-w-sm rounded-3xl bg-[#0e2540]/95 backdrop-blur-xl border border-white/15 p-4 shadow-2xl max-h-[80vh] overflow-y-auto">
                 <div class="grid grid-cols-1 gap-1 font-mono text-xs uppercase tracking-wider">
-                    <a href="{{ route('projects.index') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('projects.index') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Project</span>
-                        <span class="text-[#fe5015]">→</span>
+                        <span class="text-[#0ea5e9]">→</span>
                     </a>
-                    <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Hamare Bareme</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
-                    <a href="{{ route('certification') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('certification') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Get Certificate</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
-                    <a href="{{ route('team') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('team') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Your Team</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
-                    <a href="{{ route('vendor') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('vendor') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Apply as Vendor</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
-                    <a href="{{ route('live-chat') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#fe5015] font-semibold flex items-center justify-between">
+                    <a href="{{ route('live-chat') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#0ea5e9] font-semibold flex items-center justify-between">
                         <span>Live Chat with Team</span>
                         <span class="w-2 h-2 rounded-full bg-emerald-400 rg-live-dot"></span>
                     </a>
-                    <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>About Us</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
-                    <a href="{{ route('contact') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#f5f3ef] flex items-center justify-between">
+                    <a href="{{ route('contact') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Contact Us</span>
-                        <span class="text-[#f5f3ef]/40">→</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
                 </div>
                 <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-2">
                     @auth
-                        <a href="{{ Auth::user()->is_admin ? route('admin.index') : route('trainer.dashboard') }}" class="flex-1 text-center py-2.5 rounded-full bg-[#fe5015] text-white font-mono text-xs font-semibold">Dashboard</a>
+                        <a href="{{ $dashRoute ?? route('trainer.dashboard') }}" class="flex-1 text-center py-2.5 rounded-full bg-[#0ea5e9] text-white font-mono text-xs font-semibold">Dashboard</a>
                         <form method="POST" action="{{ route('logout') }}" class="flex-1">
                             @csrf
                             <button type="submit" class="w-full py-2.5 rounded-full border border-white/25 text-white font-mono text-xs font-semibold hover:bg-white/10">Logout</button>
                         </form>
                     @else
                         <a href="{{ route('login') }}" class="flex-1 text-center py-2.5 rounded-full border border-white/20 text-white font-mono text-xs">Login</a>
-                        <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 rounded-full bg-[#fe5015] text-white font-mono text-xs font-semibold">Register</a>
+                        <a href="{{ route('register') }}" class="flex-1 text-center py-2.5 rounded-full bg-[#0ea5e9] text-white font-mono text-xs font-semibold">Register</a>
                     @endauth
                 </div>
             </div>
@@ -272,11 +294,11 @@
 
     {{-- Search Overlay --}}
     <div id="rgSearchModal" class="hidden fixed inset-0 z-[70] bg-black/70 backdrop-blur-sm px-4 pt-24">
-        <div class="max-w-lg mx-auto rounded-2xl bg-[#13132b] border border-white/15 p-4 shadow-2xl">
+        <div class="max-w-lg mx-auto rounded-2xl bg-[#102a43] border border-white/15 p-4 shadow-2xl">
             <div class="flex items-center gap-2 border-b border-white/10 pb-3">
-                <svg class="w-4 h-4 text-[#fe5015] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-                <input id="rgSearchInput" type="text" placeholder="Search services, RLHF, trainers, projects..." class="w-full bg-transparent text-sm text-white placeholder-[#f5f3ef]/45 focus:outline-none">
-                <button type="button" onclick="closeRgSearch()" class="font-mono text-xs text-[#f5f3ef]/60 hover:text-white px-2 py-1">ESC</button>
+                <svg class="w-4 h-4 text-[#0ea5e9] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <input id="rgSearchInput" type="text" placeholder="Search services, RLHF, trainers, projects..." class="w-full bg-transparent text-sm text-white placeholder-[#ffffff]/45 focus:outline-none">
+                <button type="button" onclick="closeRgSearch()" class="font-mono text-xs text-[#ffffff]/60 hover:text-white px-2 py-1">ESC</button>
             </div>
             <div id="rgSearchResults" class="mt-3 space-y-1 max-h-64 overflow-y-auto text-xs"></div>
         </div>
@@ -286,17 +308,17 @@
     @if(session('success') || session('error') || $errors->any())
         <div class="fixed bottom-4 right-4 z-[60] max-w-sm w-[calc(100%-2rem)]">
             @if(session('success'))
-                <div class="rounded-2xl bg-[#13132b] border border-emerald-500/40 px-4 py-3 text-xs text-emerald-200 shadow-2xl">
+                <div class="rounded-2xl bg-[#102a43] border border-emerald-500/40 px-4 py-3 text-xs text-emerald-200 shadow-2xl">
                     {{ session('success') }}
                 </div>
             @endif
             @if(session('error'))
-                <div class="rounded-2xl bg-[#13132b] border border-[#fe5015]/60 px-4 py-3 text-xs text-[#ff8a5f] shadow-2xl">
+                <div class="rounded-2xl bg-[#102a43] border border-[#0ea5e9]/60 px-4 py-3 text-xs text-[#7dd3fc] shadow-2xl">
                     {{ session('error') }}
                 </div>
             @endif
             @if($errors->any())
-                <div class="rounded-2xl bg-[#13132b] border border-[#fe5015]/60 px-4 py-3 text-xs text-[#ff8a5f] shadow-2xl">
+                <div class="rounded-2xl bg-[#102a43] border border-[#0ea5e9]/60 px-4 py-3 text-xs text-[#7dd3fc] shadow-2xl">
                     {{ $errors->first() }}
                 </div>
             @endif
@@ -308,21 +330,21 @@
     </main>
 
     {{-- TrainPlex-Matched Footer: [ The cure ] + Particle Sphere + Sitemap --}}
-    <footer class="bg-[#0f0f24] rg-dotfield border-t border-white/10 pt-20 pb-10 relative overflow-hidden">
+    <footer class="bg-[#0b1f3a] rg-dotfield border-t border-white/10 pt-20 pb-10 relative overflow-hidden">
         <div class="max-w-[1280px] mx-auto px-4 sm:px-6 relative z-10">
             {{-- Top Cure Band --}}
             <div class="relative py-10 sm:py-16 border-b border-white/10">
                 <canvas id="footerSphereCanvas" class="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 w-[360px] h-[360px] opacity-65 pointer-events-none"></canvas>
                 <div class="max-w-3xl relative z-10">
                     <p class="rg-eyebrow mb-4">[ The cure ]</p>
-                    <h2 class="rg-display-l text-[#f5f3ef]">
-                        And every model deserves a <span class="text-[#fe5015]">human layer.</span>
+                    <h2 class="rg-display-l text-[#ffffff]">
+                        And every model deserves a <span class="text-[#0ea5e9]">human layer.</span>
                     </h2>
                     <div class="mt-7 flex flex-wrap gap-3">
-                        <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef]">
+                        <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-[#ffffff]">
                             Explore Projects →
                         </a>
-                        <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-[#f5f3ef] hover:bg-white/5">
+                        <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-[#ffffff] hover:bg-white/5">
                             Live Chat with Team
                         </a>
                     </div>
@@ -333,49 +355,51 @@
             <div class="py-8 border-b border-white/10">
                 <p class="rg-eyebrow mb-4">[ FOLLOW ]</p>
                 <div class="flex flex-wrap gap-2.5 font-mono text-xs">
-                    <a href="https://wa.me/{{ $waPrefix }}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">whatsapp</a>
-                    <a href="https://www.instagram.com/{{ $instagramHandle }}/" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">instagram</a>
-                    <a href="mailto:{{ $supportEmail }}" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#fe5015]/60 text-[#f5f3ef]/85 hover:text-white transition-colors">email</a>
+                    <a href="https://wa.me/{{ $waPrefix }}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#0ea5e9]/60 text-[#ffffff]/85 hover:text-white transition-colors">whatsapp</a>
+                    <a href="https://www.instagram.com/{{ $instagramHandle }}/" target="_blank" rel="noopener" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#0ea5e9]/60 text-[#ffffff]/85 hover:text-white transition-colors">instagram</a>
+                    <a href="mailto:{{ $supportEmail }}" class="px-4 py-2 rounded-full border border-white/15 hover:border-[#0ea5e9]/60 text-[#ffffff]/85 hover:text-white transition-colors">email</a>
                 </div>
             </div>
 
             {{-- 3-Column Sitemap --}}
             <div class="py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 border-b border-white/10 text-xs">
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">PLATFORM</p>
-                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
-                        <a href="{{ route('projects.index') }}" class="hover:text-[#fe5015]">Projects</a>
-                        <a href="{{ route('team') }}" class="hover:text-[#fe5015]">Your Team</a>
-                        <a href="{{ route('certification') }}" class="hover:text-[#fe5015]">Get Certificate</a>
-                        <a href="{{ route('vendor') }}" class="hover:text-[#fe5015]">Apply as Vendor</a>
-                        <a href="{{ route('live-chat') }}" class="text-[#fe5015] font-mono">Live Chat →</a>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">PLATFORM</p>
+                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
+                        <a href="{{ route('projects.index') }}" class="hover:text-[#0ea5e9]">Projects</a>
+                        <a href="{{ route('team') }}" class="hover:text-[#0ea5e9]">Your Team</a>
+                        <a href="{{ route('certification') }}" class="hover:text-[#0ea5e9]">Get Certificate</a>
+                        <a href="{{ route('vendor') }}" class="hover:text-[#0ea5e9]">Apply as Vendor</a>
+                        <a href="{{ route('live-chat') }}" class="text-[#0ea5e9] font-mono">Live Chat →</a>
                     </div>
                 </div>
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">COMPANY</p>
-                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
-                        <a href="{{ route('about') }}" class="hover:text-[#fe5015]">About Us</a>
-                        <a href="{{ route('home') }}#partners" class="hover:text-[#fe5015]">Partners</a>
-                        <a href="{{ route('about') }}" class="hover:text-[#fe5015]">Hamare Bareme</a>
-                        <a href="{{ route('contact') }}" class="hover:text-[#fe5015]">Contact Us</a>
-                        <a href="{{ route('privacy') }}" class="hover:text-[#fe5015]">Privacy Policy</a>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">COMPANY</p>
+                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
+                        <a href="{{ route('about') }}" class="hover:text-[#0ea5e9]">About Us</a>
+                        <a href="{{ route('home') }}#partners" class="hover:text-[#0ea5e9]">Partners</a>
+                        <a href="{{ route('how-it-works') }}" class="hover:text-[#0ea5e9]">How It Works</a>
+                        <a href="{{ route('faq') }}" class="hover:text-[#0ea5e9]">FAQ</a>
+                        <a href="{{ route('contact') }}" class="hover:text-[#0ea5e9]">Contact Us</a>
+                        <a href="{{ route('privacy') }}" class="hover:text-[#0ea5e9]">Privacy Policy</a>
                     </div>
                 </div>
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/50 mb-4">ACCOUNT</p>
-                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#f5f3ef]/85">
-                        <a href="{{ route('login') }}" class="hover:text-[#fe5015]">Login</a>
-                        <a href="{{ route('register') }}" class="hover:text-[#fe5015]">Register</a>
-                        <a href="{{ route('admin.index') }}" class="hover:text-[#fe5015]">Admin Portal</a>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">ACCOUNT</p>
+                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
+                        <a href="{{ route('login') }}" class="hover:text-[#0ea5e9]">Login</a>
+                        <a href="{{ route('register') }}" class="hover:text-[#0ea5e9]">Register</a>
+                        <a href="{{ route('hr.index') }}" class="hover:text-[#0ea5e9]">HR Department</a>
+                        <a href="{{ route('admin.index') }}" class="hover:text-[#0ea5e9]">Admin Portal</a>
                     </div>
                 </div>
             </div>
 
             {{-- Bottom Utility & Legal Bar --}}
-            <div class="pt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 text-[11px] font-mono text-[#f5f3ef]/60">
+            <div class="pt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 text-[11px] font-mono text-[#ffffff]/60">
                 <div class="flex flex-wrap items-center gap-2.5">
                     <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.03]">
-                        <span class="w-1.5 h-1.5 rounded-full bg-[#fe5015] rg-live-dot"></span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#0ea5e9] rg-live-dot"></span>
                         <span>INDIA · HQ · <span id="rgLiveClock">--:--</span> IST</span>
                     </span>
                     <span class="inline-flex items-center px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.03]">
@@ -389,7 +413,7 @@
                 </div>
             </div>
 
-            <div class="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[11px] font-mono text-[#f5f3ef]/45">
+            <div class="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-[11px] font-mono text-[#ffffff]/45">
                 <div>{{ $settings['footer_text'] ?? '© ' . date('Y') . ' Remote Ghar AI · INDIA' }}</div>
                 <div class="flex flex-wrap gap-5">
                     <a href="{{ route('privacy') }}" class="hover:text-white">PRIVACY POLICY</a>
@@ -449,9 +473,9 @@
                 searchResults.innerHTML = (data.results || []).map(r => `
                     <a href="${r.url}" class="flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-white/5 text-white">
                         <span>${r.title}</span>
-                        <span class="font-mono text-[10px] text-[#fe5015]">${r.tag}</span>
+                        <span class="font-mono text-[10px] text-[#0ea5e9]">${r.tag}</span>
                     </a>
-                `).join('') || '<div class="px-3 py-4 text-center text-[#f5f3ef]/50">No matching pages found.</div>';
+                `).join('') || '<div class="px-3 py-4 text-center text-[#ffffff]/50">No matching pages found.</div>';
             } catch (e) {}
         }
         if (searchInput) {
@@ -501,7 +525,7 @@
                     const sy = h / 2 + p.y * 130;
                     ctx.beginPath();
                     ctx.arc(sx, sy, p.accent ? 2.1 * scale : 1.3 * scale, 0, Math.PI * 2);
-                    ctx.fillStyle = p.accent ? `rgba(254, 80, 21, ${0.4 + scale * 0.5})` : `rgba(245, 243, 239, ${0.15 + scale * 0.45})`;
+                    ctx.fillStyle = p.accent ? `rgba(14, 165, 233, ${0.4 + scale * 0.5})` : `rgba(255, 255, 255, ${0.15 + scale * 0.45})`;
                     ctx.fill();
                 }
                 requestAnimationFrame(draw);

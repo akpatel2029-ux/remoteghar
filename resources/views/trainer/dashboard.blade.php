@@ -10,7 +10,7 @@
             <p class="rg-eyebrow mb-2">[ TRAINER WORKSPACE ]</p>
             <h1 class="font-mono font-bold text-2xl sm:text-3xl text-white">Welcome, {{ $user->name }}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                <span class="px-2.5 py-1 rounded-full bg-[#fe5015]/15 text-[#fe5015] border border-[#fe5015]/30">TIER: {{ strtoupper($user->tier) }}</span>
+                <span class="px-2.5 py-1 rounded-full bg-[#0ea5e9]/15 text-[#0ea5e9] border border-[#0ea5e9]/30">TIER: {{ strtoupper($user->tier) }}</span>
                 <span class="px-2.5 py-1 rounded-full bg-white/5 border border-white/15 text-white/80">CERT LEVEL: {{ $user->certification_level }}</span>
                 <span class="px-2.5 py-1 rounded-full {{ $user->is_verified ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30' }} border">
                     {{ $user->is_verified ? 'VERIFIED TRAINER' : 'PENDING VERIFICATION' }}
@@ -18,30 +18,30 @@
             </div>
         </div>
         <div class="flex flex-wrap gap-2.5">
-            <a href="{{ route('certification') }}" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-white hover:border-[#fe5015]">Take Certification</a>
+            <a href="{{ route('certification') }}" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">Take Certification</a>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
-                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-[#f5f3ef]/80 hover:text-white">Logout</button>
+                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-[#ffffff]/80 hover:text-white">Logout</button>
             </form>
         </div>
     </div>
 
     {{-- Real Database KPI Cards --}}
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-8">
-        <div class="rounded-2xl border border-white/10 bg-[#13132b] p-5">
-            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Active / Assigned</div>
+        <div class="rounded-2xl border border-white/10 bg-[#102a43] p-5">
+            <div class="font-mono text-[10px] uppercase text-[#ffffff]/55">Active / Assigned</div>
             <div class="mt-1 font-mono text-2xl font-bold text-white">{{ $stats['assigned_count'] }}</div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#13132b] p-5">
-            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Approved Tasks</div>
+        <div class="rounded-2xl border border-white/10 bg-[#102a43] p-5">
+            <div class="font-mono text-[10px] uppercase text-[#ffffff]/55">Approved Tasks</div>
             <div class="mt-1 font-mono text-2xl font-bold text-emerald-400">{{ $stats['approved_count'] }}</div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#13132b] p-5">
-            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Withdrawable Balance</div>
-            <div class="mt-1 font-mono text-2xl font-bold text-[#fe5015]">₹{{ number_format($stats['withdrawable_balance'], 2) }}</div>
+        <div class="rounded-2xl border border-white/10 bg-[#102a43] p-5">
+            <div class="font-mono text-[10px] uppercase text-[#ffffff]/55">Withdrawable Balance</div>
+            <div class="mt-1 font-mono text-2xl font-bold text-[#0ea5e9]">₹{{ number_format($stats['withdrawable_balance'], 2) }}</div>
         </div>
-        <div class="rounded-2xl border border-white/10 bg-[#13132b] p-5">
-            <div class="font-mono text-[10px] uppercase text-[#f5f3ef]/55">Total Paid Out</div>
+        <div class="rounded-2xl border border-white/10 bg-[#102a43] p-5">
+            <div class="font-mono text-[10px] uppercase text-[#ffffff]/55">Total Paid Out</div>
             <div class="mt-1 font-mono text-2xl font-bold text-white">₹{{ number_format($stats['paid_out'], 2) }}</div>
         </div>
     </div>
@@ -50,19 +50,19 @@
         {{-- Left Column: My Tasks & Available Projects --}}
         <div class="lg:col-span-7 space-y-8">
             {{-- Assigned & Submitted Tasks --}}
-            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">My Task Queue</h2>
                 @forelse($assignments as $a)
-                    <div class="mb-4 last:mb-0 rounded-xl border border-white/10 bg-[#0f0f24]/80 p-4">
+                    <div class="mb-4 last:mb-0 rounded-xl border border-white/10 bg-[#0b1f3a]/80 p-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-mono text-xs font-bold text-white">{{ $a->title }}</span>
                             <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase
-                                {{ $a->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($a->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-[#fe5015]/20 text-[#fe5015]') }}">
+                                {{ $a->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($a->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-[#0ea5e9]/20 text-[#0ea5e9]') }}">
                                 {{ $a->status }}
                             </span>
                         </div>
-                        <p class="mt-1.5 text-xs text-[#f5f3ef]/65">{{ $a->instructions }}</p>
-                        <div class="mt-2 font-mono text-[11px] text-[#f5f3ef]/60">
+                        <p class="mt-1.5 text-xs text-[#ffffff]/65">{{ $a->instructions }}</p>
+                        <div class="mt-2 font-mono text-[11px] text-[#ffffff]/60">
                             Payout: <strong class="text-white">₹{{ number_format($a->payout_amount, 2) }}</strong>
                             @if($a->qa_score !== null)
                                 · QA Score: <strong class="text-white">{{ $a->qa_score }}%</strong>
@@ -76,33 +76,33 @@
                             <form method="POST" action="{{ route('trainer.assignments.submit', $a) }}" class="mt-3 space-y-2.5">
                                 @csrf
                                 <textarea name="submission_text" rows="2" required minlength="10" placeholder="Enter your RLHF response, transcript, or annotation summary..."
-                                          class="w-full rounded-lg bg-[#13132b] border border-white/20 px-3 py-2 text-xs text-white"></textarea>
+                                          class="w-full rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white"></textarea>
                                 <div class="flex flex-col sm:flex-row gap-2">
                                     <input type="url" name="submission_url" placeholder="Optional Drive / File URL"
-                                           class="flex-1 rounded-lg bg-[#13132b] border border-white/20 px-3 py-2 text-xs text-white">
-                                    <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-[#fe5015] text-white shrink-0">Submit for QA →</button>
+                                           class="flex-1 rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white">
+                                    <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white shrink-0">Submit for QA →</button>
                                 </div>
                             </form>
                         @endif
                     </div>
                 @empty
-                    <p class="text-xs text-[#f5f3ef]/55">No tasks in your queue yet. Claim a project below to get started.</p>
+                    <p class="text-xs text-[#ffffff]/55">No tasks in your queue yet. Claim a project below to get started.</p>
                 @endforelse
             </div>
 
             {{-- Available Projects to Claim --}}
-            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Available Projects</h2>
                 <div class="space-y-3">
                     @foreach($availableProjects as $proj)
-                        <div class="rounded-xl border border-white/10 bg-[#0f0f24]/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div>
                                 <div class="font-mono text-xs font-bold text-white">{{ $proj->title }}</div>
-                                <div class="text-[11px] text-[#f5f3ef]/60 mt-0.5">{{ $proj->language }} · ₹{{ number_format($proj->task_rate ?? 50, 2) }}/task</div>
+                                <div class="text-[11px] text-[#ffffff]/60 mt-0.5">{{ $proj->language }} · ₹{{ number_format($proj->task_rate ?? 50, 2) }}/task</div>
                             </div>
                             <form method="POST" action="{{ route('trainer.projects.claim', $proj) }}">
                                 @csrf
-                                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-[#fe5015] text-[#fe5015] hover:bg-[#fe5015] hover:text-white">
+                                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-[#0ea5e9] text-[#0ea5e9] hover:bg-[#0ea5e9] hover:text-white">
                                     Claim Task →
                                 </button>
                             </form>
@@ -115,20 +115,20 @@
         {{-- Right Column: Payouts, Profile, Notifications --}}
         <div class="lg:col-span-5 space-y-6">
             {{-- Payout Request --}}
-            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-base text-white mb-3">Request Payout</h2>
                 <form method="POST" action="{{ route('trainer.payouts.request') }}" class="space-y-3 text-xs">
                     @csrf
                     <div class="grid grid-cols-2 gap-3">
                         <input type="number" name="amount" min="100" step="1" required placeholder="Amount (min ₹100)"
-                               class="rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
-                        <select name="method" class="rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
+                               class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                        <select name="method" class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
                             <option value="UPI">UPI</option>
                             <option value="IMPS">IMPS</option>
                             <option value="NEFT">NEFT</option>
                         </select>
                     </div>
-                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs bg-[#fe5015] text-white">Request Withdrawal</button>
+                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs bg-[#0ea5e9] text-white">Request Withdrawal</button>
                 </form>
 
                 @if($payouts->count() > 0)
@@ -136,7 +136,7 @@
                         @foreach($payouts as $p)
                             <div class="flex items-center justify-between">
                                 <span class="font-mono">₹{{ number_format($p->amount, 2) }} · {{ $p->method }}</span>
-                                <span class="font-mono text-[10px] uppercase text-[#fe5015]">{{ $p->status }}</span>
+                                <span class="font-mono text-[10px] uppercase text-[#0ea5e9]">{{ $p->status }}</span>
                             </div>
                         @endforeach
                     </div>
@@ -144,39 +144,54 @@
             </div>
 
             {{-- Profile Settings --}}
-            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
-                <h2 class="font-mono font-bold text-base text-white mb-3">Trainer Profile</h2>
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+                <h2 class="font-mono font-bold text-base text-white mb-3">Manage Profile</h2>
                 <form method="POST" action="{{ route('trainer.profile.update') }}" class="space-y-3 text-xs">
                     @csrf
-                    <input type="text" name="name" value="{{ $user->name }}" required placeholder="Name" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
+                    <input type="text" name="name" value="{{ $user->name }}" required placeholder="Name" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
                     <div class="grid grid-cols-2 gap-2.5">
-                        <input type="text" name="phone" value="{{ $user->phone }}" required placeholder="Phone" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
-                        <input type="text" name="city" value="{{ $user->city }}" required placeholder="City" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
+                        <input type="text" name="phone" value="{{ $user->phone }}" required placeholder="Phone" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                        <input type="text" name="city" value="{{ $user->city }}" required placeholder="City" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
                     </div>
-                    <input type="text" name="languages" value="{{ $user->languages }}" required placeholder="Languages" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
-                    <input type="text" name="skills" value="{{ $user->skills }}" required placeholder="Skills" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
-                    <input type="text" name="upi_id" value="{{ $user->upi_id }}" placeholder="UPI ID (e.g. name@upi)" class="w-full rounded-xl bg-[#0f0f24] border border-white/20 px-3 py-2.5 text-white">
-                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs border border-white/25 text-white hover:border-[#fe5015]">Save Profile</button>
+                    <input type="text" name="languages" value="{{ $user->languages }}" required placeholder="Languages" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <input type="text" name="skills" value="{{ $user->skills }}" required placeholder="Skills" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <input type="text" name="upi_id" value="{{ $user->upi_id }}" placeholder="UPI ID (e.g. name@upi)" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs border border-white/25 text-white hover:border-[#0ea5e9]">Save Profile</button>
+                </form>
+            </div>
+
+            {{-- Manage Account (Change Password) --}}
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+                <h2 class="font-mono font-bold text-base text-white mb-3">Manage Account · Change Password</h2>
+                <form method="POST" action="{{ route('trainer.password.update') }}" class="space-y-3 text-xs">
+                    @csrf
+                    <input type="password" name="current_password" required placeholder="Current Password *"
+                           class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <input type="password" name="new_password" required placeholder="New Password *"
+                           class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <input type="password" name="new_password_confirmation" required placeholder="Confirm New Password *"
+                           class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
+                    <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Update Password →</button>
                 </form>
             </div>
 
             {{-- Notifications --}}
-            <div class="rounded-2xl border border-white/15 bg-[#13132b] p-6">
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="font-mono font-bold text-base text-white">Notifications</h2>
                     <form method="POST" action="{{ route('trainer.notifications.read') }}">
                         @csrf
-                        <button type="submit" class="font-mono text-[10px] text-[#fe5015] hover:underline">Mark all read</button>
+                        <button type="submit" class="font-mono text-[10px] text-[#0ea5e9] hover:underline">Mark all read</button>
                     </form>
                 </div>
                 <div class="space-y-2 max-h-56 overflow-y-auto text-xs">
                     @forelse($notifications as $n)
                         <div class="p-2.5 rounded-xl border border-white/10 {{ $n->is_read ? 'opacity-60' : 'bg-white/[0.03]' }}">
                             <div class="font-semibold text-white">{{ $n->title }}</div>
-                            <div class="text-[#f5f3ef]/65 mt-0.5">{{ $n->message }}</div>
+                            <div class="text-[#ffffff]/65 mt-0.5">{{ $n->message }}</div>
                         </div>
                     @empty
-                        <p class="text-[#f5f3ef]/50">No notifications yet.</p>
+                        <p class="text-[#ffffff]/50">No notifications yet.</p>
                     @endforelse
                 </div>
             </div>

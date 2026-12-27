@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HrController;
+use App\Http\Controllers\LeadController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\TrainerController;
 use Illuminate\Support\Facades\Route;
@@ -12,7 +14,11 @@ Route::get('/about', [PublicController::class, 'about'])->name('about');
 Route::get('/services', [PublicController::class, 'services'])->name('services.index');
 Route::get('/services/{slug}', [PublicController::class, 'serviceDetail'])->name('services.detail');
 Route::get('/methodology', [PublicController::class, 'methodology'])->name('methodology');
+Route::get('/how-it-works', [PublicController::class, 'methodology'])->name('how-it-works');
+Route::get('/faq', [PublicController::class, 'faq'])->name('faq');
 Route::get('/projects', [PublicController::class, 'projects'])->name('projects.index');
+Route::get('/careers', [PublicController::class, 'projects'])->name('careers');
+Route::get('/projects/{project}', [PublicController::class, 'projectShow'])->name('projects.show');
 Route::post('/projects/{project}/apply', [PublicController::class, 'applyProject'])->name('projects.apply');
 Route::get('/certification', [PublicController::class, 'certification'])->name('certification');
 Route::post('/certification/apply', [PublicController::class, 'applyCertification'])->name('certification.apply');
@@ -48,11 +54,31 @@ Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->nam
 Route::prefix('trainer')->name('trainer.')->group(function () {
     Route::get('/dashboard', [TrainerController::class, 'dashboard'])->name('dashboard');
     Route::post('/profile', [TrainerController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/password', [TrainerController::class, 'changePassword'])->name('password.update');
     Route::post('/projects/{project}/claim', [TrainerController::class, 'claimProjectTask'])->name('projects.claim');
     Route::post('/assignments/{assignment}/submit', [TrainerController::class, 'submitTask'])->name('assignments.submit');
     Route::post('/payouts/request', [TrainerController::class, 'requestPayout'])->name('payouts.request');
     Route::post('/certification/submit', [TrainerController::class, 'submitCertification'])->name('certification.submit');
     Route::post('/notifications/read', [TrainerController::class, 'markNotificationsRead'])->name('notifications.read');
+});
+
+// Public Calling Team Leads Board (/lids — No Login Required)
+Route::get('/lids', [LeadController::class, 'publicBoard'])->name('lids.index');
+Route::get('/leads', [LeadController::class, 'publicBoard'])->name('leads.index');
+Route::post('/lids/{lead}/track', [LeadController::class, 'trackCall'])->name('lids.track');
+
+// HR Department Panel (/hr)
+Route::prefix('hr')->name('hr.')->group(function () {
+    Route::get('/', [HrController::class, 'index'])->name('index');
+    Route::post('/login', [HrController::class, 'login'])->name('login');
+    Route::match(['get', 'post'], '/logout', [HrController::class, 'logout'])->name('logout');
+    Route::post('/hiring-mail', [HrController::class, 'sendHiringMail'])->name('hiring-mail');
+    Route::post('/profile', [HrController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/password', [HrController::class, 'changePassword'])->name('password.update');
+    Route::post('/users/{user}/verify', [HrController::class, 'toggleUserVerify'])->name('users.verify');
+    Route::put('/payouts/{payout}', [HrController::class, 'updatePayout'])->name('payouts.update');
+    Route::post('/notifications', [HrController::class, 'sendNotification'])->name('notifications.store');
+    Route::post('/leads', [HrController::class, 'storeLead'])->name('leads.store');
 });
 
 // Admin Panel Routes
@@ -100,6 +126,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/certifications/{certification}/approve', [AdminController::class, 'approveCertification'])->name('certifications.approve');
     Route::put('/certifications/{certification}/reject', [AdminController::class, 'rejectCertification'])->name('certifications.reject');
 
-    // Site Settings
+    // Site Settings, Profile & Account
     Route::post('/settings', [AdminController::class, 'updateSettings'])->name('settings.update');
+    Route::post('/profile', [AdminController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/password', [AdminController::class, 'changePassword'])->name('password.update');
+    Route::post('/mail-settings', [AdminController::class, 'updateMailSettings'])->name('mail-settings.update');
+
+    // Leads Management
+    Route::post('/leads', [AdminController::class, 'storeLead'])->name('leads.store');
+    Route::put('/leads/{lead}', [AdminController::class, 'updateLead'])->name('leads.update');
+    Route::delete('/leads/{lead}', [AdminController::class, 'deleteLead'])->name('leads.delete');
 });

@@ -579,6 +579,8 @@ class PublicController extends Controller
             ['title' => 'Apply as Vendor', 'url' => route('vendor'), 'tag' => 'VENDOR'],
             ['title' => 'Live Chat with Team', 'url' => route('live-chat'), 'tag' => 'CHAT'],
             ['title' => 'About Remote Ghar AI', 'url' => route('about'), 'tag' => 'ABOUT'],
+            ['title' => 'How It Works (5 Method)', 'url' => route('how-it-works'), 'tag' => 'METHOD'],
+            ['title' => 'FAQ — Questions & Answers', 'url' => route('faq'), 'tag' => 'FAQ'],
             ['title' => 'Contact Us', 'url' => route('contact'), 'tag' => 'CONTACT'],
         ];
 
@@ -588,6 +590,18 @@ class PublicController extends Controller
         }));
 
         return response()->json(['results' => array_slice($results, 0, 8)]);
+    }
+
+    public function faq(): View
+    {
+        return view('pages.faq', $this->sharedData());
+    }
+
+    public function projectShow(Project $project): View
+    {
+        $data = $this->sharedData();
+        $data['project'] = $project;
+        return view('pages.project-show', $data);
     }
 
     public function media(string $filename)

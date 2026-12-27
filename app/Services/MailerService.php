@@ -3,12 +3,63 @@
 namespace App\Services;
 
 use App\Models\MailLog;
+use App\Models\SiteSetting;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class MailerService
 {
+    /**
+     * Apply dynamic mail credentials (Mail ID & App Password) stored in SiteSettings
+     * so Admin Manage Account updates take effect immediately on all outgoing emails.
+     */
+    public static function applyDynamicMailConfig(): void
+    {
+        try {
+            $username = trim((string) SiteSetting::getValue('mail_username', ''));
+            $password = trim((string) SiteSetting::getValue('mail_password', ''));
+            $fromAddress = trim((string) SiteSetting::getValue('mail_from_address', ''));
+            $fromName = trim((string) SiteSetting::getValue('mail_from_name', ''));
+
+            if ($username !== '') {
+                config(['mail.mailers.smtp.username' => $username]);
+                if ($fromAddress === '') {
+                    $fromAddress = $username;
+                }
+            }
+            if ($password !== '') {
+                config(['mail.mailers.smtp.password' => $password]);
+            }
+            if ($fromAddress !== '') {
+                config(['mail.from.address' => $fromAddress]);
+            }
+            if ($fromName !== '') {
+                config(['mail.from.name' => $fromName]);
+            }
+
+            if ($username !== '' || $password !== '' || $fromAddress !== '') {
+                Mail::purge('smtp');
+            }
+        } catch (\Throwable $e) {
+            Log::debug('Dynamic mail config skipped: ' . $e->getMessage());
+        }
+    }
+
+    private static function recordLog(string $to, string $subject, string $type, string $driver, string $status, ?string $error = null): void
+    {
+        $log = MailLog::create([
+            'to_email' => $to,
+            'subject' => $subject,
+            'type' => $type,
+            'driver' => $driver,
+            'status' => $status,
+            'error_message' => $error,
+        ]);
+
+        GoogleSheetSyncService::upsertRow('MailLogs', GoogleSheetSyncService::formatMailLogRow($log));
+    }
+
     /**
      * Send email reliably and record pass/fail delivery status in mail_logs.
      * In production (MAIL_PREFER_APPS_SCRIPT=true), uses Google Apps Script HTTPS
@@ -24,6 +75,8 @@ class MailerService
         ?string $attachmentName = null,
         ?string $attachmentHtml = null
     ): bool {
+        self::applyDynamicMailConfig();
+
         $preferAppsScript = !app()->runningUnitTests() && (bool) config('mail.prefer_apps_script', false);
 
         if ($preferAppsScript) {
@@ -31,13 +84,7 @@ class MailerService
             try {
                 $html = view($fallbackView, $fallbackData)->render();
                 if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
-                    MailLog::create([
-                        'to_email' => $to,
-                        'subject' => $subject,
-                        'type' => $type,
-                        'driver' => 'apps_script',
-                        'status' => 'passed',
-                    ]);
+                    self::recordLog($to, $subject, $type, 'apps_script', 'passed');
                     return true;
                 }
                 $scriptError = 'Apps Script webhook returned non-ok response.';
@@ -48,24 +95,11 @@ class MailerService
 
             try {
                 Mail::to($to)->send($mailable);
-                MailLog::create([
-                    'to_email' => $to,
-                    'subject' => $subject,
-                    'type' => $type,
-                    'driver' => 'smtp',
-                    'status' => 'passed',
-                ]);
+                self::recordLog($to, $subject, $type, 'smtp', 'passed');
                 return true;
             } catch (\Throwable $e) {
                 $err = ($scriptError ? $scriptError . ' | ' : '') . 'SMTP: ' . $e->getMessage();
-                MailLog::create([
-                    'to_email' => $to,
-                    'subject' => $subject,
-                    'type' => $type,
-                    'driver' => 'none',
-                    'status' => 'failed',
-                    'error_message' => $err,
-                ]);
+                self::recordLog($to, $subject, $type, 'none', 'failed', $err);
                 return false;
             }
         }
@@ -74,13 +108,7 @@ class MailerService
         $smtpError = null;
         try {
             Mail::to($to)->send($mailable);
-            MailLog::create([
-                'to_email' => $to,
-                'subject' => $subject,
-                'type' => $type,
-                'driver' => 'smtp',
-                'status' => 'passed',
-            ]);
+            self::recordLog($to, $subject, $type, 'smtp', 'passed');
             return true;
         } catch (\Throwable $e) {
             $smtpError = $e->getMessage();
@@ -90,27 +118,14 @@ class MailerService
         try {
             $html = view($fallbackView, $fallbackData)->render();
             if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
-                MailLog::create([
-                    'to_email' => $to,
-                    'subject' => $subject,
-                    'type' => $type,
-                    'driver' => 'apps_script',
-                    'status' => 'passed',
-                ]);
+                self::recordLog($to, $subject, $type, 'apps_script', 'passed');
                 return true;
             }
         } catch (\Throwable $e) {
             $smtpError = ($smtpError ? $smtpError . ' | ' : '') . 'Apps Script: ' . $e->getMessage();
         }
 
-        MailLog::create([
-            'to_email' => $to,
-            'subject' => $subject,
-            'type' => $type,
-            'driver' => 'none',
-            'status' => 'failed',
-            'error_message' => $smtpError ?: 'Apps Script webhook returned non-ok response.',
-        ]);
+        self::recordLog($to, $subject, $type, 'none', 'failed', $smtpError ?: 'Apps Script webhook returned non-ok response.');
 
         return false;
     }

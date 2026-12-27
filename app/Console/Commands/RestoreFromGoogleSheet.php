@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Lead;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\GoogleSheetSyncService;
@@ -15,12 +16,12 @@ class RestoreFromGoogleSheet extends Command
 
     public function handle(): int
     {
-        if (!$this->option('force') && (Project::count() > 0 || User::count() > 1)) {
+        if (!$this->option('force') && (Project::count() > 0 || User::count() > 2 || Lead::count() > 0)) {
             $this->info('Database already populated; skipping auto-restore.');
             return self::SUCCESS;
         }
 
-        $result = GoogleSheetSyncService::restoreFromGoogleSheet();
+        $result = GoogleSheetSyncService::restoreFromGoogleSheet(15);
         $this->info($result['message']);
         return self::SUCCESS;
     }

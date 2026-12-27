@@ -8,9 +8,11 @@ use App\Models\PlatformNotification;
 use App\Models\Project;
 use App\Models\SiteSetting;
 use App\Models\TaskAssignment;
+use App\Services\GoogleSheetSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -86,8 +88,27 @@ class TrainerController extends Controller
         ]);
 
         $user->update($validated);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
 
         return back()->with('success', 'Trainer profile updated successfully.');
+    }
+
+    public function changePassword(Request $request): RedirectResponse
+    {
+        $user = Auth::user();
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:4', 'confirmed'],
+        ]);
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+        }
+
+        $user->update(['password' => Hash::make($validated['new_password'])]);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
+
+        return back()->with('success', 'Account password changed successfully.');
     }
 
     public function claimProjectTask(Request $request, Project $project): RedirectResponse
@@ -199,10 +220,13 @@ class TrainerController extends Controller
         if (strlen(trim($validated['q3'])) >= 25) $score += 20;
 
         $passed = $score >= 80;
-        $code = $passed ? 'RG-' . strtoupper(Str::random(8)) : null;
+        $mailShort = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', explode('@', $user->email)[0]), 0, 4) ?: 'USER');
+        $code = $passed ? ('REMOTEGHARAI-' . $mailShort . '-' . date('ym') . '-' . strtoupper(Str::random(4))) : null;
 
-        Certification::create([
+        $cert = Certification::create([
             'user_id' => $user->id,
+            'applicant_name' => $user->name,
+            'applicant_email' => $user->email,
             'level' => $validated['level'],
             'language' => $validated['language'],
             'score' => $score,
@@ -210,6 +234,7 @@ class TrainerController extends Controller
             'certificate_code' => $code,
             'issued_at' => $passed ? now() : null,
         ]);
+        GoogleSheetSyncService::upsertRow('Certifications', GoogleSheetSyncService::formatCertificationRow($cert));
 
         if ($passed && $validated['level'] > $user->certification_level) {
             $tiers = [1 => 'Bronze', 2 => 'Silver', 3 => 'Gold', 4 => 'Platinum'];

@@ -21,25 +21,25 @@
     </div>
 
     {{-- Messenger / Chatting View --}}
-    <div class="rounded-3xl border border-white/15 bg-[#13132b] overflow-hidden shadow-2xl flex flex-col h-[560px]">
+    <div class="rounded-3xl border border-white/15 bg-[#102a43] overflow-hidden shadow-2xl flex flex-col h-[560px]">
         {{-- Chat Header --}}
-        <div class="px-5 py-3.5 bg-[#111129] border-b border-white/10 flex items-center justify-between">
+        <div class="px-5 py-3.5 bg-[#0e2540] border-b border-white/10 flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 rg-live-dot"></span>
                 <div>
                     <div class="font-mono text-xs font-bold text-white">Remote Ghar AI Support Desk</div>
-                    <div class="text-[11px] text-[#f5f3ef]/55">Ask any query — team replies appear here</div>
+                    <div class="text-[11px] text-[#ffffff]/55">Ask any query — team replies appear here</div>
                 </div>
             </div>
-            <button type="button" onclick="refreshLiveChat()" class="font-mono text-[11px] text-[#fe5015] hover:underline">Refresh</button>
+            <button type="button" onclick="refreshLiveChat()" class="font-mono text-[11px] text-[#0ea5e9] hover:underline">Refresh</button>
         </div>
 
         {{-- Chat Messages Area --}}
-        <div id="rgLiveChatFeed" class="flex-1 overflow-y-auto p-5 space-y-4 bg-[#0f0f24]/60">
+        <div id="rgLiveChatFeed" class="flex-1 overflow-y-auto p-5 space-y-4 bg-[#0b1f3a]/60">
             @forelse($messages as $msg)
                 {{-- User Bubble (Right) --}}
                 <div class="flex justify-end">
-                    <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#fe5015] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
+                    <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#0ea5e9] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
                         <div class="font-mono text-[10px] opacity-90 mb-0.5">{{ $msg->name }} @if($msg->ticket_id)· {{ $msg->ticket_id }}@endif · {{ optional($msg->created_at)->format('H:i') }}</div>
                         <div>{{ $msg->question }}</div>
                     </div>
@@ -47,32 +47,32 @@
                 {{-- Team Reply Bubble (Left) --}}
                 @if($msg->admin_answer)
                     <div class="flex justify-start">
-                        <div class="max-w-[80%] rounded-2xl rounded-bl-sm bg-[#1c1c3f] border border-white/15 text-[#f5f3ef] px-4 py-2.5 text-xs sm:text-sm shadow">
-                            <div class="font-mono text-[10px] text-[#fe5015] font-bold mb-0.5">Remote Ghar AI Team</div>
+                        <div class="max-w-[80%] rounded-2xl rounded-bl-sm bg-[#1c1c3f] border border-white/15 text-[#ffffff] px-4 py-2.5 text-xs sm:text-sm shadow">
+                            <div class="font-mono text-[10px] text-[#0ea5e9] font-bold mb-0.5">Remote Ghar AI Team</div>
                             <div>{{ $msg->admin_answer }}</div>
                         </div>
                     </div>
                 @endif
             @empty
-                <div class="text-center py-16 text-xs text-[#f5f3ef]/50">
+                <div class="text-center py-16 text-xs text-[#ffffff]/50">
                     💬 Start chatting! Type your name, contact, and message below.
                 </div>
             @endforelse
         </div>
 
         {{-- Bottom Chat Input Bar --}}
-        <form id="rgLiveChatForm" method="POST" action="{{ route('live-chat.store') }}" class="p-3.5 sm:p-4 bg-[#111129] border-t border-white/10 space-y-2.5">
+        <form id="rgLiveChatForm" method="POST" action="{{ route('live-chat.store') }}" class="p-3.5 sm:p-4 bg-[#0e2540] border-t border-white/10 space-y-2.5">
             @csrf
             <div class="grid grid-cols-2 gap-2">
                 <input type="text" name="name" id="chatName" required placeholder="Your Name *"
-                       class="rounded-xl bg-[#0f0f24] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#fe5015] focus:outline-none">
+                       class="rounded-xl bg-[#0b1f3a] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#0ea5e9] focus:outline-none">
                 <input type="text" name="contact" id="chatContact" required placeholder="WhatsApp / Email *"
-                       class="rounded-xl bg-[#0f0f24] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#fe5015] focus:outline-none">
+                       class="rounded-xl bg-[#0b1f3a] border border-white/15 px-3 py-2 text-xs text-white focus:border-[#0ea5e9] focus:outline-none">
             </div>
             <div class="flex gap-2">
                 <input type="text" name="question" id="chatQuestion" required minlength="2" placeholder="Type your message..."
-                       class="flex-1 rounded-full bg-[#0f0f24] border border-white/20 px-4 py-2.5 text-xs sm:text-sm text-white focus:border-[#fe5015] focus:outline-none">
-                <button type="submit" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-white shrink-0">
+                       class="flex-1 rounded-full bg-[#0b1f3a] border border-white/20 px-4 py-2.5 text-xs sm:text-sm text-white focus:border-[#0ea5e9] focus:outline-none">
+                <button type="submit" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white shrink-0">
                     Send ➤
                 </button>
             </div>
@@ -99,20 +99,20 @@
             const feed = document.getElementById('rgLiveChatFeed');
             if (!feed || !Array.isArray(data.messages)) return;
             if (data.messages.length === 0) {
-                feed.innerHTML = '<div class="text-center py-16 text-xs text-[#f5f3ef]/50">💬 Start chatting! Type your name, contact, and message below.</div>';
+                feed.innerHTML = '<div class="text-center py-16 text-xs text-[#ffffff]/50">💬 Start chatting! Type your name, contact, and message below.</div>';
                 return;
             }
             feed.innerHTML = data.messages.map(m => `
                 <div class="flex justify-end">
-                    <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#fe5015] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
+                    <div class="max-w-[80%] rounded-2xl rounded-br-sm bg-[#0ea5e9] text-white px-4 py-2.5 text-xs sm:text-sm shadow">
                         <div class="font-mono text-[10px] opacity-90 mb-0.5">${m.name}${m.ticket_id ? ' · ' + m.ticket_id : ''} · ${m.time || ''}</div>
                         <div>${m.question}</div>
                     </div>
                 </div>
                 ${m.admin_answer ? `
                     <div class="flex justify-start">
-                        <div class="max-w-[80%] rounded-2xl rounded-bl-sm bg-[#1c1c3f] border border-white/15 text-[#f5f3ef] px-4 py-2.5 text-xs sm:text-sm shadow">
-                            <div class="font-mono text-[10px] text-[#fe5015] font-bold mb-0.5">Remote Ghar AI Team</div>
+                        <div class="max-w-[80%] rounded-2xl rounded-bl-sm bg-[#1c1c3f] border border-white/15 text-[#ffffff] px-4 py-2.5 text-xs sm:text-sm shadow">
+                            <div class="font-mono text-[10px] text-[#0ea5e9] font-bold mb-0.5">Remote Ghar AI Team</div>
                             <div>${m.admin_answer}</div>
                         </div>
                     </div>

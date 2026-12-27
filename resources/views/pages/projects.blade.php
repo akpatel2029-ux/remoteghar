@@ -7,12 +7,12 @@
     <div class="max-w-[1280px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
             <p class="rg-eyebrow mb-3">[ LIVE &amp; UPCOMING PROJECTS ]</p>
-            <h1 class="rg-display-l text-[#f5f3ef]">Remote Ghar AI <span class="text-[#fe5015]">Projects.</span></h1>
-            <p class="mt-4 text-sm text-[#f5f3ef]/75 max-w-2xl">
+            <h1 class="rg-display-l text-[#ffffff]">Remote Ghar AI <span class="text-[#0ea5e9]">Projects.</span></h1>
+            <p class="mt-4 text-sm text-[#ffffff]/75 max-w-2xl">
                 Only admin-published projects are listed here. Check status (Upcoming / Ongoing / Completed), language, end date, and apply to get the project group link.
             </p>
         </div>
-        <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-white hover:border-[#fe5015] self-start md:self-auto">
+        <a href="{{ route('live-chat') }}" class="rg-pill-btn px-6 py-3 text-xs border border-white/25 text-white hover:border-[#0ea5e9] self-start md:self-auto">
             Live Chat with Team →
         </a>
     </div>
@@ -29,32 +29,32 @@
                 };
                 $statusColor = match($project->status) {
                     'upcoming' => 'bg-amber-500/15 border-amber-400/30 text-amber-300',
-                    'completed' => 'bg-white/10 border-white/20 text-[#f5f3ef]/70',
+                    'completed' => 'bg-white/10 border-white/20 text-[#ffffff]/70',
                     default => 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300',
                 };
                 $isApplied = session('applied_project_id') == $project->id;
             @endphp
-            <div class="rounded-2xl border {{ $isApplied ? 'border-emerald-400/60' : 'border-white/10' }} bg-[#13132b]/85 p-6 flex flex-col justify-between">
+            <div class="rounded-2xl border {{ $isApplied ? 'border-emerald-400/60' : 'border-white/10' }} bg-[#102a43]/85 p-6 flex flex-col justify-between">
                 <div>
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                         <span class="px-3 py-1 rounded-full border font-mono text-[10px] uppercase {{ $statusColor }}">
                             {{ $statusLabel }}
                         </span>
-                        <span class="px-3 py-1 rounded-full bg-[#fe5015]/15 border border-[#fe5015]/30 font-mono text-[10px] text-[#fe5015]">
+                        <span class="px-3 py-1 rounded-full bg-[#0ea5e9]/15 border border-[#0ea5e9]/30 font-mono text-[10px] text-[#0ea5e9]">
                             Language: {{ $project->language }}
                         </span>
                     </div>
                     <h2 class="font-mono font-bold text-lg sm:text-xl text-white">{{ $project->title }}</h2>
-                    <p class="mt-2 text-xs sm:text-sm text-[#f5f3ef]/70 leading-relaxed">{{ $project->description }}</p>
+                    <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/70 leading-relaxed">{{ $project->description }}</p>
 
                     <div class="mt-4 grid grid-cols-2 gap-2.5 text-[11px] font-mono">
-                        <div class="rounded-xl bg-[#0f0f24]/80 border border-white/10 p-2.5">
-                            <span class="text-[#f5f3ef]/50 block">START DATE</span>
+                        <div class="rounded-xl bg-[#0b1f3a]/80 border border-white/10 p-2.5">
+                            <span class="text-[#ffffff]/50 block">START DATE</span>
                             <strong class="text-white">{{ optional($project->start_date)->format('d M Y') }}</strong>
                         </div>
-                        <div class="rounded-xl bg-[#0f0f24]/80 border border-white/10 p-2.5">
-                            <span class="text-[#f5f3ef]/50 block">OVER / END DATE</span>
-                            <strong class="text-[#fe5015]">{{ optional($project->end_date)->format('d M Y') }}</strong>
+                        <div class="rounded-xl bg-[#0b1f3a]/80 border border-white/10 p-2.5">
+                            <span class="text-[#ffffff]/50 block">OVER / END DATE</span>
+                            <strong class="text-[#0ea5e9]">{{ optional($project->end_date)->format('d M Y') }}</strong>
                         </div>
                     </div>
                 </div>
@@ -62,20 +62,20 @@
                 <div class="mt-6 pt-4 border-t border-white/10 space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
                         <div>
-                            <span class="text-[#f5f3ef]/60">Rate:</span>
+                            <span class="text-[#ffffff]/60">Rate:</span>
                             <strong class="text-white">₹{{ number_format($project->task_rate ?? 50, 0) }}/task</strong>
                             <span class="mx-2 text-white/20">·</span>
-                            <span class="text-[#f5f3ef]/60">Deadline: {{ optional($project->deadline)->format('d M Y') }}</span>
+                            <span class="text-[#ffffff]/60">Deadline: {{ optional($project->deadline)->format('d M Y') }}</span>
                         </div>
 
                         @if($project->status !== 'completed')
                             <button type="button"
                                     onclick="applyForProject({{ $project->id }}, this)"
-                                    class="rg-pill-btn px-4 py-2 text-xs bg-[#fe5015] text-white hover:bg-[#e5450e]">
+                                    class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white hover:bg-[#0284c7]">
                                 Apply This Project →
                             </button>
                         @else
-                            <span class="font-mono text-xs text-[#f5f3ef]/45">Project Closed</span>
+                            <span class="font-mono text-xs text-[#ffffff]/45">Project Closed</span>
                         @endif
                     </div>
 
@@ -89,14 +89,14 @@
                                     Join Group →
                                 </a>
                             @else
-                                <span class="text-[#f5f3ef]/60 font-mono text-[11px]">Group link will be shared by Admin soon.</span>
+                                <span class="text-[#ffffff]/60 font-mono text-[11px]">Group link will be shared by Admin soon.</span>
                             @endif
                         </div>
                     </div>
                 </div>
             </div>
         @empty
-            <div class="col-span-full rounded-2xl border border-white/10 bg-[#13132b]/70 p-10 text-center text-sm text-[#f5f3ef]/60">
+            <div class="col-span-full rounded-2xl border border-white/10 bg-[#102a43]/70 p-10 text-center text-sm text-[#ffffff]/60">
                 No projects published yet. Projects added by Admin will show here automatically.
             </div>
         @endforelse
@@ -127,7 +127,7 @@
                 box.classList.remove('hidden');
             }
             btn.textContent = 'Applied ✓';
-            btn.classList.remove('bg-[#fe5015]', 'hover:bg-[#e5450e]');
+            btn.classList.remove('bg-[#0ea5e9]', 'hover:bg-[#0284c7]');
             btn.classList.add('bg-emerald-700');
         } catch (e) {
             btn.disabled = false;

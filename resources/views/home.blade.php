@@ -13,8 +13,8 @@
         100% { stroke-dashoffset: -48; }
     }
     @keyframes rg-node-pulse {
-        0%, 100% { box-shadow: 0 0 0 0 rgba(254, 80, 21, 0.35), 0 0 18px rgba(254, 80, 21, 0.12); }
-        50% { box-shadow: 0 0 0 6px rgba(254, 80, 21, 0), 0 0 24px rgba(254, 80, 21, 0.25); }
+        0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.35), 0 0 18px rgba(14, 165, 233, 0.12); }
+        50% { box-shadow: 0 0 0 6px rgba(14, 165, 233, 0), 0 0 24px rgba(14, 165, 233, 0.25); }
     }
     .rg-pipe-dots {
         stroke-dasharray: 2 14;
@@ -37,33 +37,33 @@
     <div class="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
         {{-- Left Copy Column --}}
         <div class="lg:col-span-7 min-w-0 order-2 lg:order-1">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.03] font-mono text-[10px] sm:text-[11px] tracking-[0.12em] uppercase text-[#f5f3ef]/80 mb-6">
-                <span class="w-2 h-2 rounded-full bg-[#fe5015] rg-live-dot shrink-0"></span>
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.03] font-mono text-[10px] sm:text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/80 mb-6">
+                <span class="w-2 h-2 rounded-full bg-[#0ea5e9] rg-live-dot shrink-0"></span>
                 <span>BASED IN INDIA · REMOTE GHAR AI</span>
             </div>
 
-            <h1 class="rg-display-xl text-[#f5f3ef] break-words">
+            <h1 class="rg-display-xl text-[#ffffff] break-words">
                 The human<br>
                 layer.<br>
-                <span class="text-[#fe5015]">Behind AI.</span>
+                <span class="text-[#0ea5e9]">Behind AI.</span>
             </h1>
 
-            <p class="mt-6 font-mono text-sm sm:text-[15px] text-[#f5f3ef]/75 max-w-xl leading-relaxed">
+            <p class="mt-6 font-mono text-sm sm:text-[15px] text-[#ffffff]/75 max-w-xl leading-relaxed">
                 RLHF, data collection, annotation &amp; evaluation in <strong class="text-white">22+ Indian languages</strong>.
-                Every project payment via <strong class="text-[#fe5015]">Bank-to-Bank &amp; UPI</strong>.
+                Every project payment via <strong class="text-[#0ea5e9]">Bank-to-Bank &amp; UPI</strong>.
             </p>
             <p class="mt-2 font-mono text-xs sm:text-sm text-white/90 min-h-[1.5rem]">
-                <span id="rgTypewriter" class="font-semibold"></span><span class="text-[#fe5015] animate-pulse">|</span>
+                <span id="rgTypewriter" class="font-semibold"></span><span class="text-[#0ea5e9] animate-pulse">|</span>
             </p>
 
             <div class="mt-8 flex flex-wrap items-center gap-3">
-                <a href="#projects-home" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm bg-[#fe5015] hover:bg-[#e5450e] text-[#f5f3ef] shadow-lg shadow-[#fe5015]/25">
+                <a href="#projects-home" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm bg-[#0ea5e9] hover:bg-[#0284c7] text-[#ffffff] shadow-lg shadow-[#0ea5e9]/25">
                     Explore Projects →
                 </a>
-                <a href="#partners" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm border border-white/25 hover:border-[#fe5015] hover:bg-white/5 text-[#f5f3ef]">
+                <a href="#partners" class="rg-pill-btn px-6 py-3.5 text-xs sm:text-sm border border-white/25 hover:border-[#0ea5e9] hover:bg-white/5 text-[#ffffff]">
                     Partners &amp; Vendors
                 </a>
-                <a href="{{ route('live-chat') }}" class="rg-pill-btn px-5 py-3.5 text-xs sm:text-sm border border-white/15 bg-white/[0.03] hover:border-[#fe5015] text-[#f5f3ef]">
+                <a href="{{ route('live-chat') }}" class="rg-pill-btn px-5 py-3.5 text-xs sm:text-sm border border-white/15 bg-white/[0.03] hover:border-[#0ea5e9] text-[#ffffff]">
                     💬 Live Chat with Team
                 </a>
             </div>
@@ -73,21 +73,24 @@
         <div class="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2">
             <div class="relative w-full max-w-[320px] sm:max-w-[400px] aspect-square flex items-center justify-center">
                 <canvas id="heroGlobeCanvas" class="w-full h-full"></canvas>
-                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#13132b]/90 border border-white/15 font-mono text-[10px] tracking-[0.12em] uppercase text-[#f5f3ef]/80 whitespace-nowrap">
+                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#102a43]/90 border border-white/15 font-mono text-[10px] tracking-[0.12em] uppercase text-[#ffffff]/80 whitespace-nowrap">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 rg-live-dot"></span>
                     <span>ONLINE · INDIA</span>
                 </div>
+            </div>
             </div>
         </div>
     </div>
 </section>
 
-{{-- 2. TRAINPLEX INDIC SCRIPTS & METRICS BAR --}}
-<section class="py-6 px-4 sm:px-6 overflow-hidden">
-    <div class="max-w-[1280px] mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs">
-        <span class="hidden md:inline font-sans text-[#f5f3ef]/35">বাংলা</span>
-        <span class="hidden sm:inline font-sans text-[#f5f3ef]/35">தமிழ்</span>
-        <div class="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 py-2 rounded-full border border-white/15 bg-[#13132b]/90 font-mono text-[10px] sm:text-[11px] tracking-[0.08em] text-[#f5f3ef]/85 text-center">
+{{-- 2. TRAINPLEX INDIC SCRIPTS & METRICS BAR WITH ANIMATED FLOW LINE --}}
+<section class="py-6 px-4 sm:px-6 overflow-hidden relative">
+    <div class="max-w-[1280px] mx-auto relative">
+        <div class="rg-flow-line w-full mb-5 opacity-75"></div>
+        <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 text-xs">
+        <span class="hidden md:inline font-sans text-[#ffffff]/35">বাংলা</span>
+        <span class="hidden sm:inline font-sans text-[#ffffff]/35">தமிழ்</span>
+        <div class="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 py-2 rounded-full border border-white/15 bg-[#102a43]/90 font-mono text-[10px] sm:text-[11px] tracking-[0.08em] text-[#ffffff]/85 text-center">
             <span>22+ LANGUAGES</span>
             <span class="text-white/25">·</span>
             <span>VERIFIED AI TRAINERS</span>
@@ -97,8 +100,10 @@
             <span class="text-[#f5b90a]">★ 95%+</span>
             <span class="text-[#f5b90a]">★ 0.80+ kappa</span>
         </div>
-        <span class="hidden sm:inline font-sans text-[#f5f3ef]/35">मराठी</span>
-        <span class="hidden md:inline font-sans text-[#f5f3ef]/35">తెలుగు</span>
+        <span class="hidden sm:inline font-sans text-[#ffffff]/35">मराठी</span>
+        <span class="hidden md:inline font-sans text-[#ffffff]/35">తెలుగు</span>
+        </div>
+        <div class="rg-flow-line w-full mt-5 opacity-75"></div>
     </div>
 </section>
 
@@ -108,12 +113,12 @@
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
                 <p class="rg-eyebrow mb-2">[ ACTIVE &amp; UPCOMING PROJECTS ]</p>
-                <h2 class="rg-display-m text-[#f5f3ef]">Projects Open Now</h2>
-                <p class="mt-2 text-xs sm:text-sm text-[#f5f3ef]/65">
-                    Every project payment via <strong class="text-white">Bank-to-Bank &amp; UPI</strong>. Click <strong class="text-[#fe5015]">Apply This Project</strong> to get the Join Group link.
+                <h2 class="rg-display-m text-[#ffffff]">Projects Open Now</h2>
+                <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/65">
+                    Every project payment via <strong class="text-white">Bank-to-Bank &amp; UPI</strong>. Click <strong class="text-[#0ea5e9]">Apply This Project</strong> to get the Join Group link.
                 </p>
             </div>
-            <a href="{{ route('projects.index') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#fe5015] text-white self-start md:self-auto">
+            <a href="{{ route('projects.index') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#0ea5e9] text-white self-start md:self-auto">
                 All Projects →
             </a>
         </div>
@@ -128,31 +133,33 @@
                     };
                     $statusColor = match($project->status) {
                         'upcoming' => 'bg-amber-500/15 border-amber-400/30 text-amber-300',
-                        'completed' => 'bg-white/10 border-white/20 text-[#f5f3ef]/70',
+                        'completed' => 'bg-white/10 border-white/20 text-[#ffffff]/70',
                         default => 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300',
                     };
                 @endphp
-                <div class="rounded-2xl border border-white/10 bg-[#13132b]/85 p-6 hover:border-[#fe5015]/50 transition-colors flex flex-col justify-between">
+                <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6 hover:border-[#0ea5e9]/50 transition-colors flex flex-col justify-between">
                     <div>
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                             <span class="px-3 py-1 rounded-full border font-mono text-[10px] uppercase {{ $statusColor }}">
                                 {{ $statusLabel }}
                             </span>
-                            <span class="px-3 py-1 rounded-full bg-[#fe5015]/15 border border-[#fe5015]/30 font-mono text-[10px] text-[#fe5015]">
+                            <span class="px-3 py-1 rounded-full bg-[#0ea5e9]/15 border border-[#0ea5e9]/30 font-mono text-[10px] text-[#0ea5e9]">
                                 Language: {{ $project->language }}
                             </span>
                         </div>
-                        <h3 class="font-mono font-bold text-lg sm:text-xl text-white">{{ $project->title }}</h3>
-                        <p class="mt-2 text-xs sm:text-sm text-[#f5f3ef]/70 leading-relaxed">{{ $project->description }}</p>
+                        <h3 class="font-mono font-bold text-lg sm:text-xl text-white">
+                            <a href="{{ route('projects.show', $project) }}" class="hover:text-[#38bdf8] transition-colors">{{ $project->title }}</a>
+                        </h3>
+                        <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/70 leading-relaxed">{{ $project->description }}</p>
 
                         <div class="mt-4 grid grid-cols-2 gap-2.5 text-[11px] font-mono">
-                            <div class="rounded-xl bg-[#0f0f24]/80 border border-white/10 p-2.5">
-                                <span class="text-[#f5f3ef]/50 block">START DATE</span>
+                            <div class="rounded-xl bg-[#0b1f3a]/80 border border-white/10 p-2.5">
+                                <span class="text-[#ffffff]/50 block">START DATE</span>
                                 <strong class="text-white">{{ optional($project->start_date)->format('d M Y') }}</strong>
                             </div>
-                            <div class="rounded-xl bg-[#0f0f24]/80 border border-white/10 p-2.5">
-                                <span class="text-[#f5f3ef]/50 block">OVER / END DATE</span>
-                                <strong class="text-[#fe5015]">{{ optional($project->end_date)->format('d M Y') }}</strong>
+                            <div class="rounded-xl bg-[#0b1f3a]/80 border border-white/10 p-2.5">
+                                <span class="text-[#ffffff]/50 block">OVER / END DATE</span>
+                                <strong class="text-[#0ea5e9]">{{ optional($project->end_date)->format('d M Y') }}</strong>
                             </div>
                         </div>
                     </div>
@@ -160,7 +167,7 @@
                     <div class="mt-6 pt-4 border-t border-white/10 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
                             <div>
-                                <span class="text-[#f5f3ef]/60">Rate:</span>
+                                <span class="text-[#ffffff]/60">Rate:</span>
                                 <strong class="text-white">₹{{ number_format($project->task_rate ?? 50, 0) }}/task</strong>
                                 <span class="mx-2 text-white/20">·</span>
                                 <span class="text-emerald-300">Bank / UPI</span>
@@ -169,11 +176,11 @@
                             @if($project->status !== 'completed')
                                 <button type="button"
                                         onclick="homeApplyProject({{ $project->id }}, this)"
-                                        class="rg-pill-btn px-4 py-2 text-xs bg-[#fe5015] text-white hover:bg-[#e5450e]">
+                                        class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white hover:bg-[#0284c7]">
                                     Apply This Project →
                                 </button>
                             @else
-                                <span class="font-mono text-xs text-[#f5f3ef]/45">Project Closed</span>
+                                <span class="font-mono text-xs text-[#ffffff]/45">Project Closed</span>
                             @endif
                         </div>
 
@@ -186,14 +193,14 @@
                                         Join Group →
                                     </a>
                                 @else
-                                    <span class="text-[#f5f3ef]/60 font-mono text-[11px]">Group link will be shared by Admin soon.</span>
+                                    <span class="text-[#ffffff]/60 font-mono text-[11px]">Group link will be shared by Admin soon.</span>
                                 @endif
                             </div>
                         </div>
                     </div>
                 </div>
             @empty
-                <div class="col-span-full rounded-2xl border border-white/10 bg-[#13132b]/60 p-10 text-center text-sm text-[#f5f3ef]/60">
+                <div class="col-span-full rounded-2xl border border-white/10 bg-[#102a43]/60 p-10 text-center text-sm text-[#ffffff]/60">
                     No projects published yet. Projects added by Admin will appear here automatically.
                 </div>
             @endforelse
@@ -209,26 +216,28 @@
 </div>
 
 {{-- 4. TRAINPLEX-STYLE "THE 5 METHOD" (CRISP WHITE CONTRAST SECTION) --}}
-<section id="method" class="bg-white text-[#0f0f24] py-16 sm:py-24 px-4 sm:px-6">
+<section id="method" class="bg-white text-[#0b1f3a] py-16 sm:py-24 px-4 sm:px-6">
     <div class="max-w-[1280px] mx-auto">
         <div class="text-center max-w-2xl mx-auto">
-            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[#1a1a5e]/60 mb-3">[ THE FRAMEWORK ]</p>
-            <h2 class="rg-display-l text-[#0f0f24]">The 5 method.</h2>
-            <p class="mt-5 font-mono text-xs sm:text-sm text-[#0f0f24]/70 leading-relaxed">
+            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[#1464b4]/60 mb-3">[ THE FRAMEWORK ]</p>
+            <h2 class="rg-display-l text-[#0b1f3a]">The 5 method.</h2>
+            <p class="mt-5 font-mono text-xs sm:text-sm text-[#0b1f3a]/70 leading-relaxed">
                 AI moves faster every quarter. A model is only as good as the humans who trained it. We're the human layer that closes that gap — a five-phase method built on India's languages, people, and rigor.
             </p>
             <div class="mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[11px] tracking-[0.12em] uppercase">
                 @foreach(['SCOPE', 'COLLECT', 'ANNOTATE', 'VERIFY', 'DELIVER'] as $idx => $phase)
                     <button type="button" onclick="selectMethodPhase({{ $idx }})" data-phase-btn="{{ $idx }}"
-                            class="phase-btn px-3 py-1.5 rounded-full border transition-colors {{ $idx === 0 ? 'bg-[#0f0f24] text-white border-[#0f0f24]' : 'border-[#0f0f24]/15 text-[#0f0f24]/70 hover:border-[#fe5015] hover:text-[#fe5015]' }}">
+                            class="phase-btn px-3 py-1.5 rounded-full border transition-colors {{ $idx === 0 ? 'bg-[#0b1f3a] text-white border-[#0b1f3a]' : 'border-[#0b1f3a]/15 text-[#0b1f3a]/70 hover:border-[#0ea5e9] hover:text-[#0ea5e9]' }}">
                         {{ $phase }}
                     </button>
                 @endforeach
             </div>
         </div>
 
-        {{-- 5 Phase Cards Grid --}}
-        <div class="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        {{-- 5 Phase Cards Grid with Animated Connecting Line --}}
+        <div class="mt-12 relative">
+            <div class="hidden lg:block rg-flow-line-light absolute left-8 right-8 top-6 z-0"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 relative z-10">
             @php
                 $phases = [
                     ['num' => '01', 'name' => 'SCOPE', 'title' => 'Rubric & Taxonomy Design', 'desc' => 'Define annotation guidelines, edge-case rules, language dialects, and target IAA kappa before a single task runs.'],
@@ -240,22 +249,24 @@
             @endphp
             @foreach($phases as $idx => $p)
                 <div onclick="selectMethodPhase({{ $idx }})" data-phase-card="{{ $idx }}"
-                     class="phase-card cursor-pointer rounded-2xl p-5 border transition-all {{ $idx === 0 ? 'bg-[#0f0f24] text-[#f5f3ef] border-[#0f0f24] shadow-xl' : 'bg-[#f7f7fb] text-[#0f0f24] border-[#0f0f24]/10 hover:border-[#fe5015]/50' }}">
+                     class="phase-card cursor-pointer rounded-2xl p-5 border transition-all {{ $idx === 0 ? 'bg-[#0b1f3a] text-[#ffffff] border-[#0b1f3a] shadow-xl' : 'bg-[#f0f7ff] text-[#0b1f3a] border-[#0b1f3a]/10 hover:border-[#0ea5e9]/50' }}">
                     <div class="flex items-center justify-between font-mono text-[11px] mb-4">
-                        <span class="text-[#fe5015] font-bold">PHASE {{ $p['num'] }}</span>
+                        <span class="text-[#0ea5e9] font-bold">PHASE {{ $p['num'] }}</span>
                         <span class="opacity-60">{{ $p['name'] }}</span>
                     </div>
                     <h3 class="font-mono font-bold text-base mb-2">{{ $p['title'] }}</h3>
                     <p class="text-xs leading-relaxed opacity-75">{{ $p['desc'] }}</p>
                 </div>
             @endforeach
+            </div>
+            </div>
         </div>
     </div>
 </section>
 
 {{-- Wave Back to Dark --}}
 <div class="w-full overflow-hidden leading-none bg-white">
-    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" class="w-full h-10 sm:h-16 block fill-[#0f0f24]">
+    <svg viewBox="0 0 1440 80" preserveAspectRatio="none" class="w-full h-10 sm:h-16 block fill-[#0b1f3a]">
         <path d="M0,40 C180,8 360,68 540,36 C720,4 900,66 1080,34 C1260,2 1350,48 1440,32 L1440,80 L0,80 Z"></path>
     </svg>
 </div>
@@ -267,18 +278,18 @@
         <div class="lg:col-span-6 min-w-0">
             <p class="rg-eyebrow mb-3">[ HOW A DATASET IS MADE ]</p>
             <h2 class="rg-display-l break-words">
-                <span class="text-[#fe5015]">Real-world data</span><br>
-                <span class="text-[#f5f3ef]">for physical AI.</span>
+                <span class="text-[#0ea5e9]">Real-world data</span><br>
+                <span class="text-[#ffffff]">for physical AI.</span>
             </h2>
-            <p class="mt-5 text-sm sm:text-base text-[#f5f3ef]/75 max-w-xl leading-relaxed">
+            <p class="mt-5 text-sm sm:text-base text-[#ffffff]/75 max-w-xl leading-relaxed">
                 Video, audio, and sensor data from places where people really work — validated, processed, synced on one clock, and tagged by sense through our 4-layer QA pipeline.
             </p>
             <div class="mt-7 flex flex-wrap items-center gap-3">
-                <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs sm:text-sm bg-[#fe5015] hover:bg-[#e5450e] text-white shadow-lg shadow-[#fe5015]/25">
+                <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs sm:text-sm bg-[#0ea5e9] hover:bg-[#0284c7] text-white shadow-lg shadow-[#0ea5e9]/25">
                     <span>Explore data catalogue</span>
                     <span aria-hidden="true">↗</span>
                 </a>
-                <a href="{{ route('services.index') }}" class="rg-pill-btn px-5 py-3 text-xs sm:text-sm border border-white/20 hover:border-[#fe5015] text-[#f5f3ef]">
+                <a href="{{ route('services.index') }}" class="rg-pill-btn px-5 py-3 text-xs sm:text-sm border border-white/20 hover:border-[#0ea5e9] text-[#ffffff]">
                     All AI Services →
                 </a>
             </div>
@@ -286,7 +297,7 @@
 
         {{-- Right Animated Vertical Pipeline --}}
         <div class="lg:col-span-6">
-            <div class="relative rounded-3xl border border-white/12 bg-[#0b0b1a]/95 p-5 sm:p-7 shadow-2xl overflow-hidden">
+            <div class="relative rounded-3xl border border-white/12 bg-[#08172b]/95 p-5 sm:p-7 shadow-2xl overflow-hidden">
                 {{-- Top 4 Modality Nodes: SOUND, SIGHT, MOTION, TOUCH --}}
                 <div class="grid grid-cols-4 gap-2 text-center relative z-10">
                     @foreach([
@@ -296,12 +307,12 @@
                         ['label' => 'TOUCH', 'icon' => 'M9 11V6a1.5 1.5 0 013 0v5m0-3a1.5 1.5 0 013 0v4m0-2a1.5 1.5 0 013 0v4a5 5 0 01-5 5h-2a5 5 0 01-5-5v-3a1.5 1.5 0 013 0'],
                     ] as $sense)
                         <div class="flex flex-col items-center gap-1.5">
-                            <div class="w-10 h-10 rounded-full border border-white/20 bg-[#13132b] flex items-center justify-center text-[#f5f3ef]/85 hover:border-[#fe5015] transition-colors">
+                            <div class="w-10 h-10 rounded-full border border-white/20 bg-[#102a43] flex items-center justify-center text-[#ffffff]/85 hover:border-[#0ea5e9] transition-colors">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="{{ $sense['icon'] }}"/>
                                 </svg>
                             </div>
-                            <span class="font-mono text-[9px] tracking-[0.14em] text-[#f5f3ef]/60">{{ $sense['label'] }}</span>
+                            <span class="font-mono text-[9px] tracking-[0.14em] text-[#ffffff]/60">{{ $sense['label'] }}</span>
                         </div>
                     @endforeach
                 </div>
@@ -313,13 +324,13 @@
                         <path d="M120 0 C120 18, 145 20, 154 34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
                         <path d="M200 0 C200 18, 175 20, 166 34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
                         <path d="M280 0 C280 22, 200 18, 175 34" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
-                        <polygon points="105,22 215,22 172,58 148,58" fill="#13132b" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
-                        <ellipse cx="160" cy="22" rx="55" ry="6" fill="#0f0f24" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
-                        <circle cx="152" cy="36" r="2.2" fill="#fe5015"/>
-                        <circle cx="167" cy="43" r="2.5" fill="#fe5015"/>
+                        <polygon points="105,22 215,22 172,58 148,58" fill="#102a43" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+                        <ellipse cx="160" cy="22" rx="55" ry="6" fill="#0b1f3a" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+                        <circle cx="152" cy="36" r="2.2" fill="#0ea5e9"/>
+                        <circle cx="167" cy="43" r="2.5" fill="#0ea5e9"/>
                         <circle cx="159" cy="51" r="2" fill="#f5b90a"/>
                     </svg>
-                    <span class="px-2.5 py-0.5 rounded bg-white/[0.06] border border-white/10 font-mono text-[10px] text-[#f5f3ef]/85 -mt-1">
+                    <span class="px-2.5 py-0.5 rounded bg-white/[0.06] border border-white/10 font-mono text-[10px] text-[#ffffff]/85 -mt-1">
                         How a Physical AI dataset is made
                     </span>
                 </div>
@@ -328,15 +339,15 @@
                 <div class="relative mt-4 space-y-5 pl-2 pr-6">
                     <div class="pointer-events-none absolute left-[28px] top-4 bottom-4 w-px bg-white/15"></div>
                     <svg class="pointer-events-none absolute left-[27px] top-4 h-[calc(100%-2rem)] w-1" preserveAspectRatio="none" viewBox="0 0 4 200">
-                        <line x1="2" y1="0" x2="2" y2="200" stroke="#fe5015" stroke-width="2.5" class="rg-pipe-dots"/>
+                        <line x1="2" y1="0" x2="2" y2="200" stroke="#0ea5e9" stroke-width="2.5" class="rg-pipe-dots"/>
                     </svg>
 
                     <div class="pointer-events-none absolute right-2 top-8 bottom-8 w-8 hidden sm:flex flex-col items-end justify-center">
                         <svg viewBox="0 0 36 220" class="w-full h-full overflow-visible">
-                            <path d="M2 210 L28 210 L28 12 L4 12" fill="none" stroke="rgba(254,80,21,0.55)" stroke-width="1.4" class="rg-feedback-dash"/>
-                            <polygon points="4,12 10,8 10,16" fill="#fe5015"/>
+                            <path d="M2 210 L28 210 L28 12 L4 12" fill="none" stroke="rgba(14,165,233,0.55)" stroke-width="1.4" class="rg-feedback-dash"/>
+                            <polygon points="4,12 10,8 10,16" fill="#0ea5e9"/>
                         </svg>
-                        <span class="font-mono text-[8px] tracking-[0.22em] text-[#fe5015]/80 uppercase -rotate-90 origin-center absolute right-[-14px]">
+                        <span class="font-mono text-[8px] tracking-[0.22em] text-[#0ea5e9]/80 uppercase -rotate-90 origin-center absolute right-[-14px]">
                             FEEDBACK
                         </span>
                     </div>
@@ -377,22 +388,22 @@
                     @foreach($pipelineStages as $stage)
                         <div class="relative flex items-center justify-between gap-3">
                             <div class="flex items-center gap-3.5 min-w-0">
-                                <div class="relative z-10 w-10 h-10 rounded-full border border-white/25 bg-[#13132b] flex items-center justify-center text-[#f5f3ef] shrink-0 rg-stage-ring">
-                                    <svg class="w-4 h-4 text-[#fe5015]" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                                <div class="relative z-10 w-10 h-10 rounded-full border border-white/25 bg-[#102a43] flex items-center justify-center text-[#ffffff] shrink-0 rg-stage-ring">
+                                    <svg class="w-4 h-4 text-[#0ea5e9]" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $stage['icon'] }}"/>
                                     </svg>
                                 </div>
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
-                                        <span class="font-mono text-[10px] text-[#fe5015] font-bold">{{ $stage['num'] }}</span>
+                                        <span class="font-mono text-[10px] text-[#0ea5e9] font-bold">{{ $stage['num'] }}</span>
                                         <h3 class="font-mono font-bold text-sm text-white">{{ $stage['title'] }}</h3>
                                     </div>
-                                    <p class="text-[11px] text-[#f5f3ef]/65 truncate">{{ $stage['desc'] }}</p>
+                                    <p class="text-[11px] text-[#ffffff]/65 truncate">{{ $stage['desc'] }}</p>
                                 </div>
                             </div>
 
                             @if($stage['quarantine'])
-                                <div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-[#fe5015]/45 bg-[#fe5015]/[0.08] font-mono text-[9px] text-[#ff8a5f]">
+                                <div class="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-[#0ea5e9]/45 bg-[#0ea5e9]/[0.08] font-mono text-[9px] text-[#7dd3fc]">
                                     <span>×</span>
                                     <span>QUARANTINE</span>
                                 </div>
@@ -400,6 +411,7 @@
                         </div>
                     @endforeach
                 </div>
+            </div>
             </div>
         </div>
     </div>
@@ -411,18 +423,18 @@
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
             <div>
                 <p class="rg-eyebrow mb-3">[ PARTNERS &amp; ECOSYSTEM ]</p>
-                <h2 class="rg-display-m text-[#f5f3ef] max-w-2xl">
-                    Trusted by AI teams &amp; <span class="text-[#fe5015]">delivery partners.</span>
+                <h2 class="rg-display-m text-[#ffffff] max-w-2xl">
+                    Trusted by AI teams &amp; <span class="text-[#0ea5e9]">delivery partners.</span>
                 </h2>
-                <p class="mt-3 text-xs sm:text-sm text-[#f5f3ef]/70 max-w-xl leading-relaxed">
+                <p class="mt-3 text-xs sm:text-sm text-[#ffffff]/70 max-w-xl leading-relaxed">
                     Whether you are an AI lab needing clean Indic &amp; multimodal datasets or a regional vendor team ready to execute live projects with Bank &amp; UPI settlements, our partner network scales with you.
                 </p>
             </div>
             <div class="flex flex-wrap gap-3">
-                <a href="{{ route('vendor') }}" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-white">
+                <a href="{{ route('vendor') }}" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
                     Apply as Vendor Partner →
                 </a>
-                <a href="{{ route('contact') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#fe5015] text-white">
+                <a href="{{ route('contact') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#0ea5e9] text-white">
                     Enterprise Inquiry ↗
                 </a>
             </div>
@@ -440,8 +452,8 @@
                         ['tag' => 'VISION', 'name' => 'Computer Vision & Annotation'],
                         ['tag' => 'ENTERPRISE', 'name' => 'Multilingual Evaluation Suites'],
                     ] as $partner)
-                        <div class="w-[240px] sm:w-[270px] shrink-0 rounded-2xl border border-white/10 bg-[#13132b]/85 px-5 py-4 flex flex-col justify-between">
-                            <span class="font-mono text-[10px] tracking-[0.14em] text-[#fe5015] uppercase">{{ $partner['tag'] }}</span>
+                        <div class="w-[240px] sm:w-[270px] shrink-0 rounded-2xl border border-white/10 bg-[#102a43]/85 px-5 py-4 flex flex-col justify-between">
+                            <span class="font-mono text-[10px] tracking-[0.14em] text-[#0ea5e9] uppercase">{{ $partner['tag'] }}</span>
                             <span class="mt-1.5 font-mono font-semibold text-sm text-white">{{ $partner['name'] }}</span>
                         </div>
                     @endforeach
@@ -449,52 +461,55 @@
             </div>
         </div>
 
-        {{-- 2-Column Partner Tracks --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div class="rounded-3xl border border-white/15 bg-[#13132b]/90 p-6 sm:p-8 flex flex-col justify-between">
+        {{-- 2-Column Partner Tracks with Connecting Flow Line --}}
+        <div class="relative">
+            <div class="hidden md:block rg-flow-line w-full mb-6 opacity-60"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="rounded-3xl border border-white/15 bg-[#102a43]/90 p-6 sm:p-8 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between font-mono text-[11px] mb-4">
-                        <span class="text-[#fe5015] uppercase tracking-[0.12em]">TRACK 01 / VENDOR PARTNERS</span>
+                        <span class="text-[#0ea5e9] uppercase tracking-[0.12em]">TRACK 01 / VENDOR PARTNERS</span>
                         <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px]">BANK &amp; UPI</span>
                     </div>
                     <h3 class="font-mono font-bold text-xl text-white">Delivery &amp; Team Partners</h3>
-                    <p class="mt-2.5 text-xs sm:text-sm text-[#f5f3ef]/75 leading-relaxed">
+                    <p class="mt-2.5 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
                         Onboard your 10–500+ contributor team on Remote Ghar AI. Get priority access to ongoing language, RLHF, and multimodal projects with transparent payouts and direct Admin coordination.
                     </p>
-                    <ul class="mt-4 space-y-2 text-xs font-mono text-[#f5f3ef]/80">
+                    <ul class="mt-4 space-y-2 text-xs font-mono text-[#ffffff]/80">
                         <li>• Instant WhatsApp group &amp; project onboarding</li>
                         <li>• Verified certificates for top contributors</li>
                         <li>• Live approval status &amp; dedicated support</li>
                     </ul>
                 </div>
                 <div class="mt-6 pt-4 border-t border-white/10">
-                    <a href="{{ route('vendor') }}" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#fe5015] hover:bg-[#e5450e] text-white">
+                    <a href="{{ route('vendor') }}" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
                         Apply as Vendor →
                     </a>
                 </div>
             </div>
 
-            <div class="rounded-3xl border border-white/15 bg-[#13132b]/90 p-6 sm:p-8 flex flex-col justify-between">
+            <div class="rounded-3xl border border-white/15 bg-[#102a43]/90 p-6 sm:p-8 flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between font-mono text-[11px] mb-4">
-                        <span class="text-[#fe5015] uppercase tracking-[0.12em]">TRACK 02 / DATA PARTNERS</span>
-                        <span class="px-2.5 py-1 rounded-full bg-[#fe5015]/15 border border-[#fe5015]/30 text-[#fe5015] text-[10px]">0.80+ KAPPA</span>
+                        <span class="text-[#0ea5e9] uppercase tracking-[0.12em]">TRACK 02 / DATA PARTNERS</span>
+                        <span class="px-2.5 py-1 rounded-full bg-[#0ea5e9]/15 border border-[#0ea5e9]/30 text-[#0ea5e9] text-[10px]">0.80+ KAPPA</span>
                     </div>
                     <h3 class="font-mono font-bold text-xl text-white">AI Labs &amp; Enterprise Partners</h3>
-                    <p class="mt-2.5 text-xs sm:text-sm text-[#f5f3ef]/75 leading-relaxed">
+                    <p class="mt-2.5 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
                         Commission custom datasets across 22+ Indian languages and real-world environments — validated through our 4-layer QA pipeline and delivered in JSONL, COCO, WAV, or Parquet.
                     </p>
-                    <ul class="mt-4 space-y-2 text-xs font-mono text-[#f5f3ef]/80">
+                    <ul class="mt-4 space-y-2 text-xs font-mono text-[#ffffff]/80">
                         <li>• 5-day pilot turnaround with custom rubrics</li>
                         <li>• Consent-backed &amp; privacy-passed streams</li>
                         <li>• Human-in-the-loop RLHF &amp; red-teaming</li>
                     </ul>
                 </div>
                 <div class="mt-6 pt-4 border-t border-white/10">
-                    <a href="{{ route('contact') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/25 hover:border-[#fe5015] text-white">
+                    <a href="{{ route('contact') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/25 hover:border-[#0ea5e9] text-white">
                         Partner With Us →
                     </a>
                 </div>
+            </div>
             </div>
         </div>
     </div>
@@ -510,16 +525,16 @@
         <div class="rg-marquee-track gap-5 px-4">
             @for($loopIdx = 0; $loopIdx < 2; $loopIdx++)
                 @foreach($feedbacks as $fb)
-                    <div class="w-[290px] sm:w-[360px] shrink-0 rounded-2xl border border-white/10 bg-[#13132b]/85 p-5 sm:p-6 flex flex-col justify-between">
+                    <div class="w-[290px] sm:w-[360px] shrink-0 rounded-2xl border border-white/10 bg-[#102a43]/85 p-5 sm:p-6 flex flex-col justify-between">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-3">
-                                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-[#f5f3ef]/60">{{ $fb->role ?? 'VERIFIED MEMBER' }}</span>
+                                <span class="font-mono text-[10px] tracking-[0.12em] uppercase text-[#ffffff]/60">{{ $fb->role ?? 'VERIFIED MEMBER' }}</span>
                                 <span class="text-[#f5b90a] text-xs">{{ str_repeat('★', (int) ($fb->rating ?? 5)) }}</span>
                             </div>
-                            <p class="font-serif italic text-base sm:text-lg text-[#f5f3ef]/90 leading-snug">“{{ $fb->message }}”</p>
+                            <p class="font-serif italic text-base sm:text-lg text-[#ffffff]/90 leading-snug">“{{ $fb->message }}”</p>
                         </div>
                         <div class="mt-5 pt-3 border-t border-white/10">
-                            <div class="font-mono text-[10px] text-[#fe5015] uppercase">{{ $fb->name }}</div>
+                            <div class="font-mono text-[10px] text-[#0ea5e9] uppercase">{{ $fb->name }}</div>
                         </div>
                     </div>
                 @endforeach
@@ -585,8 +600,8 @@
                 ctx.beginPath();
                 ctx.arc(x, y, pt.orange ? 2.6 * depth : 1.5 * depth, 0, Math.PI * 2);
                 ctx.fillStyle = pt.orange
-                    ? `rgba(254, 80, 21, ${0.35 + depth * 0.65})`
-                    : `rgba(245, 243, 239, ${0.12 + depth * 0.55})`;
+                    ? `rgba(14, 165, 233, ${0.35 + depth * 0.65})`
+                    : `rgba(255, 255, 255, ${0.12 + depth * 0.55})`;
                 ctx.fill();
             }
             requestAnimationFrame(render);
@@ -600,16 +615,16 @@
         const cards = document.querySelectorAll('.phase-card');
         btns.forEach((btn, i) => {
             if (i === idx) {
-                btn.className = 'phase-btn px-3 py-1.5 rounded-full border transition-colors bg-[#0f0f24] text-white border-[#0f0f24]';
+                btn.className = 'phase-btn px-3 py-1.5 rounded-full border transition-colors bg-[#0b1f3a] text-white border-[#0b1f3a]';
             } else {
-                btn.className = 'phase-btn px-3 py-1.5 rounded-full border transition-colors border-[#0f0f24]/15 text-[#0f0f24]/70 hover:border-[#fe5015] hover:text-[#fe5015]';
+                btn.className = 'phase-btn px-3 py-1.5 rounded-full border transition-colors border-[#0b1f3a]/15 text-[#0b1f3a]/70 hover:border-[#0ea5e9] hover:text-[#0ea5e9]';
             }
         });
         cards.forEach((card, i) => {
             if (i === idx) {
-                card.className = 'phase-card cursor-pointer rounded-2xl p-5 border transition-all bg-[#0f0f24] text-[#f5f3ef] border-[#0f0f24] shadow-xl';
+                card.className = 'phase-card cursor-pointer rounded-2xl p-5 border transition-all bg-[#0b1f3a] text-[#ffffff] border-[#0b1f3a] shadow-xl';
             } else {
-                card.className = 'phase-card cursor-pointer rounded-2xl p-5 border transition-all bg-[#f7f7fb] text-[#0f0f24] border-[#0f0f24]/10 hover:border-[#fe5015]/50';
+                card.className = 'phase-card cursor-pointer rounded-2xl p-5 border transition-all bg-[#f0f7ff] text-[#0b1f3a] border-[#0b1f3a]/10 hover:border-[#0ea5e9]/50';
             }
         });
     }
@@ -633,7 +648,7 @@
             const box = document.getElementById(`home-join-group-${projectId}`);
             if (box) box.classList.remove('hidden');
             btn.textContent = 'Applied ✓';
-            btn.classList.remove('bg-[#fe5015]', 'hover:bg-[#e5450e]');
+            btn.classList.remove('bg-[#0ea5e9]', 'hover:bg-[#0284c7]');
             btn.classList.add('bg-emerald-700');
         } catch (e) {
             btn.disabled = false;

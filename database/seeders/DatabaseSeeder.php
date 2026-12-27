@@ -14,8 +14,8 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Admin Account
-        User::updateOrCreate(
+        // Admin Account (firstOrCreate so password/profile changes are never overwritten on restart)
+        User::firstOrCreate(
             ['email' => 'admin@gmail.com'],
             [
                 'name' => 'Sarfraz Admin',
@@ -27,7 +27,20 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // Remote Ghar AI Site Settings (no fake projects, trainers, or reviews auto-filled)
+        // HR Department Account (firstOrCreate so password/profile changes are preserved)
+        User::firstOrCreate(
+            ['email' => 'hr@gmail.com'],
+            [
+                'name' => 'HR Department',
+                'password' => Hash::make('admin'),
+                'is_admin' => false,
+                'role' => 'hr',
+                'city' => 'India',
+                'is_verified' => true,
+            ]
+        );
+
+        // Remote Ghar AI Site Settings
         $settings = [
             'site_name' => 'Remote Ghar AI',
             'brand_subtitle' => 'The Human Layer Behind AI • India',
@@ -48,7 +61,7 @@ class DatabaseSeeder extends Seeder
             ->where('value', GoogleSheetSyncService::LEGACY_WEBHOOK_URL)
             ->update(['value' => GoogleSheetSyncService::DEFAULT_WEBHOOK_URL]);
 
-        // Seed starter Projects if empty (so / and /projects always load data when Google Sheet is empty/unavailable)
+        // Seed starter Projects only if DB is still empty after Google Sheet restore
         if (Project::count() === 0) {
             Project::create([
                 'title' => 'Hindi & Hinglish RLHF Preference Ranking',

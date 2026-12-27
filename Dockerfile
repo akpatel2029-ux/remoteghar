@@ -29,6 +29,6 @@ EXPOSE 10000
 CMD php artisan config:clear && \
     php artisan view:clear && \
     php artisan migrate --force --no-interaction && \
+    (php artisan rg:restore-sheets || true) && \
     php artisan db:seed --force --no-interaction && \
-    (php artisan rg:restore-sheets || true) & \
     cd public && php -S 0.0.0.0:${PORT:-10000} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php

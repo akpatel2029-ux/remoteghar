@@ -5,8 +5,8 @@
 @section('content')
 <section class="pt-32 pb-20 px-4 sm:px-6 max-w-4xl mx-auto">
     <p class="rg-eyebrow mb-3">[ LEGAL ]</p>
-    <h1 class="rg-display-m text-[#f5f3ef] mb-8">Terms &amp; Conditions</h1>
-    <div class="space-y-6 text-sm text-[#f5f3ef]/75 leading-relaxed">
+    <h1 class="rg-display-m text-[#ffffff] mb-8">Terms &amp; Conditions</h1>
+    <div class="space-y-6 text-sm text-[#ffffff]/75 leading-relaxed">
         <p>By accessing <strong class="text-white">REMOTE GHAR AI LLP</strong>, you agree to these terms governing platform usage, trainer task submissions, quality verification, and client pilots.</p>
         <h2 class="font-mono font-bold text-base text-white">1. Trainer Submissions &amp; QA</h2>
         <p>All submitted annotations, recordings, and RLHF rankings are subject to our 4-layer QA pipeline. Payouts are credited strictly for approved tasks meeting project rubrics.</p>

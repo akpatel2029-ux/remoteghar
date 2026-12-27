@@ -6,6 +6,7 @@ use App\Mail\CertificateApprovedMail;
 use App\Mail\QueryTicketSolvedMail;
 use App\Models\Certification;
 use App\Models\GapAudit;
+use App\Models\Lead;
 use App\Models\MailLog;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
@@ -22,6 +23,7 @@ use App\Services\MailerService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
@@ -48,7 +50,8 @@ class AdminController extends Controller
         $settings = SiteSetting::allAsArray();
         $sheetUrl = GoogleSheetSyncService::getSpreadsheetUrl();
         $projects = Project::latest()->get();
-        $trainers = User::where('role', 'trainer')->latest()->get();
+        $allUsers = User::latest()->get();
+        $trainers = $allUsers->where('role', 'trainer')->values();
         $assignments = TaskAssignment::with(['user', 'project'])->latest()->get();
         $payouts = Payout::with('user')->latest()->get();
         $queries = Query::latest()->get();
@@ -56,10 +59,13 @@ class AdminController extends Controller
         $certifications = Certification::with('user')->latest()->get();
         $subscribers = Subscriber::latest()->get();
         $teamMembers = TeamMember::orderBy('sort_order')->latest()->get();
+        $leads = Lead::latest()->get();
 
         $stats = [
             'projects' => $projects->count(),
+            'live_projects' => $projects->whereIn('status', ['available', 'in_progress'])->count(),
             'trainers' => $trainers->count(),
+            'all_users' => $allUsers->count(),
             'verified_trainers' => $trainers->where('is_verified', true)->count(),
             'pending_reviews' => $assignments->where('status', 'submitted')->count(),
             'approved_tasks' => $assignments->where('status', 'approved')->count(),
@@ -68,21 +74,25 @@ class AdminController extends Controller
             'queries_pending' => $queries->where('status', 'pending')->count(),
             'vendors_pending' => $vendors->where('status', 'pending')->count(),
             'gap_audits' => GapAudit::count(),
+            'leads_total' => $leads->count(),
         ];
 
         $mailStats = [
             'total' => MailLog::count(),
+            'today' => MailLog::whereDate('created_at', today())->count(),
             'passed' => MailLog::where('status', 'passed')->count(),
             'failed' => MailLog::where('status', 'failed')->count(),
             'smtp_passed' => MailLog::where('status', 'passed')->where('driver', 'smtp')->count(),
             'script_passed' => MailLog::where('status', 'passed')->where('driver', 'apps_script')->count(),
+            'by_type' => MailLog::selectRaw('type, count(*) as cnt')->groupBy('type')->pluck('cnt', 'type')->toArray(),
         ];
-        $recentMailLogs = MailLog::latest()->take(12)->get();
+        $recentMailLogs = MailLog::latest()->take(20)->get();
 
         return view('admin.dashboard', compact(
             'settings',
             'sheetUrl',
             'projects',
+            'allUsers',
             'trainers',
             'assignments',
             'payouts',
@@ -91,6 +101,7 @@ class AdminController extends Controller
             'certifications',
             'subscribers',
             'teamMembers',
+            'leads',
             'stats',
             'mailStats',
             'recentMailLogs'
@@ -252,6 +263,7 @@ class AdminController extends Controller
     {
         $this->ensureAdmin();
         $user->update(['is_verified' => !$user->is_verified]);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
         return back()->with('success', 'Trainer verification status updated.');
     }
 
@@ -342,8 +354,126 @@ class AdminController extends Controller
         $this->ensureAdmin();
         foreach ($request->except('_token') as $key => $value) {
             SiteSetting::updateOrCreate(['key' => $key], ['value' => $value]);
+            GoogleSheetSyncService::upsertRow('SiteSettings', [$key, (string) $value, now()->toDateTimeString()]);
         }
         return back()->with('success', 'Settings saved.');
+    }
+
+    public function updateProfile(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'email' => ['required', 'email', 'max:150'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'city' => ['nullable', 'string', 'max:80'],
+            'bio' => ['nullable', 'string', 'max:600'],
+        ]);
+
+        $user->update($validated);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
+
+        return back()->with('success', 'Admin profile updated.');
+    }
+
+    public function changePassword(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:4', 'confirmed'],
+        ]);
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+        }
+
+        $user->update(['password' => Hash::make($validated['new_password'])]);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
+
+        return back()->with('success', 'Admin password changed successfully.');
+    }
+
+    public function updateMailSettings(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'mail_username' => ['required', 'email', 'max:180'],
+            'mail_password' => ['nullable', 'string', 'max:255'],
+            'mail_from_address' => ['nullable', 'email', 'max:180'],
+            'mail_from_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $pairs = [
+            'mail_username' => trim($validated['mail_username']),
+            'mail_from_address' => trim(($validated['mail_from_address'] ?? '') ?: $validated['mail_username']),
+            'mail_from_name' => trim(($validated['mail_from_name'] ?? '') ?: 'Remote Ghar AI'),
+        ];
+
+        if (!empty(trim((string) ($validated['mail_password'] ?? '')))) {
+            $pairs['mail_password'] = trim($validated['mail_password']);
+        }
+
+        foreach ($pairs as $k => $v) {
+            SiteSetting::updateOrCreate(['key' => $k], ['value' => $v]);
+            GoogleSheetSyncService::upsertRow('SiteSettings', [$k, $v, now()->toDateTimeString()]);
+        }
+
+        return back()->with('success', 'Mail connection credentials updated and connected to MailerService!');
+    }
+
+    public function storeLead(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:40'],
+            'email' => ['nullable', 'email', 'max:160'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'source' => ['nullable', 'string', 'max:100'],
+            'assigned_to' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $lead = Lead::create($validated + [
+            'status' => 'new',
+            'source' => $validated['source'] ?: 'Admin',
+            'created_by' => Auth::user()->name,
+        ]);
+
+        GoogleSheetSyncService::upsertRow('Leads', GoogleSheetSyncService::formatLeadRow($lead));
+
+        return back()->with('success', 'Lead added! Calling team can access it directly on /lids.');
+    }
+
+    public function updateLead(Request $request, Lead $lead): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'status' => ['required', 'in:new,called,interested,follow_up,converted,not_interested'],
+            'assigned_to' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $lead->update($validated);
+        GoogleSheetSyncService::upsertRow('Leads', GoogleSheetSyncService::formatLeadRow($lead->fresh()));
+
+        return back()->with('success', 'Lead updated.');
+    }
+
+    public function deleteLead(Lead $lead): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $id = $lead->id;
+        $lead->delete();
+        GoogleSheetSyncService::deleteRow('Leads', $id);
+
+        return back()->with('success', 'Lead deleted.');
     }
 
     public function storeTeamMember(Request $request): RedirectResponse
@@ -411,7 +541,9 @@ class AdminController extends Controller
     {
         $this->ensureAdmin();
 
-        $code = $certification->certificate_code ?: ('RG-AI-' . strtoupper(Str::random(6)));
+        $mailSource = $certification->applicant_email ?? ($certification->user->email ?? (SiteSetting::getValue('mail_username') ?: 'MAIL'));
+        $mailShort = strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', explode('@', $mailSource)[0]), 0, 4) ?: 'MAIL');
+        $code = $certification->certificate_code ?: ('REMOTEGHARAI-' . $mailShort . '-' . date('ym') . '-' . strtoupper(Str::random(4)));
         $certification->update([
             'status' => 'passed',
             'score' => 100,

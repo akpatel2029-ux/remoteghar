@@ -11,25 +11,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Certificate Approved — Remote Ghar AI</title>
 </head>
-<body style="margin:0;padding:0;background-color:#0b0b1a;font-family:'Segoe UI',Arial,sans-serif;color:#f5f3ef;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b0b1a;padding:36px 16px;">
+<body style="margin:0;padding:0;background-color:#08172b;font-family:'Segoe UI',Arial,sans-serif;color:#ffffff;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#08172b;padding:36px 16px;">
         <tr>
             <td align="center">
-                <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#13132b;border:1px solid #2a2a4a;border-radius:22px;overflow:hidden;">
+                <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#102a43;border:1px solid #2a2a4a;border-radius:22px;overflow:hidden;">
                     <tr>
-                        <td style="padding:26px 32px;border-bottom:1px solid #262645;background:linear-gradient(135deg,#111129 0%,#19193d 100%);">
+                        <td style="padding:26px 32px;border-bottom:1px solid #262645;background:linear-gradient(135deg,#0e2540 0%,#19193d 100%);">
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td width="60" valign="middle">
                                         @if(isset($message) && is_file(public_path('img/Logo.jfif')))
-                                            <img src="{{ $message->embed(public_path('img/Logo.jfif')) }}" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
+                                            <img src="{{ $message->embed(public_path('img/Logo.jfif')) }}" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #0ea5e9;display:block;object-fit:cover;">
                                         @else
-                                            <img src="{{ $baseUrl }}/img/Logo.jfif" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
+                                            <img src="{{ $baseUrl }}/img/Logo.jfif" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #0ea5e9;display:block;object-fit:cover;">
                                         @endif
                                     </td>
                                     <td valign="middle">
                                         <div style="font-size:21px;font-weight:800;letter-spacing:-0.4px;color:#ffffff;">
-                                            Remote Ghar <span style="color:#fe5015;">AI</span>
+                                            Remote Ghar <span style="color:#0ea5e9;">AI</span>
                                         </div>
                                         <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#a5a3bd;margin-top:3px;">
                                             OFFICIAL CERTIFICATION DESK
@@ -55,21 +55,21 @@
                             <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#d6d4e6;">
                                 Your official <strong>Remote Ghar AI</strong> certificate has been approved by our Admin team. Your certificate file is attached with this email and is also available on the Certification page.
                             </p>
-                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f24;border:1px solid rgba(254,80,21,0.45);border-radius:14px;margin:20px 0;">
+                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b1f3a;border:1px solid rgba(14,165,233,0.45);border-radius:14px;margin:20px 0;">
                                 <tr>
                                     <td style="padding:18px 20px;font-size:13px;color:#e8e6f3;line-height:1.85;">
-                                        <div><strong style="color:#fe5015;">Certificate Code:</strong> {{ $certification->certificate_code }}</div>
-                                        <div><strong style="color:#fe5015;">Track / Language:</strong> {{ $certification->language }}</div>
+                                        <div><strong style="color:#0ea5e9;">Certificate Code:</strong> {{ $certification->certificate_code }}</div>
+                                        <div><strong style="color:#0ea5e9;">Track / Language:</strong> {{ $certification->language }}</div>
                                         @if($certification->project_name)
-                                            <div><strong style="color:#fe5015;">Project:</strong> {{ $certification->project_name }}</div>
+                                            <div><strong style="color:#0ea5e9;">Project:</strong> {{ $certification->project_name }}</div>
                                         @endif
-                                        <div><strong style="color:#fe5015;">Issued Date:</strong> {{ optional($certification->issued_at)->format('d M Y') ?? date('d M Y') }}</div>
+                                        <div><strong style="color:#0ea5e9;">Issued Date:</strong> {{ optional($certification->issued_at)->format('d M Y') ?? date('d M Y') }}</div>
                                     </td>
                                 </tr>
                             </table>
                             <table cellpadding="0" cellspacing="0" style="margin-top:26px;">
                                 <tr>
-                                    <td style="background-color:#fe5015;border-radius:999px;">
+                                    <td style="background-color:#0ea5e9;border-radius:999px;">
                                         <a href="{{ $baseUrl }}/certification" style="display:inline-block;padding:13px 26px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;">
                                             View Certificate on Website →
                                         </a>

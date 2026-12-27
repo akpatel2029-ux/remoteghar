@@ -11,25 +11,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ticket Solved — Remote Ghar AI</title>
 </head>
-<body style="margin:0;padding:0;background-color:#0b0b1a;font-family:'Segoe UI',Arial,sans-serif;color:#f5f3ef;">
-    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b0b1a;padding:36px 16px;">
+<body style="margin:0;padding:0;background-color:#08172b;font-family:'Segoe UI',Arial,sans-serif;color:#ffffff;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#08172b;padding:36px 16px;">
         <tr>
             <td align="center">
-                <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#13132b;border:1px solid #2a2a4a;border-radius:22px;overflow:hidden;">
+                <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#102a43;border:1px solid #2a2a4a;border-radius:22px;overflow:hidden;">
                     <tr>
-                        <td style="padding:26px 32px;border-bottom:1px solid #262645;background:linear-gradient(135deg,#111129 0%,#19193d 100%);">
+                        <td style="padding:26px 32px;border-bottom:1px solid #262645;background:linear-gradient(135deg,#0e2540 0%,#19193d 100%);">
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td width="60" valign="middle">
                                         @if(isset($message) && is_file(public_path('img/Logo.jfif')))
-                                            <img src="{{ $message->embed(public_path('img/Logo.jfif')) }}" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
+                                            <img src="{{ $message->embed(public_path('img/Logo.jfif')) }}" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #0ea5e9;display:block;object-fit:cover;">
                                         @else
-                                            <img src="{{ $baseUrl }}/img/Logo.jfif" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #fe5015;display:block;object-fit:cover;">
+                                            <img src="{{ $baseUrl }}/img/Logo.jfif" alt="Remote Ghar AI" width="48" height="48" style="border-radius:12px;border:2px solid #0ea5e9;display:block;object-fit:cover;">
                                         @endif
                                     </td>
                                     <td valign="middle">
                                         <div style="font-size:21px;font-weight:800;letter-spacing:-0.4px;color:#ffffff;">
-                                            Remote Ghar <span style="color:#fe5015;">AI</span>
+                                            Remote Ghar <span style="color:#0ea5e9;">AI</span>
                                         </div>
                                         <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#a5a3bd;margin-top:3px;">
                                             SUPPORT &amp; QUERY DESK
@@ -55,10 +55,10 @@
                             <p style="margin:0 0 18px;font-size:14px;line-height:1.7;color:#d6d4e6;">
                                 Our team has reviewed your query and provided the official solution below.
                             </p>
-                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0f0f24;border:1px solid #2b2b4d;border-radius:14px;margin:16px 0;">
+                            <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#0b1f3a;border:1px solid #2b2b4d;border-radius:14px;margin:16px 0;">
                                 <tr>
                                     <td style="padding:16px 20px;font-size:13px;color:#b8b6cc;line-height:1.7;">
-                                        <strong style="color:#fe5015;">Your Original Query ({{ $queryRecord->ticket_id }}):</strong><br>
+                                        <strong style="color:#0ea5e9;">Your Original Query ({{ $queryRecord->ticket_id }}):</strong><br>
                                         {{ $queryRecord->question }}
                                     </td>
                                 </tr>
@@ -73,7 +73,7 @@
                             </table>
                             <table cellpadding="0" cellspacing="0" style="margin-top:24px;">
                                 <tr>
-                                    <td style="background-color:#fe5015;border-radius:999px;">
+                                    <td style="background-color:#0ea5e9;border-radius:999px;">
                                         <a href="{{ $baseUrl }}/live-chat" style="display:inline-block;padding:13px 26px;font-size:13px;font-weight:700;color:#ffffff;text-decoration:none;">
                                             Visit Remote Ghar AI →
                                         </a>

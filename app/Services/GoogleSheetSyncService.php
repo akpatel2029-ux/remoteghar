@@ -6,6 +6,8 @@ use App\Models\BlogPost;
 use App\Models\Certification;
 use App\Models\Feedback;
 use App\Models\GapAudit;
+use App\Models\Lead;
+use App\Models\MailLog;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
 use App\Models\Project;
@@ -45,12 +47,16 @@ class GoogleSheetSyncService
     }
 
     /**
-     * Automatically pull from Google Sheet if cache expired (every 120s) or DB is empty,
-     * so data appears directly on the website without manual sync.
+     * Automatically pull from Google Sheet only if the local DB is empty/fresh
+     * (e.g. after a container restart), so local updates/deletes are never overwritten.
      */
     public static function ensureAutoSynced(): void
     {
         if (app()->runningUnitTests()) {
+            return;
+        }
+
+        if (Project::count() > 0 && User::count() > 2) {
             return;
         }
 
@@ -61,7 +67,7 @@ class GoogleSheetSyncService
         Cache::put('rg_sheet_auto_pull_lock', true, now()->addSeconds(120));
 
         try {
-            self::restoreFromGoogleSheet(5);
+            self::restoreFromGoogleSheet(8);
         } catch (\Throwable $e) {
             Log::debug('Auto sheet pull skipped: ' . $e->getMessage());
         }
@@ -143,6 +149,8 @@ class GoogleSheetSyncService
                 $s->value,
                 optional($s->updated_at)->toDateTimeString(),
             ])->values()->all(),
+            'Leads' => Lead::orderBy('id')->get()->map(fn ($l) => self::formatLeadRow($l))->values()->all(),
+            'MailLogs' => MailLog::orderBy('id')->get()->map(fn ($m) => self::formatMailLogRow($m))->values()->all(),
         ];
 
         try {
@@ -230,6 +238,7 @@ class GoogleSheetSyncService
             'VendorApplications', 'Queries', 'Certifications',
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
+            'Leads', 'MailLogs',
         ];
 
         $data = [];
@@ -594,6 +603,45 @@ class GoogleSheetSyncService
             $counts['SiteSettings']++;
         }
 
+        $counts['Leads'] = 0;
+        foreach ($d['Leads'] ?? [] as $row) {
+            if (empty($row[1]) || empty($row[2])) continue;
+            Lead::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'name' => $row[1],
+                    'phone' => $row[2],
+                    'email' => $row[3] ?: null,
+                    'city' => $row[4] ?: null,
+                    'source' => $row[5] ?: 'Admin',
+                    'assigned_to' => $row[6] ?: null,
+                    'status' => $row[7] ?: 'new',
+                    'notes' => $row[8] ?: null,
+                    'call_count' => (int) ($row[9] ?: 0),
+                    'last_called_at' => !empty($row[10]) ? $row[10] : null,
+                    'created_by' => $row[11] ?: null,
+                ]
+            );
+            $counts['Leads']++;
+        }
+
+        $counts['MailLogs'] = 0;
+        foreach ($d['MailLogs'] ?? [] as $row) {
+            if (empty($row[1])) continue;
+            MailLog::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'to_email' => $row[1],
+                    'subject' => $row[2] ?: '',
+                    'type' => $row[3] ?: 'general',
+                    'driver' => $row[4] ?: 'smtp',
+                    'status' => $row[5] ?: 'passed',
+                    'error_message' => $row[6] ?: null,
+                ]
+            );
+            $counts['MailLogs']++;
+        }
+
         return $counts;
     }
 
@@ -858,6 +906,39 @@ class GoogleSheetSyncService
             $p->notes ?? '',
             optional($p->paid_at)->toDateTimeString(),
             optional($p->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatLeadRow(Lead $l): array
+    {
+        return [
+            $l->id,
+            $l->name,
+            $l->phone,
+            $l->email ?? '',
+            $l->city ?? '',
+            $l->source ?? 'Admin',
+            $l->assigned_to ?? '',
+            $l->status ?? 'new',
+            $l->notes ?? '',
+            $l->call_count ?? 0,
+            optional($l->last_called_at)->toDateTimeString(),
+            $l->created_by ?? '',
+            optional($l->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatMailLogRow(MailLog $m): array
+    {
+        return [
+            $m->id,
+            $m->to_email,
+            $m->subject,
+            $m->type,
+            $m->driver,
+            $m->status,
+            $m->error_message ?? '',
+            optional($m->created_at)->toDateTimeString(),
         ];
     }
 }

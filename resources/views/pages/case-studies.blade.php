@@ -6,10 +6,10 @@
 <section class="pt-32 pb-16 px-4 sm:px-6 border-b border-white/10">
     <div class="max-w-[1280px] mx-auto">
         <p class="rg-eyebrow mb-3">[ CASE STUDIES ]</p>
-        <h1 class="rg-display-l text-[#f5f3ef]">
-            Work we're <span class="text-[#fe5015]">proud of.</span>
+        <h1 class="rg-display-l text-[#ffffff]">
+            Work we're <span class="text-[#0ea5e9]">proud of.</span>
         </h1>
-        <p class="mt-5 text-sm sm:text-base text-[#f5f3ef]/75 max-w-2xl leading-relaxed">
+        <p class="mt-5 text-sm sm:text-base text-[#ffffff]/75 max-w-2xl leading-relaxed">
             Real outcomes across RLHF, multilingual speech collection, and computer vision annotation — backed by 4-layer human QA.
         </p>
     </div>
@@ -43,26 +43,26 @@
     @endphp
 
     @foreach($cases as $c)
-        <div class="rounded-2xl border border-white/10 bg-[#13132b]/85 p-6 sm:p-8">
-            <div class="font-mono text-xs text-[#fe5015] mb-2">{{ $c['code'] }}</div>
+        <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6 sm:p-8">
+            <div class="font-mono text-xs text-[#0ea5e9] mb-2">{{ $c['code'] }}</div>
             <h2 class="font-mono font-bold text-xl sm:text-2xl text-white">{{ $c['title'] }}</h2>
 
             <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
                 @foreach($c['stats'] as $st)
-                    <div class="rounded-xl border border-white/10 bg-[#0f0f24]/80 p-3.5">
+                    <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/80 p-3.5">
                         <div class="font-mono text-lg sm:text-xl font-bold text-white">{{ $st[0] }}</div>
-                        <div class="font-mono text-[10px] uppercase tracking-wider text-[#f5f3ef]/55 mt-0.5">{{ $st[1] }}</div>
+                        <div class="font-mono text-[10px] uppercase tracking-wider text-[#ffffff]/55 mt-0.5">{{ $st[1] }}</div>
                     </div>
                 @endforeach
             </div>
 
-            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm text-[#f5f3ef]/75 leading-relaxed">
+            <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
                 <div>
                     <span class="font-mono text-[11px] uppercase text-white block mb-1">Problem</span>
                     {{ $c['problem'] }}
                 </div>
                 <div>
-                    <span class="font-mono text-[11px] uppercase text-[#fe5015] block mb-1">Remote Ghar Approach</span>
+                    <span class="font-mono text-[11px] uppercase text-[#0ea5e9] block mb-1">Remote Ghar Approach</span>
                     {{ $c['approach'] }}
                 </div>
             </div>

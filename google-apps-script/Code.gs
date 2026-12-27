@@ -72,6 +72,13 @@ const SHEET_SCHEMAS = {
   ],
   SiteSettings: [
     'Key', 'Value', 'Updated At'
+  ],
+  Leads: [
+    'ID', 'Name', 'Phone', 'Email', 'City', 'Source',
+    'Assigned To', 'Status', 'Notes', 'Call Count', 'Last Called At', 'Created By', 'Created At'
+  ],
+  MailLogs: [
+    'ID', 'To Email', 'Subject', 'Type', 'Driver', 'Status', 'Error Message', 'Created At'
   ]
 };
 

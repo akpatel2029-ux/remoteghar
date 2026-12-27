@@ -21,9 +21,13 @@ class AuthController extends Controller
     public function showLogin(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return Auth::user()->is_admin
-                ? redirect()->route('admin.index')
-                : redirect()->route('trainer.dashboard');
+            if (Auth::user()->is_admin) {
+                return redirect()->route('admin.index');
+            }
+            if (Auth::user()->role === 'hr') {
+                return redirect()->route('hr.index');
+            }
+            return redirect()->route('trainer.dashboard');
         }
 
         $settings = SiteSetting::allAsArray();
@@ -42,6 +46,9 @@ class AuthController extends Controller
 
             if (Auth::user()->is_admin) {
                 return redirect()->intended(route('admin.index'));
+            }
+            if (Auth::user()->role === 'hr') {
+                return redirect()->intended(route('hr.index'));
             }
 
             return redirect()->intended(route('trainer.dashboard'));
