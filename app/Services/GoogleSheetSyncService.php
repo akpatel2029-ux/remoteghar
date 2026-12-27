@@ -8,6 +8,7 @@ use App\Models\Feedback;
 use App\Models\GapAudit;
 use App\Models\Lead;
 use App\Models\MailLog;
+use App\Models\PaymentDetail;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
 use App\Models\Project;
@@ -151,6 +152,7 @@ class GoogleSheetSyncService
             ])->values()->all(),
             'Leads' => Lead::orderBy('id')->get()->map(fn ($l) => self::formatLeadRow($l))->values()->all(),
             'MailLogs' => MailLog::orderBy('id')->get()->map(fn ($m) => self::formatMailLogRow($m))->values()->all(),
+            'PaymentDetails' => PaymentDetail::orderBy('id')->get()->map(fn ($p) => self::formatPaymentDetailRow($p))->values()->all(),
         ];
 
         try {
@@ -238,7 +240,7 @@ class GoogleSheetSyncService
             'VendorApplications', 'Queries', 'Certifications',
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
-            'Leads', 'MailLogs',
+            'Leads', 'MailLogs', 'PaymentDetails',
         ];
 
         $data = [];
@@ -642,6 +644,27 @@ class GoogleSheetSyncService
             $counts['MailLogs']++;
         }
 
+        $counts['PaymentDetails'] = 0;
+        foreach ($d['PaymentDetails'] ?? [] as $row) {
+            if (empty($row[1]) || empty($row[2])) continue;
+            PaymentDetail::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'name' => $row[1],
+                    'email' => $row[2],
+                    'whatsapp' => $row[3] ?: '',
+                    'upi_id' => $row[4] ?: '',
+                    'bank_account' => $row[5] ?: null,
+                    'ifsc_code' => $row[6] ?: null,
+                    'project_name' => $row[7] ?: null,
+                    'notes' => $row[8] ?: null,
+                    'status' => in_array($row[9] ?? '', ['pending', 'verified', 'paid']) ? $row[9] : 'pending',
+                    'admin_note' => $row[10] ?: null,
+                ]
+            );
+            $counts['PaymentDetails']++;
+        }
+
         return $counts;
     }
 
@@ -939,6 +962,24 @@ class GoogleSheetSyncService
             $m->status,
             $m->error_message ?? '',
             optional($m->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatPaymentDetailRow(PaymentDetail $p): array
+    {
+        return [
+            $p->id,
+            $p->name,
+            $p->email,
+            $p->whatsapp,
+            $p->upi_id,
+            $p->bank_account ?? '',
+            $p->ifsc_code ?? '',
+            $p->project_name ?? '',
+            $p->notes ?? '',
+            $p->status ?? 'pending',
+            $p->admin_note ?? '',
+            optional($p->created_at)->toDateTimeString(),
         ];
     }
 }

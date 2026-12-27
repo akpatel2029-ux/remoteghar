@@ -31,7 +31,7 @@ class RemoteGharTest extends TestCase
         $home->assertStatus(200);
         $home->assertSee('Remote Ghar AI');
         $home->assertSee('Projects Open Now');
-        $home->assertSee('Bank-to-Bank');
+        $home->assertSee('22+ Indian languages');
         $home->assertSee('ONLINE · INDIA');
 
         $home->assertSee('Hindi & Hinglish RLHF Preference Ranking');

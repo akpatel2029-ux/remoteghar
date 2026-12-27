@@ -50,7 +50,7 @@
 
             <p class="mt-6 font-mono text-sm sm:text-[15px] text-[#ffffff]/75 max-w-xl leading-relaxed">
                 RLHF, data collection, annotation &amp; evaluation in <strong class="text-white">22+ Indian languages</strong>.
-                Every project payment via <strong class="text-[#0ea5e9]">Bank-to-Bank &amp; UPI</strong>.
+                Built for accuracy, scale, and verified human intelligence.
             </p>
             <p class="mt-2 font-mono text-xs sm:text-sm text-white/90 min-h-[1.5rem]">
                 <span id="rgTypewriter" class="font-semibold"></span><span class="text-[#0ea5e9] animate-pulse">|</span>
@@ -103,7 +103,21 @@
         <span class="hidden sm:inline font-sans text-[#ffffff]/35">मराठी</span>
         <span class="hidden md:inline font-sans text-[#ffffff]/35">తెలుగు</span>
         </div>
-        <div class="rg-flow-line w-full mt-5 opacity-75"></div>
+
+        {{-- Running All Languages Marquee --}}
+        <div class="rg-marquee-wrap overflow-hidden mt-4 py-2 border-y border-white/10 bg-white/[0.02]">
+            <div class="rg-marquee-track gap-3 px-4 font-mono text-[11px] uppercase tracking-wider text-white/80">
+                @for($lLoop = 0; $lLoop < 2; $lLoop++)
+                    @foreach(['Hindi · हिन्दी', 'English', 'Hinglish', 'Bengali · বাংলা', 'Tamil · தமிழ்', 'Telugu · తెలుగు', 'Marathi · मराठी', 'Gujarati · ગુજરાતી', 'Kannada · ಕನ್ನಡ', 'Malayalam · മലയാളം', 'Punjabi · ਪੰਜਾਬੀ', 'Odia · ଓଡ଼ିଆ', 'Urdu · اردو', 'Assamese · অসমীয়া', 'Maithili · मैथिली', 'Konkani · कोंकणी', 'Nepali · नेपाली', 'Sanskrit · संस्कृत', 'Kashmiri · कॉशुर', 'Sindhi · سنڌي', 'Dogri · डोगरी', 'Manipuri · মৈতৈলোন্', 'Santali · ᱥᱟᱱᱛᱟᱲᱤ'] as $langItem)
+                        <span class="shrink-0 px-3.5 py-1.5 rounded-full border border-[#0ea5e9]/30 bg-[#102a43]/90 text-white">
+                            <span class="text-[#38bdf8] mr-1">•</span>{{ $langItem }}
+                        </span>
+                    @endforeach
+                @endfor
+            </div>
+        </div>
+
+        <div class="rg-flow-line w-full mt-4 opacity-75"></div>
     </div>
 </section>
 
@@ -115,7 +129,7 @@
                 <p class="rg-eyebrow mb-2">[ ACTIVE &amp; UPCOMING PROJECTS ]</p>
                 <h2 class="rg-display-m text-[#ffffff]">Projects Open Now</h2>
                 <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/65">
-                    Every project payment via <strong class="text-white">Bank-to-Bank &amp; UPI</strong>. Click <strong class="text-[#0ea5e9]">Apply This Project</strong> to get the Join Group link.
+                    Explore active &amp; upcoming AI projects. Click <strong class="text-[#0ea5e9]">Apply This Project</strong> to get the Join Group link.
                 </p>
             </div>
             <a href="{{ route('projects.index') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#0ea5e9] text-white self-start md:self-auto">
@@ -170,7 +184,7 @@
                                 <span class="text-[#ffffff]/60">Rate:</span>
                                 <strong class="text-white">₹{{ number_format($project->task_rate ?? 50, 0) }}/task</strong>
                                 <span class="mx-2 text-white/20">·</span>
-                                <span class="text-emerald-300">Bank / UPI</span>
+                                <span class="text-[#38bdf8]">Verified Project</span>
                             </div>
 
                             @if($project->status !== 'completed')

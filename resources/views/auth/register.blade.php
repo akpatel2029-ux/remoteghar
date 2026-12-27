@@ -8,7 +8,7 @@
         <p class="rg-eyebrow mb-2">[ CREATE ACCOUNT ]</p>
         <h1 class="rg-display-m text-white">Join Remote Ghar AI</h1>
         <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/65">
-            Register with just your Name, Email, and Password. Every project payment is via Bank-to-Bank &amp; UPI.
+            Register with your Name, Email, and Password to access live AI projects and certificates.
         </p>
 
         <form method="POST" action="{{ route('register.post') }}" class="mt-7 space-y-4 text-xs sm:text-sm">

@@ -213,7 +213,9 @@
                         @php
                             $dashRoute = Auth::user()->is_admin
                                 ? route('admin.index')
-                                : (Auth::user()->role === 'hr' ? route('hr.index') : route('trainer.dashboard'));
+                                : (Auth::user()->role === 'hr'
+                                    ? route('hr.index')
+                                    : (Auth::user()->role === 'vendor' ? route('vendor.panel') : route('trainer.dashboard')));
                         @endphp
                         <a href="{{ $dashRoute }}"
                            class="rg-pill-btn px-3.5 sm:px-4 h-9 text-xs border border-[#0ea5e9]/60 bg-[#0ea5e9]/15 text-white hover:bg-[#0ea5e9]">
@@ -248,7 +250,7 @@
                         <span class="text-[#0ea5e9]">→</span>
                     </a>
                     <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
-                        <span>Hamare Bareme</span>
+                        <span>About Us</span>
                         <span class="text-[#ffffff]/40">→</span>
                     </a>
                     <a href="{{ route('certification') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
@@ -402,14 +404,11 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-[#0ea5e9] rg-live-dot"></span>
                         <span>INDIA · HQ · <span id="rgLiveClock">--:--</span> IST</span>
                     </span>
-                    <span class="inline-flex items-center px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.03]">
-                        EVERY PROJECT PAYMENT VIA BANK-TO-BANK &amp; UPI
-                    </span>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <span class="uppercase tracking-wider mr-1">PAYOUTS</span>
-                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">BANK TO BANK</span>
-                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">UPI</span>
+                    <span class="uppercase tracking-wider mr-1">LANGUAGES</span>
+                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">22+ INDIC</span>
+                    <span class="px-2 py-0.5 rounded border border-white/15 text-white/80">4-LAYER QA</span>
                 </div>
             </div>
 

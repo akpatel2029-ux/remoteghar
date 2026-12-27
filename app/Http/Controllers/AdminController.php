@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Mail\CertificateApprovedMail;
+use App\Mail\HiringMessageMail;
 use App\Mail\QueryTicketSolvedMail;
 use App\Models\Certification;
 use App\Models\GapAudit;
 use App\Models\Lead;
 use App\Models\MailLog;
+use App\Models\PaymentDetail;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
 use App\Models\Project;
@@ -18,6 +20,7 @@ use App\Models\TaskAssignment;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Services\BulkImportService;
 use App\Services\GoogleSheetSyncService;
 use App\Services\MailerService;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +63,8 @@ class AdminController extends Controller
         $subscribers = Subscriber::latest()->get();
         $teamMembers = TeamMember::orderBy('sort_order')->latest()->get();
         $leads = Lead::latest()->get();
+        $paymentDetails = PaymentDetail::latest()->get();
+        $hrUsers = $allUsers->where('role', 'hr')->values();
 
         $stats = [
             'projects' => $projects->count(),
@@ -102,6 +107,8 @@ class AdminController extends Controller
             'subscribers',
             'teamMembers',
             'leads',
+            'paymentDetails',
+            'hrUsers',
             'stats',
             'mailStats',
             'recentMailLogs'
@@ -334,8 +341,42 @@ class AdminController extends Controller
         $validated = $request->validate([
             'status' => ['required', 'in:pending,approved,rejected'],
             'admin_note' => ['nullable', 'string'],
+            'assigned_project_id' => ['nullable', 'exists:projects,id'],
+            'vendor_password' => ['nullable', 'string', 'min:4'],
         ]);
-        $vendor->update($validated);
+
+        $vendor->update([
+            'status' => $validated['status'],
+            'admin_note' => $validated['admin_note'] ?? $vendor->admin_note,
+            'assigned_project_id' => $validated['assigned_project_id'] ?? $vendor->assigned_project_id,
+        ]);
+
+        if ($validated['status'] === 'approved' && $vendor->email) {
+            $email = strtolower(trim($vendor->email));
+            $vendorUser = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            $pass = !empty($validated['vendor_password']) ? $validated['vendor_password'] : 'vendor123';
+            if (!$vendorUser) {
+                $vendorUser = User::create([
+                    'name' => $vendor->name,
+                    'email' => $email,
+                    'password' => Hash::make($pass),
+                    'role' => 'vendor',
+                    'is_admin' => false,
+                    'phone' => $vendor->whatsapp,
+                    'skills' => $vendor->skills,
+                    'upi_id' => $vendor->upi_id,
+                    'is_verified' => true,
+                ]);
+            } else {
+                $updates = ['role' => $vendorUser->is_admin ? 'admin' : 'vendor', 'is_verified' => true];
+                if (!empty($validated['vendor_password'])) {
+                    $updates['password'] = Hash::make($validated['vendor_password']);
+                }
+                $vendorUser->update($updates);
+            }
+            GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($vendorUser->fresh()));
+        }
+
         GoogleSheetSyncService::upsertRow('VendorApplications', GoogleSheetSyncService::formatVendorRow($vendor->fresh()));
         return back()->with('success', 'Vendor application updated.');
     }
@@ -448,7 +489,83 @@ class AdminController extends Controller
 
         GoogleSheetSyncService::upsertRow('Leads', GoogleSheetSyncService::formatLeadRow($lead));
 
-        return back()->with('success', 'Lead added! Calling team can access it directly on /lids.');
+        return back()->with('success', 'Lead added! Calling team can access it directly on /lead.');
+    }
+
+    public function updateHrCredentials(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'hr_user_id' => ['required', 'exists:users,id'],
+            'email' => ['required', 'email', 'max:150'],
+            'new_password' => ['nullable', 'string', 'min:4'],
+        ]);
+
+        $hr = User::findOrFail($validated['hr_user_id']);
+        $updates = ['email' => strtolower(trim($validated['email'])), 'role' => 'hr'];
+        if (!empty($validated['new_password'])) {
+            $updates['password'] = Hash::make($validated['new_password']);
+        }
+        $hr->update($updates);
+        GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($hr->fresh()));
+
+        return back()->with('success', 'HR Department credentials updated by Admin!');
+    }
+
+    public function sendBulkMail(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'selected_emails' => ['nullable', 'array'],
+            'selected_emails.*' => ['string'],
+            'pasted_emails' => ['nullable', 'string', 'max:50000'],
+            'emails_file' => ['nullable', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
+            'subject' => ['required', 'string', 'max:200'],
+            'position_title' => ['nullable', 'string', 'max:180'],
+            'message_body' => ['required', 'string', 'max:5000'],
+        ]);
+
+        $recipients = BulkImportService::collectUniqueEmails(
+            $validated['selected_emails'] ?? [],
+            $validated['pasted_emails'] ?? null,
+            $request->file('emails_file')
+        );
+
+        if (empty($recipients)) {
+            return back()->with('error', 'Please select users, paste emails, or upload a CSV/Excel file.');
+        }
+
+        $sentCount = 0;
+        $position = ($validated['position_title'] ?? '') ?: 'Remote Ghar AI Update';
+        $senderName = Auth::user()->name ?: 'Remote Ghar AI Admin';
+
+        foreach ($recipients as $email) {
+            $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            $candName = $user ? $user->name : explode('@', $email)[0];
+            $ok = MailerService::send(
+                $email,
+                $validated['subject'],
+                new HiringMessageMail($candName, $validated['subject'], $position, $validated['message_body'], $senderName),
+                'emails.hiring-message',
+                [
+                    'candidateName' => $candName,
+                    'mailSubject' => $validated['subject'],
+                    'positionTitle' => $position,
+                    'messageBody' => $validated['message_body'],
+                    'hrName' => $senderName,
+                ],
+                'bulk_mail'
+            );
+            if ($ok) {
+                $sentCount++;
+            }
+        }
+
+        $total = count($recipients);
+        return back()->with(
+            $sentCount > 0 ? 'success' : 'error',
+            "Bulk mail sent to {$sentCount} of {$total} recipients!"
+        );
     }
 
     public function updateLead(Request $request, Lead $lead): RedirectResponse

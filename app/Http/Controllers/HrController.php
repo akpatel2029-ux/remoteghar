@@ -6,6 +6,7 @@ use App\Mail\HiringMessageMail;
 use App\Models\Certification;
 use App\Models\Lead;
 use App\Models\MailLog;
+use App\Models\PaymentDetail;
 use App\Models\Payout;
 use App\Models\PlatformNotification;
 use App\Models\Project;
@@ -13,6 +14,7 @@ use App\Models\SiteSetting;
 use App\Models\TaskAssignment;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Services\BulkImportService;
 use App\Services\GoogleSheetSyncService;
 use App\Services\MailerService;
 use Illuminate\Http\RedirectResponse;
@@ -55,6 +57,7 @@ class HrController extends Controller
         $vendors = VendorApplication::latest()->get();
         $certifications = Certification::with('user')->latest()->get();
         $leads = Lead::latest()->get();
+        $paymentDetails = PaymentDetail::latest()->get();
 
         $stats = [
             'live_projects' => $projects->whereIn('status', ['available', 'in_progress'])->count(),
@@ -89,6 +92,7 @@ class HrController extends Controller
             'vendors',
             'certifications',
             'leads',
+            'paymentDetails',
             'stats',
             'mailStats',
             'recentHiringMails'
@@ -126,41 +130,65 @@ class HrController extends Controller
         $this->ensureHr();
 
         $validated = $request->validate([
-            'to_email' => ['required', 'email', 'max:180'],
-            'candidate_name' => ['required', 'string', 'max:120'],
+            'to_email' => ['nullable', 'email', 'max:180'],
+            'selected_emails' => ['nullable', 'array'],
+            'selected_emails.*' => ['string'],
+            'pasted_emails' => ['nullable', 'string', 'max:50000'],
+            'emails_file' => ['nullable', 'file', 'mimes:csv,txt,xlsx', 'max:5120'],
+            'candidate_name' => ['nullable', 'string', 'max:120'],
             'position_title' => ['nullable', 'string', 'max:180'],
             'subject' => ['required', 'string', 'max:200'],
             'message_body' => ['required', 'string', 'max:5000'],
         ]);
 
-        $hrName = Auth::user()->name ?: 'Remote Ghar AI HR Team';
-        $position = $validated['position_title'] ?: 'AI Trainer / Remote Opportunity';
-
-        $sent = MailerService::send(
-            $validated['to_email'],
-            $validated['subject'],
-            new HiringMessageMail(
-                $validated['candidate_name'],
-                $validated['subject'],
-                $position,
-                $validated['message_body'],
-                $hrName
-            ),
-            'emails.hiring-message',
-            [
-                'candidateName' => $validated['candidate_name'],
-                'mailSubject' => $validated['subject'],
-                'positionTitle' => $position,
-                'messageBody' => $validated['message_body'],
-                'hrName' => $hrName,
-            ],
-            'hiring'
+        $recipients = BulkImportService::collectUniqueEmails(
+            array_merge($validated['selected_emails'] ?? [], !empty($validated['to_email']) ? [$validated['to_email']] : []),
+            $validated['pasted_emails'] ?? null,
+            $request->file('emails_file')
         );
 
+        if (empty($recipients)) {
+            return back()->with('error', 'Please select users, enter/paste emails, or upload a CSV/Excel file.');
+        }
+
+        $hrName = Auth::user()->name ?: 'Remote Ghar AI HR Team';
+        $position = $validated['position_title'] ?: 'AI Trainer / Remote Opportunity';
+        $sentCount = 0;
+
+        foreach ($recipients as $email) {
+            $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
+            $candName = $user ? $user->name : ($validated['candidate_name'] ?: explode('@', $email)[0]);
+
+            $sent = MailerService::send(
+                $email,
+                $validated['subject'],
+                new HiringMessageMail(
+                    $candName,
+                    $validated['subject'],
+                    $position,
+                    $validated['message_body'],
+                    $hrName
+                ),
+                'emails.hiring-message',
+                [
+                    'candidateName' => $candName,
+                    'mailSubject' => $validated['subject'],
+                    'positionTitle' => $position,
+                    'messageBody' => $validated['message_body'],
+                    'hrName' => $hrName,
+                ],
+                'hiring'
+            );
+            if ($sent) {
+                $sentCount++;
+            }
+        }
+
+        $total = count($recipients);
         return back()->with(
-            $sent ? 'success' : 'error',
-            $sent
-                ? 'Hiring message sent to ' . $validated['to_email'] . '!'
+            $sentCount > 0 ? 'success' : 'error',
+            $sentCount > 0
+                ? "Hiring message sent to {$sentCount} of {$total} recipients!"
                 : 'Mail could not be delivered. Check Admin -> Manage Account mail settings or Mail Logs.'
         );
     }

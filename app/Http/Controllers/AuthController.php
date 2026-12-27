@@ -27,6 +27,9 @@ class AuthController extends Controller
             if (Auth::user()->role === 'hr') {
                 return redirect()->route('hr.index');
             }
+            if (Auth::user()->role === 'vendor') {
+                return redirect()->route('vendor.panel');
+            }
             return redirect()->route('trainer.dashboard');
         }
 
@@ -49,6 +52,9 @@ class AuthController extends Controller
             }
             if (Auth::user()->role === 'hr') {
                 return redirect()->intended(route('hr.index'));
+            }
+            if (Auth::user()->role === 'vendor') {
+                return redirect()->intended(route('vendor.panel'));
             }
 
             return redirect()->intended(route('trainer.dashboard'));

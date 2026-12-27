@@ -10,12 +10,17 @@
 @endphp
 
 <section class="pt-32 pb-12 px-4 sm:px-6 border-b border-white/10">
-    <div class="max-w-[1280px] mx-auto">
-        <p class="rg-eyebrow mb-3">[ VENDOR PARTNER APPLICATION ]</p>
-        <h1 class="rg-display-l text-[#ffffff]">Apply as <span class="text-[#0ea5e9]">Vendor.</span></h1>
-        <p class="mt-4 text-sm text-[#ffffff]/75 max-w-2xl">
-            Submit your Name, Email, WhatsApp Number, and Team Size. Once Admin approves your application, our team will contact you directly on WhatsApp.
-        </p>
+    <div class="max-w-[1280px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <p class="rg-eyebrow mb-3">[ VENDOR PARTNER APPLICATION ]</p>
+            <h1 class="rg-display-l text-[#ffffff]">Apply as <span class="text-[#0ea5e9]">Vendor.</span></h1>
+            <p class="mt-4 text-sm text-[#ffffff]/75 max-w-2xl">
+                Submit your Name, Email, WhatsApp Number, and Team Size. Once Admin approves your application, you can access your dedicated Vendor Panel.
+            </p>
+        </div>
+        <a href="{{ route('vendor.panel') }}" class="rg-pill-btn px-5 py-3 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white shrink-0">
+            Approved Vendor? Open Vendor Panel →
+        </a>
     </div>
 </section>
 

@@ -12,8 +12,11 @@
             <p class="mt-1 text-xs text-white/70">Signed in as <strong class="text-white">{{ $user->name }}</strong> ({{ $user->email }})</p>
         </div>
         <div class="flex flex-wrap gap-2.5">
-            <a href="{{ route('lids.index') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
-                Open Calling /lids ↗
+            <a href="{{ route('lead.index') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
+                Open Calling Sheet /lead ↗
+            </a>
+            <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
+                Payment Details Link ↗
             </a>
             <form method="POST" action="{{ route('hr.logout') }}">
                 @csrf
@@ -61,8 +64,9 @@
     {{-- Section Tabs --}}
     <div class="flex flex-wrap gap-2 font-mono text-xs">
         @foreach([
-            'hiring' => 'Hiring Mail Composer',
+            'hiring' => 'Bulk Hiring Mail',
             'users' => 'Users & UPI Directory',
+            'payment_details' => 'Collect Payment Details',
             'projects' => 'Live Projects',
             'payouts' => 'Payouts & Alerts',
             'leads' => 'HR Leads',
@@ -89,20 +93,40 @@
                 </div>
             </div>
 
-            <form method="POST" action="{{ route('hr.hiring-mail') }}" class="space-y-4 text-xs sm:text-sm">
+            <form method="POST" action="{{ route('hr.hiring-mail') }}" enctype="multipart/form-data" class="space-y-4 text-xs sm:text-sm">
                 @csrf
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Candidate Name *</label>
-                        <input type="text" name="candidate_name" id="hrCandName" required placeholder="Full name"
-                               class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-4 py-2.5 text-white">
+                {{-- Multi-Select Users with Select All --}}
+                <div class="rounded-2xl bg-[#0b1f3a] border border-white/15 p-4 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[11px] uppercase text-[#38bdf8]">Select Registered Users ({{ $trainers->count() }})</span>
+                        <button type="button" onclick="toggleSelectAllHrUsers(this)" class="px-3 py-1 rounded-full bg-[#102a43] border border-[#0ea5e9]/40 text-[10px] font-mono text-[#38bdf8] hover:bg-[#0ea5e9] hover:text-white">
+                            Select All
+                        </button>
                     </div>
-                    <div>
-                        <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Candidate Email *</label>
-                        <input type="email" name="to_email" id="hrCandEmail" required placeholder="candidate@example.com"
-                               class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-4 py-2.5 text-white">
+                    <div class="max-h-32 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
+                        @foreach($trainers as $tu)
+                            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#102a43]/80 border border-white/10 cursor-pointer">
+                                <input type="checkbox" name="selected_emails[]" value="{{ $tu->email }}" class="hr-user-checkbox rounded bg-[#0b1f3a] border-white/25">
+                                <span class="truncate text-white">{{ $tu->name }} <span class="text-white/50">({{ $tu->email }})</span></span>
+                            </label>
+                        @endforeach
                     </div>
                 </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Paste Multiple Emails (comma / newline)</label>
+                        <textarea name="pasted_emails" id="hrCandEmail" rows="2" placeholder="user1@gmail.com, user2@gmail.com"
+                                  class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white"></textarea>
+                    </div>
+                    <div>
+                        <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Or Upload CSV / Excel (.csv, .xlsx)</label>
+                        <input type="file" name="emails_file" accept=".csv,.txt,.xlsx"
+                               class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                        <input type="hidden" name="candidate_name" id="hrCandName" value="">
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Role / Project Position</label>
@@ -117,11 +141,11 @@
                 </div>
                 <div>
                     <label class="block font-mono text-[11px] uppercase text-white/70 mb-1.5">Hiring Message *</label>
-                    <textarea name="message_body" id="hrBody" rows="6" required placeholder="Write your hiring, interview, or onboarding message..."
+                    <textarea name="message_body" id="hrBody" rows="5" required placeholder="Write your hiring, interview, or onboarding message..."
                               class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-4 py-3 text-white"></textarea>
                 </div>
                 <button type="submit" class="rg-pill-btn px-6 py-3 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
-                    Send Hiring Mail Now →
+                    Send Bulk Hiring Mail →
                 </button>
             </form>
         </div>
@@ -197,6 +221,42 @@
                 @endforelse
             </tbody>
         </table>
+    </div>
+
+    {{-- 2B. COLLECT PAYMENT DETAILS (SHARED WITH ADMIN) --}}
+    <div id="hr-tab-payment_details" class="hr-tab-panel hidden rounded-3xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="font-mono font-bold text-lg text-white">Payment Department · Collected Payment Details ({{ ($paymentDetails ?? collect())->count() }})</h2>
+                <p class="text-xs text-white/65">Share <code class="text-[#38bdf8]">{{ route('payment-details.form') }}</code> with users to collect their UPI &amp; WhatsApp details.</p>
+            </div>
+            <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white">Open Form ↗</a>
+        </div>
+        <div class="space-y-3">
+            @forelse($paymentDetails ?? [] as $pd)
+                <form method="POST" action="{{ route('payment-details.status', $pd) }}" class="rounded-2xl bg-[#0b1f3a] border border-white/10 p-4 text-xs space-y-2">
+                    @csrf @method('PUT')
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <strong class="text-white text-sm">{{ $pd->name }}</strong> · <span class="text-[#38bdf8]">{{ $pd->email }}</span> · <span class="text-emerald-300">WA: {{ $pd->whatsapp }}</span>
+                        </div>
+                        <span class="font-mono text-emerald-300 font-bold">UPI: {{ $pd->upi_id }}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <select name="status" class="rounded-lg bg-[#102a43] border border-white/20 px-3 py-1.5 text-white">
+                            @foreach(['pending', 'verified', 'paid'] as $st)
+                                <option value="{{ $st }}" {{ $pd->status === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                            @endforeach
+                        </select>
+                        <input type="text" name="admin_note" value="{{ $pd->admin_note }}" placeholder="Payment note / UTR"
+                               class="rounded-lg bg-[#102a43] border border-white/20 px-3 py-1.5 text-white">
+                        <button type="submit" class="rg-pill-btn py-1.5 bg-[#0ea5e9] text-white">Update Status</button>
+                    </div>
+                </form>
+            @empty
+                <p class="text-white/55 text-xs">No payment details submitted yet.</p>
+            @endforelse
+        </div>
     </div>
 
     {{-- 3. LIVE PROJECTS --}}
@@ -278,7 +338,7 @@
         <div class="lg:col-span-7 rounded-3xl border border-white/15 bg-[#102a43] p-6 space-y-3">
             <div class="flex items-center justify-between">
                 <h2 class="font-mono font-bold text-lg text-white">Recent Leads ({{ $leads->count() }})</h2>
-                <a href="{{ route('lids.index') }}" target="_blank" class="font-mono text-xs text-[#38bdf8] hover:underline">Share /lids ↗</a>
+                <a href="{{ route('lead.index') }}" target="_blank" class="font-mono text-xs text-[#38bdf8] hover:underline">Share Calling Sheet /lead ↗</a>
             </div>
             @foreach($leads->take(12) as $lead)
                 <div class="rounded-xl bg-[#0b1f3a] border border-white/10 p-3 flex items-center justify-between text-xs">
@@ -358,6 +418,13 @@
             btn.classList.remove('bg-[#102a43]', 'border-white/15', 'text-white/75');
             btn.classList.add('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
         }
+    }
+
+    function toggleSelectAllHrUsers(btn) {
+        const boxes = document.querySelectorAll('.hr-user-checkbox');
+        const allChecked = Array.from(boxes).every(b => b.checked);
+        boxes.forEach(b => { b.checked = !allChecked; });
+        btn.textContent = allChecked ? 'Select All' : 'Unselect All';
     }
 
     function quickHireUser(name, email) {

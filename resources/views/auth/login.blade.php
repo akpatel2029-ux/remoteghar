@@ -22,8 +22,8 @@
                     <div class="text-[10px] text-[#ffffff]/55">DIRECT GROUP LINKS</div>
                 </div>
                 <div>
-                    <div class="text-[#0ea5e9] font-bold">BANK TO BANK &amp; UPI</div>
-                    <div class="text-[10px] text-[#ffffff]/55">PROJECT PAYMENTS</div>
+                    <div class="text-[#0ea5e9] font-bold">22+ INDIAN LANGUAGES</div>
+                    <div class="text-[10px] text-[#ffffff]/55">VERIFIED AI WORKFORCE</div>
                 </div>
             </div>
         </div>

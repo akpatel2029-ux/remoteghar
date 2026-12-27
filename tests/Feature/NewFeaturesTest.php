@@ -79,12 +79,19 @@ class NewFeaturesTest extends TestCase
             'call_count' => 0,
         ]);
 
-        $this->get('/lids')
+        $this->get('/lead')
             ->assertStatus(200)
             ->assertSee('Rohan Sharma')
             ->assertSee('9876543210');
 
-        $this->post("/lids/{$lead->id}/track", [
+        $this->post('/lead/bulk-import', [
+            'bulk_text' => "Name,Phone,City\nSita Devi,9988776655,Delhi\nMohit Kumar,9123456780,Mumbai",
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('leads', ['name' => 'Sita Devi', 'phone' => '9988776655']);
+        $this->assertDatabaseHas('leads', ['name' => 'Mohit Kumar', 'phone' => '9123456780']);
+
+        $this->post("/lead/{$lead->id}/track", [
             'status' => 'interested',
             'assigned_to' => 'Priya',
             'notes' => 'Interested in Hindi project',
@@ -95,6 +102,77 @@ class NewFeaturesTest extends TestCase
         $this->assertSame('interested', $lead->status);
         $this->assertSame(1, $lead->call_count);
         $this->assertSame('Priya', $lead->assigned_to);
+    }
+
+    public function test_collect_payment_details_vendor_panel_and_hr_credentials(): void
+    {
+        Mail::fake();
+
+        // 1. Collect Payment Details public form
+        $this->get('/collect-payment-details')->assertStatus(200)->assertSee('Collect Payment');
+        $this->post('/collect-payment-details', [
+            'name' => 'Neha Gupta',
+            'email' => 'neha@example.com',
+            'whatsapp' => '9876543211',
+            'upi_id' => 'neha@okaxis',
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('payment_details', [
+            'email' => 'neha@example.com',
+            'upi_id' => 'neha@okaxis',
+        ]);
+
+        // 2. Admin approves vendor, assigns project, sets vendor password, and updates HR password
+        $admin = User::where('email', 'admin@gmail.com')->first();
+        $this->actingAs($admin);
+
+        $vendorApp = \App\Models\VendorApplication::create([
+            'name' => 'Apex Data Vendor',
+            'email' => 'apex@vendor.com',
+            'whatsapp' => '9998887776',
+            'experience' => '3 years',
+            'team_size' => '50',
+            'status' => 'pending',
+        ]);
+
+        $project = Project::first();
+        $this->put("/admin/vendors/{$vendorApp->id}", [
+            'status' => 'approved',
+            'assigned_project_id' => $project->id,
+            'vendor_password' => 'vpass123',
+            'admin_note' => 'Approved for Hindi RLHF',
+        ])->assertSessionHas('success');
+
+        $hr = User::where('email', 'hr@gmail.com')->first();
+        $this->post('/admin/hr-credentials', [
+            'hr_user_id' => $hr->id,
+            'email' => 'hr@gmail.com',
+            'new_password' => 'hradmin99',
+        ])->assertSessionHas('success');
+
+        $this->assertTrue(Hash::check('hradmin99', $hr->fresh()->password));
+
+        // 3. Bulk Mail from Admin
+        $this->post('/admin/bulk-mail', [
+            'pasted_emails' => "one@example.com, two@example.com\nthree@example.com",
+            'subject' => 'Bulk Project Invite',
+            'message_body' => 'Join our new AI project.',
+        ])->assertSessionHas('success');
+
+        $this->assertDatabaseHas('mail_logs', ['to_email' => 'one@example.com', 'type' => 'bulk_mail']);
+        $this->assertDatabaseHas('mail_logs', ['to_email' => 'three@example.com', 'type' => 'bulk_mail']);
+
+        // 4. Approved Vendor logs into /vendor/panel
+        $this->post('/logout');
+        $this->post('/vendor/login', [
+            'email' => 'apex@vendor.com',
+            'password' => 'vpass123',
+        ])->assertRedirect('/vendor/panel');
+
+        $this->get('/vendor/panel')
+            ->assertStatus(200)
+            ->assertSee('Apex Data Vendor')
+            ->assertSee($project->title);
     }
 
     public function test_admin_account_mail_settings_and_unique_certificate_code(): void

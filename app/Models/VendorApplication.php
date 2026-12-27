@@ -16,5 +16,12 @@ class VendorApplication extends Model
         'message',
         'status',
         'admin_note',
+        'assigned_project_id',
+        'upi_id',
     ];
+
+    public function assignedProject()
+    {
+        return $this->belongsTo(Project::class, 'assigned_project_id');
+    }
 }

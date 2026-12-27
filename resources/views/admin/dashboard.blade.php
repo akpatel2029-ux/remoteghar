@@ -112,17 +112,24 @@
                 </div>
             </div>
 
-            {{-- Calling Team Leads Management (/lids Direct Share) --}}
+            {{-- Calling Team Leads Management (/lead Direct Share & Excel/CSV Bulk Upload) --}}
             <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="font-mono font-bold text-lg text-white">Calling Team Leads ({{ ($leads ?? collect())->count() }})</h2>
-                        <p class="text-[11px] text-white/60">Share <code class="text-[#38bdf8]">/lids</code> directly with your calling team (no login required).</p>
+                        <p class="text-[11px] text-white/60">Share <code class="text-[#38bdf8]">/lead</code> directly with your calling team (no login required).</p>
                     </div>
-                    <a href="{{ route('lids.index') }}" target="_blank" class="rg-pill-btn px-3.5 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
-                        Open /lids ↗
+                    <a href="{{ route('lead.index') }}" target="_blank" class="rg-pill-btn px-3.5 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
+                        Open Calling Sheet /lead ↗
                     </a>
                 </div>
+
+                <form method="POST" action="{{ route('lead.bulk-import') }}" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs mb-4 pb-4 border-b border-white/10">
+                    @csrf
+                    <input type="file" name="lead_file" accept=".csv,.txt,.xlsx" class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                    <input type="text" name="default_assigned_to" placeholder="Default Caller Name (optional)" class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                    <button type="submit" class="sm:col-span-2 rg-pill-btn py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">Upload Excel / CSV Leads to /lead →</button>
+                </form>
 
                 <form method="POST" action="{{ route('admin.leads.store') }}" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs mb-4 pb-4 border-b border-white/10">
                     @csrf
@@ -131,7 +138,7 @@
                     <input type="text" name="city" placeholder="City" class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
                     <input type="text" name="assigned_to" placeholder="Assign Caller Name" class="rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
                     <input type="text" name="notes" placeholder="Notes / Calling Brief" class="sm:col-span-2 rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
-                    <button type="submit" class="sm:col-span-2 rg-pill-btn py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Add Lead to /lids →</button>
+                    <button type="submit" class="sm:col-span-2 rg-pill-btn py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Add Lead to /lead →</button>
                 </form>
 
                 <div class="space-y-2 max-h-60 overflow-y-auto text-xs">
@@ -150,6 +157,43 @@
                         </div>
                     @empty
                         <p class="text-white/50">No calling leads added yet.</p>
+                    @endforelse
+                </div>
+            </div>
+
+            {{-- Payment Department · Collect Payment Details --}}
+            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="font-mono font-bold text-lg text-white">Payment Department · Collect Payment Details ({{ ($paymentDetails ?? collect())->count() }})</h2>
+                        <p class="text-[11px] text-white/60">Share link: <code class="text-[#38bdf8]">{{ route('payment-details.form') }}</code></p>
+                    </div>
+                    <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-3.5 py-1.5 text-xs bg-[#0ea5e9] text-white">
+                        Open Form ↗
+                    </a>
+                </div>
+                <div class="space-y-2.5 max-h-64 overflow-y-auto text-xs">
+                    @forelse($paymentDetails ?? [] as $pd)
+                        <form method="POST" action="{{ route('payment-details.status', $pd) }}" class="rounded-xl bg-[#0b1f3a]/85 border border-white/10 p-3.5 space-y-2">
+                            @csrf @method('PUT')
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <strong class="text-white">{{ $pd->name }}</strong> · <span class="text-[#38bdf8]">{{ $pd->email }}</span> · <span class="text-emerald-300">WA: {{ $pd->whatsapp }}</span>
+                                </div>
+                                <span class="font-mono text-emerald-300 font-bold">UPI: {{ $pd->upi_id }}</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <select name="status" class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
+                                    @foreach(['pending', 'verified', 'paid'] as $st)
+                                        <option value="{{ $st }}" {{ $pd->status === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="admin_note" value="{{ $pd->admin_note }}" placeholder="UTR / Admin Note" class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
+                                <button type="submit" class="rg-pill-btn py-1.5 bg-[#0ea5e9] text-white">Update</button>
+                            </div>
+                        </form>
+                    @empty
+                        <p class="text-white/50">No payment details submitted yet.</p>
                     @endforelse
                 </div>
             </div>
@@ -208,14 +252,25 @@
                         @if($v->message)
                             <p class="mt-1.5 text-[#ffffff]/65">{{ $v->message }}</p>
                         @endif
-                        <form method="POST" action="{{ route('admin.vendors.update', $v) }}" class="mt-3 flex flex-wrap gap-2 items-center">
+                        <form method="POST" action="{{ route('admin.vendors.update', $v) }}" class="mt-3 space-y-2">
                             @csrf @method('PUT')
-                            <input type="text" name="admin_note" value="{{ $v->admin_note }}" placeholder="Admin note..." class="flex-1 min-w-[140px] rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
-                            <button type="submit" name="status" value="approved" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono">Approve</button>
-                            <button type="submit" name="status" value="rejected" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono">Reject</button>
-                            @if($v->status === 'approved')
-                                <a href="{{ $vWaUrl }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] text-white font-mono">Contact on WhatsApp →</a>
-                            @endif
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <select name="assigned_project_id" class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
+                                    <option value="">Assign Project (Optional)</option>
+                                    @foreach($projects as $proj)
+                                        <option value="{{ $proj->id }}" {{ $v->assigned_project_id == $proj->id ? 'selected' : '' }}>{{ $proj->title }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" name="vendor_password" placeholder="Set Vendor Panel Password (optional)" class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
+                            </div>
+                            <div class="flex flex-wrap gap-2 items-center">
+                                <input type="text" name="admin_note" value="{{ $v->admin_note }}" placeholder="Admin note..." class="flex-1 min-w-[140px] rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
+                                <button type="submit" name="status" value="approved" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono">Approve</button>
+                                <button type="submit" name="status" value="rejected" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-mono">Reject</button>
+                                @if($v->status === 'approved')
+                                    <a href="{{ $vWaUrl }}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] text-white font-mono">WhatsApp →</a>
+                                @endif
+                            </div>
                         </form>
                     </div>
                 @empty
@@ -421,6 +476,22 @@
                 </div>
 
                 <div class="pt-4 border-t border-white/10">
+                    <h2 class="font-mono font-bold text-base text-white mb-2">HR Department Credentials</h2>
+                    <form method="POST" action="{{ route('admin.hr-credentials.update') }}" class="space-y-2.5 text-xs">
+                        @csrf
+                        @php $hrAcc = ($hrUsers ?? collect())->first(); @endphp
+                        @if($hrAcc)
+                            <input type="hidden" name="hr_user_id" value="{{ $hrAcc->id }}">
+                            <input type="email" name="email" value="{{ $hrAcc->email }}" required placeholder="HR Login Email" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                            <input type="password" name="new_password" placeholder="New HR Password (leave blank to keep)" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                            <button type="submit" class="w-full rg-pill-btn py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Update HR Credentials →</button>
+                        @else
+                            <p class="text-white/50">No HR account found.</p>
+                        @endif
+                    </form>
+                </div>
+
+                <div class="pt-4 border-t border-white/10">
                     <h2 class="font-mono font-bold text-base text-white mb-1">Mail Connection (SMTP / App Password)</h2>
                     <p class="text-[11px] text-white/60 mb-2.5">Connected directly to MailerService for all outgoing emails.</p>
                     <form method="POST" action="{{ route('admin.mail-settings.update') }}" class="space-y-2.5 text-xs">
@@ -452,6 +523,35 @@
                         <input type="url" name="google_sheet_webhook_url" value="{{ $settings['google_sheet_webhook_url'] ?? '' }}" required placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2.5 text-white">
                     </div>
                     <button type="submit" class="w-full rg-pill-btn py-2.5 text-xs border border-[#0ea5e9] text-[#0ea5e9] hover:bg-[#0ea5e9] hover:text-white">Save Sheet URL</button>
+                </form>
+            </div>
+
+            {{-- Bulk Mail Sender (Select All / Paste / CSV) --}}
+            <div class="rounded-2xl border border-[#0ea5e9]/40 bg-[#102a43] p-6">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="font-mono font-bold text-base text-white">Bulk Mail Sender</h2>
+                    <button type="button" onclick="const b=document.querySelectorAll('.admin-mail-cb');const all=Array.from(b).every(x=>x.checked);b.forEach(x=>x.checked=!all);this.textContent=all?'Select All':'Unselect All'"
+                            class="px-2.5 py-1 rounded-full bg-[#0b1f3a] border border-[#0ea5e9]/40 font-mono text-[10px] text-[#38bdf8]">
+                        Select All
+                    </button>
+                </div>
+                <form method="POST" action="{{ route('admin.bulk-mail') }}" enctype="multipart/form-data" class="space-y-2.5 text-xs">
+                    @csrf
+                    <div class="max-h-28 overflow-y-auto space-y-1 rounded-xl bg-[#0b1f3a] border border-white/10 p-2">
+                        @foreach($allUsers ?? [] as $mu)
+                            @if(!$mu->is_admin)
+                                <label class="flex items-center gap-2 text-[11px] text-white cursor-pointer">
+                                    <input type="checkbox" name="selected_emails[]" value="{{ $mu->email }}" class="admin-mail-cb rounded bg-[#102a43] border-white/25">
+                                    <span class="truncate">{{ $mu->name }} ({{ $mu->email }})</span>
+                                </label>
+                            @endif
+                        @endforeach
+                    </div>
+                    <textarea name="pasted_emails" rows="2" placeholder="Paste multiple emails (comma / newline)..." class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white"></textarea>
+                    <input type="file" name="emails_file" accept=".csv,.txt,.xlsx" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                    <input type="text" name="subject" required placeholder="Subject *" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white">
+                    <textarea name="message_body" rows="3" required placeholder="Message body *" class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white"></textarea>
+                    <button type="submit" class="w-full rg-pill-btn py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Send Bulk Mail →</button>
                 </form>
             </div>
 

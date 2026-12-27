@@ -4,8 +4,10 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HrController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\PaymentDetailController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\TrainerController;
+use App\Http\Controllers\VendorController;
 use Illuminate\Support\Facades\Route;
 
 // Public Website Pages
@@ -62,10 +64,28 @@ Route::prefix('trainer')->name('trainer.')->group(function () {
     Route::post('/notifications/read', [TrainerController::class, 'markNotificationsRead'])->name('notifications.read');
 });
 
-// Public Calling Team Leads Board (/lids — No Login Required)
-Route::get('/lids', [LeadController::class, 'publicBoard'])->name('lids.index');
+// Public Calling Team Leads & Calling Sheet (/lead — No Login Required)
+Route::get('/lead', [LeadController::class, 'publicBoard'])->name('lead.index');
 Route::get('/leads', [LeadController::class, 'publicBoard'])->name('leads.index');
+Route::get('/lids', fn () => redirect()->route('lead.index'))->name('lids.index');
+Route::post('/lead', [LeadController::class, 'storePublicLead'])->name('lead.store');
+Route::post('/lead/bulk-import', [LeadController::class, 'bulkImport'])->name('lead.bulk-import');
+Route::get('/lead/export', [LeadController::class, 'exportCallingSheet'])->name('lead.export');
+Route::post('/lead/{lead}/track', [LeadController::class, 'trackCall'])->name('lead.track');
 Route::post('/lids/{lead}/track', [LeadController::class, 'trackCall'])->name('lids.track');
+
+// Payment Department — Collect Payment Details (Shareable Public Link)
+Route::get('/collect-payment-details', [PaymentDetailController::class, 'publicForm'])->name('payment-details.form');
+Route::get('/payment-details', [PaymentDetailController::class, 'publicForm'])->name('payment-details.alias');
+Route::post('/collect-payment-details', [PaymentDetailController::class, 'store'])->name('payment-details.store');
+Route::put('/payment-details/{paymentDetail}/status', [PaymentDetailController::class, 'updateStatus'])->name('payment-details.status');
+
+// Vendor Panel (/vendor/login & /vendor/panel)
+Route::get('/vendor/login', [VendorController::class, 'showLogin'])->name('vendor.login');
+Route::post('/vendor/login', [VendorController::class, 'login'])->name('vendor.login.post');
+Route::get('/vendor/panel', [VendorController::class, 'panel'])->name('vendor.panel');
+Route::post('/vendor/profile', [VendorController::class, 'updateProfile'])->name('vendor.profile.update');
+Route::post('/vendor/password', [VendorController::class, 'changePassword'])->name('vendor.password.update');
 
 // HR Department Panel (/hr)
 Route::prefix('hr')->name('hr.')->group(function () {
@@ -136,4 +156,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/leads', [AdminController::class, 'storeLead'])->name('leads.store');
     Route::put('/leads/{lead}', [AdminController::class, 'updateLead'])->name('leads.update');
     Route::delete('/leads/{lead}', [AdminController::class, 'deleteLead'])->name('leads.delete');
+
+    // HR Credentials & Bulk Mail
+    Route::post('/hr-credentials', [AdminController::class, 'updateHrCredentials'])->name('hr-credentials.update');
+    Route::post('/bulk-mail', [AdminController::class, 'sendBulkMail'])->name('bulk-mail');
 });

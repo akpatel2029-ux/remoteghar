@@ -79,6 +79,9 @@ const SHEET_SCHEMAS = {
   ],
   MailLogs: [
     'ID', 'To Email', 'Subject', 'Type', 'Driver', 'Status', 'Error Message', 'Created At'
+  ],
+  PaymentDetails: [
+    'ID', 'Name', 'Email', 'WhatsApp', 'UPI ID', 'Bank Account', 'IFSC Code', 'Project Name', 'Notes', 'Status', 'Admin Note', 'Created At'
   ]
 };
 
