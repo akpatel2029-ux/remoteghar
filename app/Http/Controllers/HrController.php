@@ -72,14 +72,19 @@ class HrController extends Controller
             'leads_interested' => $leads->where('status', 'interested')->count(),
         ];
 
+        $excludedMailEmails = User::where(function ($q) {
+            $q->where('is_admin', true)->orWhereIn('role', ['admin', 'hr', 'vendor']);
+        })->pluck('email')->map(fn ($e) => strtolower(trim((string) $e)))->all();
+
+        $mailQuery = MailLog::whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(to_email)'), $excludedMailEmails);
         $mailStats = [
-            'total' => MailLog::count(),
-            'today' => MailLog::whereDate('created_at', today())->count(),
-            'passed' => MailLog::where('status', 'passed')->count(),
-            'failed' => MailLog::where('status', 'failed')->count(),
-            'hiring_sent' => MailLog::where('type', 'hiring')->where('status', 'passed')->count(),
+            'total' => (clone $mailQuery)->count(),
+            'today' => (clone $mailQuery)->whereDate('created_at', today())->count(),
+            'passed' => (clone $mailQuery)->where('status', 'passed')->count(),
+            'failed' => (clone $mailQuery)->where('status', 'failed')->count(),
+            'hiring_sent' => (clone $mailQuery)->where('type', 'hiring')->where('status', 'passed')->count(),
         ];
-        $recentHiringMails = MailLog::where('type', 'hiring')->latest()->take(10)->get();
+        $recentHiringMails = (clone $mailQuery)->where('type', 'hiring')->latest()->take(10)->get();
 
         return view('hr.dashboard', compact(
             'user',
@@ -141,11 +146,18 @@ class HrController extends Controller
             'message_body' => ['required', 'string', 'max:5000'],
         ]);
 
-        $recipients = BulkImportService::collectUniqueEmails(
-            array_merge($validated['selected_emails'] ?? [], !empty($validated['to_email']) ? [$validated['to_email']] : []),
-            $validated['pasted_emails'] ?? null,
-            $request->file('emails_file')
-        );
+        $excludedEmails = User::where(function ($q) {
+            $q->where('is_admin', true)->orWhereIn('role', ['admin', 'hr', 'vendor']);
+        })->pluck('email')->map(fn ($e) => strtolower(trim((string) $e)))->all();
+
+        $recipients = array_values(array_filter(
+            BulkImportService::collectUniqueEmails(
+                array_merge($validated['selected_emails'] ?? [], !empty($validated['to_email']) ? [$validated['to_email']] : []),
+                $validated['pasted_emails'] ?? null,
+                $request->file('emails_file')
+            ),
+            fn ($em) => !in_array(strtolower($em), $excludedEmails, true)
+        ));
 
         if (empty($recipients)) {
             return back()->with('error', 'Please select users, enter/paste emails, or upload a CSV/Excel file.');

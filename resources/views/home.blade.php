@@ -121,6 +121,38 @@
     </div>
 </section>
 
+{{-- 2B. TRUSTED BY PARTNER LOGOS MARQUEE (MATCHED TO RTC.REMOTEGHAR.COM) --}}
+<section class="py-6 px-4 sm:px-6 overflow-hidden">
+    <div class="max-w-[1280px] mx-auto">
+        <p class="text-center font-mono text-[11px] tracking-[0.18em] uppercase text-white/60 mb-4">
+            TRUSTED BY LEADING AI &amp; DATA TEAMS
+        </p>
+        <div class="rg-marquee-wrap overflow-hidden py-3 border-y border-white/10 bg-white/[0.02] rounded-2xl">
+            <div class="rg-marquee-track gap-4 px-4 items-center">
+                @for($tLoop = 0; $tLoop < 2; $tLoop++)
+                    @foreach([
+                        ['file' => 'appen.png', 'name' => 'Appen'],
+                        ['file' => 'bayan-tech.png', 'name' => 'Bayan Tech'],
+                        ['file' => 'joshtalks.png', 'name' => 'Josh Talks'],
+                        ['file' => 'languageline.png', 'name' => 'LanguageLine'],
+                        ['file' => 'lionbridge.png', 'name' => 'Lionbridge'],
+                        ['file' => 'midlocalize.png', 'name' => 'MidLocalize'],
+                        ['file' => 'oneforma.png', 'name' => 'OneForma'],
+                        ['file' => 'scale.png', 'name' => 'Scale'],
+                        ['file' => 'uber.png', 'name' => 'Uber'],
+                        ['file' => 'welocalize.png', 'name' => 'Welocalize'],
+                    ] as $logo)
+                        <div class="shrink-0 h-14 w-36 sm:w-44 rounded-xl bg-white/95 border border-white/20 px-4 py-2.5 flex items-center justify-center shadow-sm">
+                            <img src="{{ asset('img/partners/' . $logo['file']) }}" alt="{{ $logo['name'] }} logo"
+                                 class="max-h-8 max-w-full object-contain">
+                        </div>
+                    @endforeach
+                @endfor
+            </div>
+        </div>
+    </div>
+</section>
+
 {{-- 3. PRIMARY PROJECTS HOME SECTION (LIVE DATABASE PROJECTS) --}}
 <section id="projects-home" class="py-12 sm:py-16 px-4 sm:px-6 border-t border-white/10">
     <div class="max-w-[1280px] mx-auto">

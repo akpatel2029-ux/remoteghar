@@ -249,10 +249,6 @@
                         <span>Project</span>
                         <span class="text-[#0ea5e9]">→</span>
                     </a>
-                    <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
-                        <span>About Us</span>
-                        <span class="text-[#ffffff]/40">→</span>
-                    </a>
                     <a href="{{ route('certification') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Get Certificate</span>
                         <span class="text-[#ffffff]/40">→</span>

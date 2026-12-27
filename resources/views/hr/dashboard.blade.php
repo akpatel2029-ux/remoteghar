@@ -61,23 +61,27 @@
         </div>
     </div>
 
-    {{-- Section Tabs --}}
-    <div class="flex flex-wrap gap-2 font-mono text-xs">
-        @foreach([
-            'hiring' => 'Bulk Hiring Mail',
-            'users' => 'Users & UPI Directory',
-            'payment_details' => 'Collect Payment Details',
-            'projects' => 'Live Projects',
-            'payouts' => 'Payouts & Alerts',
-            'leads' => 'HR Leads',
-            'account' => 'Manage Profile & Account',
-        ] as $tabKey => $tabLabel)
-            <button type="button" onclick="showHrTab('{{ $tabKey }}')" id="hr-tab-btn-{{ $tabKey }}"
-                    class="hr-tab-btn px-4 py-2 rounded-full border transition-colors {{ $tabKey === 'hiring' ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white' : 'border-white/15 bg-[#102a43] text-white/75 hover:border-[#0ea5e9]' }}">
-                {{ $tabLabel }}
-            </button>
-        @endforeach
-    </div>
+    {{-- Left Sidebar + Content Layout --}}
+    <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
+        <aside class="lg:sticky lg:top-24 rounded-2xl border border-white/15 bg-[#102a43] p-3 space-y-1.5 font-mono text-xs">
+            <div class="px-3 py-2 text-[10px] uppercase tracking-widest text-[#38bdf8] border-b border-white/10 mb-2">HR Navigation</div>
+            @foreach([
+                'hiring' => 'Bulk Hiring Mail',
+                'users' => 'Users & UPI Directory',
+                'payment_details' => 'Collect Payment Details',
+                'projects' => 'Live Projects',
+                'payouts' => 'Payouts & Alerts',
+                'leads' => 'HR Leads',
+                'account' => 'Manage Profile & Account',
+            ] as $tabKey => $tabLabel)
+                <button type="button" onclick="showHrTab('{{ $tabKey }}')" id="hr-tab-btn-{{ $tabKey }}"
+                        class="hr-tab-btn w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors {{ $tabKey === 'hiring' ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white' : 'border-transparent bg-[#0b1f3a]/60 text-white/75 hover:border-[#0ea5e9]/60 hover:text-white' }}">
+                    {{ $tabLabel }}
+                </button>
+            @endforeach
+        </aside>
+
+        <div class="min-w-0 space-y-6">
 
     {{-- 1. HIRING MAIL COMPOSER --}}
     <div id="hr-tab-hiring" class="hr-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -239,6 +243,9 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <strong class="text-white text-sm">{{ $pd->name }}</strong> · <span class="text-[#38bdf8]">{{ $pd->email }}</span> · <span class="text-emerald-300">WA: {{ $pd->whatsapp }}</span>
+                            @if($pd->project_name)
+                                <div class="text-[11px] text-amber-300 font-mono mt-0.5">Project: {{ $pd->project_name }}</div>
+                            @endif
                         </div>
                         <span class="font-mono text-emerald-300 font-bold">UPI: {{ $pd->upi_id }}</span>
                     </div>
@@ -400,6 +407,7 @@
             </form>
         </div>
     </div>
+    </div>
 </section>
 @endsection
 
@@ -409,13 +417,13 @@
         document.querySelectorAll('.hr-tab-panel').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.hr-tab-btn').forEach(btn => {
             btn.classList.remove('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
-            btn.classList.add('bg-[#102a43]', 'border-white/15', 'text-white/75');
+            btn.classList.add('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
         });
         const panel = document.getElementById('hr-tab-' + key);
         const btn = document.getElementById('hr-tab-btn-' + key);
         if (panel) panel.classList.remove('hidden');
         if (btn) {
-            btn.classList.remove('bg-[#102a43]', 'border-white/15', 'text-white/75');
+            btn.classList.remove('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
             btn.classList.add('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
         }
     }

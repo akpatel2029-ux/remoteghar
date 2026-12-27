@@ -67,11 +67,33 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-8">
+    <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 mt-8 items-start">
+        <aside class="lg:sticky lg:top-24 rounded-2xl border border-white/15 bg-[#102a43] p-3 space-y-1.5 font-mono text-xs">
+            <div class="px-3 py-2 text-[10px] uppercase tracking-widest text-[#38bdf8] border-b border-white/10 mb-2">Admin Navigation</div>
+            @foreach([
+                'all' => 'All Sections',
+                'users' => 'Registered Users',
+                'leads' => 'Calling Leads (/lead)',
+                'payments' => 'Collect Payment Details',
+                'mail' => 'Bulk Mail & Live Count',
+                'certs' => 'Certificates',
+                'vendors' => 'Vendors',
+                'tickets' => 'Support Tickets',
+                'projects' => 'Projects & Team',
+                'account' => 'Profile, HR & Mail Setup',
+            ] as $secKey => $secLabel)
+                <button type="button" onclick="filterAdminSection('{{ $secKey }}')" id="admin-nav-{{ $secKey }}"
+                        class="admin-nav-btn w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors {{ $secKey === 'all' ? 'bg-[#0ea5e9] border-[#0ea5e9] text-white' : 'border-transparent bg-[#0b1f3a]/60 text-white/75 hover:border-[#0ea5e9]/60 hover:text-white' }}">
+                    {{ $secLabel }}
+                </button>
+            @endforeach
+        </aside>
+
+        <div class="min-w-0 grid grid-cols-1 lg:grid-cols-12 gap-8">
         {{-- Left Column: Vendors, Certificates, Live Chat / Inquiries, Projects List --}}
         <div class="lg:col-span-7 space-y-6">
             {{-- All Registered Users (Kisne Kisne Register Kiya) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="users" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <h2 class="font-mono font-bold text-lg text-white">Registered Users ({{ ($allUsers ?? collect())->count() }})</h2>
                     <span class="font-mono text-[10px] text-[#38bdf8] uppercase">Who Registered &amp; Details</span>
@@ -113,7 +135,7 @@
             </div>
 
             {{-- Calling Team Leads Management (/lead Direct Share & Excel/CSV Bulk Upload) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="leads" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="font-mono font-bold text-lg text-white">Calling Team Leads ({{ ($leads ?? collect())->count() }})</h2>
@@ -162,7 +184,7 @@
             </div>
 
             {{-- Payment Department · Collect Payment Details --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="payments" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <div>
                         <h2 class="font-mono font-bold text-lg text-white">Payment Department · Collect Payment Details ({{ ($paymentDetails ?? collect())->count() }})</h2>
@@ -179,6 +201,9 @@
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <strong class="text-white">{{ $pd->name }}</strong> · <span class="text-[#38bdf8]">{{ $pd->email }}</span> · <span class="text-emerald-300">WA: {{ $pd->whatsapp }}</span>
+                                    @if($pd->project_name)
+                                        <div class="text-[11px] text-amber-300 font-mono mt-0.5">Project: {{ $pd->project_name }}</div>
+                                    @endif
                                 </div>
                                 <span class="font-mono text-emerald-300 font-bold">UPI: {{ $pd->upi_id }}</span>
                             </div>
@@ -199,7 +224,7 @@
             </div>
 
             {{-- Certificate Applications (Approve & Send Email with Attachment) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="certs" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Certificate Applications</h2>
                 @forelse($certifications as $cert)
                     <div class="mb-3 last:mb-0 rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 text-xs">
@@ -232,7 +257,7 @@
             </div>
 
             {{-- Vendor Applications (Approve / Reject / Contact) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="vendors" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Vendor Applications</h2>
                 @forelse($vendors as $v)
                     @php
@@ -279,7 +304,7 @@
             </div>
 
             {{-- Live Chat & Contact Inquiries (Support Tickets) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="tickets" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Support Tickets &amp; Live Chat</h2>
                 @forelse($queries as $q)
                     <div class="mb-3 last:mb-0 rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 text-xs">
@@ -449,7 +474,7 @@
             </div>
 
             {{-- Manage Profile & Manage Account (Password + Mail Connection) --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-5">
+            <div data-admin-section="account" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-5">
                 <div>
                     <h2 class="font-mono font-bold text-base text-white mb-2">Manage Profile</h2>
                     <form method="POST" action="{{ route('admin.profile.update') }}" class="space-y-2.5 text-xs">
@@ -527,7 +552,7 @@
             </div>
 
             {{-- Bulk Mail Sender (Select All / Paste / CSV) --}}
-            <div class="rounded-2xl border border-[#0ea5e9]/40 bg-[#102a43] p-6">
+            <div data-admin-section="mail" class="admin-sec-card rounded-2xl border border-[#0ea5e9]/40 bg-[#102a43] p-6">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h2 class="font-mono font-bold text-base text-white">Bulk Mail Sender</h2>
                     <button type="button" onclick="const b=document.querySelectorAll('.admin-mail-cb');const all=Array.from(b).every(x=>x.checked);b.forEach(x=>x.checked=!all);this.textContent=all?'Select All':'Unselect All'"
@@ -538,13 +563,11 @@
                 <form method="POST" action="{{ route('admin.bulk-mail') }}" enctype="multipart/form-data" class="space-y-2.5 text-xs">
                     @csrf
                     <div class="max-h-28 overflow-y-auto space-y-1 rounded-xl bg-[#0b1f3a] border border-white/10 p-2">
-                        @foreach($allUsers ?? [] as $mu)
-                            @if(!$mu->is_admin)
-                                <label class="flex items-center gap-2 text-[11px] text-white cursor-pointer">
-                                    <input type="checkbox" name="selected_emails[]" value="{{ $mu->email }}" class="admin-mail-cb rounded bg-[#102a43] border-white/25">
-                                    <span class="truncate">{{ $mu->name }} ({{ $mu->email }})</span>
-                                </label>
-                            @endif
+                        @foreach($trainers ?? [] as $mu)
+                            <label class="flex items-center gap-2 text-[11px] text-white cursor-pointer">
+                                <input type="checkbox" name="selected_emails[]" value="{{ $mu->email }}" class="admin-mail-cb rounded bg-[#102a43] border-white/25">
+                                <span class="truncate">{{ $mu->name }} ({{ $mu->email }})</span>
+                            </label>
                         @endforeach
                     </div>
                     <textarea name="pasted_emails" rows="2" placeholder="Paste multiple emails (comma / newline)..." class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white"></textarea>
@@ -556,7 +579,7 @@
             </div>
 
             {{-- Live Mail Count & Delivery Logs --}}
-            <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
+            <div data-admin-section="mail" class="admin-sec-card rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <h2 class="font-mono font-bold text-base text-white">Live Mail Count · Mail Delivery Logs</h2>
                     <div class="font-mono text-[11px]">
@@ -625,5 +648,29 @@
             </div>
         </div>
     </div>
+    </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+    function filterAdminSection(key) {
+        document.querySelectorAll('.admin-sec-card').forEach(el => {
+            if (key === 'all' || el.getAttribute('data-admin-section') === key) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+        document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+            btn.classList.remove('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
+            btn.classList.add('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
+        });
+        const activeBtn = document.getElementById('admin-nav-' + key);
+        if (activeBtn) {
+            activeBtn.classList.remove('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
+            activeBtn.classList.add('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
+        }
+    }
+</script>
+@endpush
