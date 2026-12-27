@@ -1,47 +1,51 @@
 @extends('layouts.app')
 
-@section('title', 'About RemoteGhar — Remote Ghar AI')
+@section('title', 'About — RemoteGhar AI')
 
 @section('content')
 <section class="pt-32 pb-14 px-4 sm:px-6 border-b border-white/10">
     <div class="max-w-[1280px] mx-auto">
-        <p class="rg-eyebrow mb-3">[ HAMARE BAREME · ABOUT US ]</p>
+        <p class="rg-eyebrow mb-3">[ ABOUT US ]</p>
         <h1 class="rg-display-l text-[#ffffff] max-w-4xl">
-            About <span class="text-[#0ea5e9]">RemoteGhar</span>
+            Ghar se kaam, <span class="text-[#0ea5e9]">duniya ke liye.</span>
         </h1>
         <p class="mt-5 font-mono text-sm sm:text-base text-[#0ea5e9]">
             Remote work needs structure, trust and clear delivery.
         </p>
         <p class="mt-3 text-sm sm:text-base text-[#ffffff]/80 max-w-3xl leading-relaxed">
-            RemoteGhar brings the public website and audio operations system into one platform. Candidates can discover opportunities. Project teams can manage applications, recordings and review from one place.
+            RemoteGhar AI is an AI workforce platform connecting contributors around the world with AI companies that need real human data. Candidates can discover opportunities, and project teams can manage applications, recordings, quality review, and payouts from one place.
         </p>
     </div>
 </section>
 
 <section class="py-14 px-4 sm:px-6 max-w-[1280px] mx-auto space-y-12">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
-            <div class="font-mono text-xs text-[#0ea5e9] mb-2">01 / OUR MISSION</div>
-            <h2 class="font-mono font-bold text-lg text-white">Our mission</h2>
-            <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
-                Make remote AI data work easier to access while giving teams the tools they need to manage quality responsibly.
-            </p>
-        </div>
+    <div>
+        <p class="rg-eyebrow mb-2">[ OUR VALUES ]</p>
+        <h2 class="rg-display-m text-white mb-6">What we stand for</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
+                <div class="font-mono text-xs text-[#0ea5e9] mb-2">01 / TRANSPARENCY</div>
+                <h3 class="font-mono font-bold text-lg text-white">Transparency</h3>
+                <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
+                    Pay, deadlines and requirements are visible before anyone signs up.
+                </p>
+            </div>
 
-        <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
-            <div class="font-mono text-xs text-[#0ea5e9] mb-2">02 / OUR FOCUS</div>
-            <h2 class="font-mono font-bold text-lg text-white">Our focus</h2>
-            <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
-                AI audio collection, candidate coordination, task assignment, consent based recording, quality review and delivery exports.
-            </p>
-        </div>
+            <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
+                <div class="font-mono text-xs text-[#0ea5e9] mb-2">02 / INCLUSION</div>
+                <h3 class="font-mono font-bold text-lg text-white">Inclusion</h3>
+                <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
+                    Projects for every language, region and background — even kids' voice data with parental consent.
+                </p>
+            </div>
 
-        <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
-            <div class="font-mono text-xs text-[#0ea5e9] mb-2">03 / OUR STANDARD</div>
-            <h2 class="font-mono font-bold text-lg text-white">Our standard</h2>
-            <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
-                Clear instructions, fair communication, organised workflows and a cleaner candidate experience from signup to submission.
-            </p>
+            <div class="rounded-2xl border border-white/10 bg-[#102a43]/85 p-6">
+                <div class="font-mono text-xs text-[#0ea5e9] mb-2">03 / QUALITY</div>
+                <h3 class="font-mono font-bold text-lg text-white">Quality</h3>
+                <p class="mt-2 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">
+                    Multi-layer QA so our clients' models learn from the best human data.
+                </p>
+            </div>
         </div>
     </div>
 
@@ -66,13 +70,13 @@
             <div class="rounded-2xl border border-white/10 bg-[#0b1f3a]/90 p-5">
                 <div class="font-mono text-2xl font-extrabold text-[#0ea5e9] mb-3">3</div>
                 <p class="text-xs sm:text-sm text-[#ffffff]/85 leading-relaxed">
-                    Candidates complete recordings using the built in audio tools.
+                    Candidates complete recordings, annotations, or evaluations from home.
                 </p>
             </div>
             <div class="rounded-2xl border border-white/10 bg-[#0b1f3a]/90 p-5">
                 <div class="font-mono text-2xl font-extrabold text-[#0ea5e9] mb-3">4</div>
                 <p class="text-xs sm:text-sm text-[#ffffff]/85 leading-relaxed">
-                    HR reviews submissions and exports approved files for delivery.
+                    QA reviews submissions, approves deliverables, and releases payouts.
                 </p>
             </div>
         </div>

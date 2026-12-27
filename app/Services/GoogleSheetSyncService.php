@@ -658,7 +658,7 @@ class GoogleSheetSyncService
                     'ifsc_code' => $row[6] ?: null,
                     'project_name' => $row[7] ?: null,
                     'notes' => $row[8] ?: null,
-                    'status' => in_array($row[9] ?? '', ['pending', 'verified', 'paid']) ? $row[9] : 'pending',
+                    'status' => in_array($row[9] ?? '', ['pending', 'verified', 'partial', 'paid']) ? $row[9] : 'pending',
                     'admin_note' => $row[10] ?: null,
                 ]
             );

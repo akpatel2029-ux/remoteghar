@@ -143,6 +143,11 @@ class PublicController extends Controller
         return view('pages.methodology', $this->sharedData());
     }
 
+    public function careers(): View
+    {
+        return view('pages.careers', $this->sharedData());
+    }
+
     public function aiTrainers(): View
     {
         return view('pages.ai-trainers', $this->sharedData());
@@ -252,8 +257,11 @@ class PublicController extends Controller
         return view('pages.team', $data);
     }
 
-    public function vendor(): View
+    public function vendor(): View|RedirectResponse
     {
+        if (\Illuminate\Support\Facades\Auth::check() && (\Illuminate\Support\Facades\Auth::user()->role === 'vendor' || \Illuminate\Support\Facades\Auth::user()->is_admin)) {
+            return redirect()->route('vendor.panel');
+        }
         return view('pages.vendor', $this->sharedData());
     }
 

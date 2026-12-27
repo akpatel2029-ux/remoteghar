@@ -19,7 +19,7 @@ Route::get('/methodology', [PublicController::class, 'methodology'])->name('meth
 Route::get('/how-it-works', [PublicController::class, 'methodology'])->name('how-it-works');
 Route::get('/faq', [PublicController::class, 'faq'])->name('faq');
 Route::get('/projects', [PublicController::class, 'projects'])->name('projects.index');
-Route::get('/careers', [PublicController::class, 'projects'])->name('careers');
+Route::get('/careers', [PublicController::class, 'careers'])->name('careers');
 Route::get('/projects/{project}', [PublicController::class, 'projectShow'])->name('projects.show');
 Route::post('/projects/{project}/apply', [PublicController::class, 'applyProject'])->name('projects.apply');
 Route::get('/certification', [PublicController::class, 'certification'])->name('certification');
@@ -35,7 +35,9 @@ Route::get('/blog', [PublicController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{slug}', [PublicController::class, 'blogShow'])->name('blog.show');
 Route::get('/contact', [PublicController::class, 'contact'])->name('contact');
 Route::get('/privacy-policy', [PublicController::class, 'privacy'])->name('privacy');
+Route::get('/privacy', [PublicController::class, 'privacy'])->name('privacy.alias');
 Route::get('/terms-and-conditions', [PublicController::class, 'terms'])->name('terms');
+Route::get('/terms', [PublicController::class, 'terms'])->name('terms.alias');
 
 // Public Interactive & Form Endpoints
 Route::post('/gap-audit', [PublicController::class, 'storeGapAudit'])->name('gap-audit.store');
@@ -79,6 +81,7 @@ Route::get('/collect-payment-details', [PaymentDetailController::class, 'publicF
 Route::get('/payment-details', [PaymentDetailController::class, 'publicForm'])->name('payment-details.alias');
 Route::post('/collect-payment-details', [PaymentDetailController::class, 'store'])->name('payment-details.store');
 Route::put('/payment-details/{paymentDetail}/status', [PaymentDetailController::class, 'updateStatus'])->name('payment-details.status');
+Route::get('/payment-details/export', [PaymentDetailController::class, 'exportCsv'])->name('payment-details.export');
 
 // Vendor Panel (/vendor/login & /vendor/panel)
 Route::get('/vendor/login', [VendorController::class, 'showLogin'])->name('vendor.login');

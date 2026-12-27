@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\PaymentDetail;
 use App\Models\Project;
 use App\Models\SiteSetting;
 use App\Models\VendorApplication;
@@ -68,8 +69,9 @@ class VendorController extends Controller
 
         $settings = SiteSetting::allAsArray();
         $projects = Project::whereIn('status', ['available', 'in_progress', 'upcoming'])->latest()->get();
+        $paymentDetails = PaymentDetail::whereRaw('LOWER(email) = ?', [strtolower($user->email)])->latest()->get();
 
-        return view('vendor.panel', compact('user', 'application', 'settings', 'projects'));
+        return view('vendor.panel', compact('user', 'application', 'settings', 'projects', 'paymentDetails'));
     }
 
     public function updateProfile(Request $request): RedirectResponse

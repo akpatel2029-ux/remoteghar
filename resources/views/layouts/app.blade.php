@@ -122,7 +122,10 @@
         .rg-marquee-track {
             display: flex;
             width: max-content;
-            animation: rg-marquee-left 38s linear infinite;
+            animation: rg-marquee-left 22s linear infinite;
+        }
+        .rg-marquee-fast {
+            animation-duration: 12s !important;
         }
         .rg-marquee-wrap:hover .rg-marquee-track {
             animation-play-state: paused;
@@ -246,8 +249,20 @@
             <div id="rgMobileDrawer" class="hidden mt-2 ml-auto max-w-sm rounded-3xl bg-[#0e2540]/95 backdrop-blur-xl border border-white/15 p-4 shadow-2xl max-h-[80vh] overflow-y-auto">
                 <div class="grid grid-cols-1 gap-1 font-mono text-xs uppercase tracking-wider">
                     <a href="{{ route('projects.index') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
-                        <span>Project</span>
+                        <span>Projects</span>
                         <span class="text-[#0ea5e9]">→</span>
+                    </a>
+                    <a href="{{ route('services.index') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
+                        <span>Services</span>
+                        <span class="text-[#ffffff]/40">→</span>
+                    </a>
+                    <a href="{{ route('how-it-works') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
+                        <span>How It Works</span>
+                        <span class="text-[#ffffff]/40">→</span>
+                    </a>
+                    <a href="{{ route('careers') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
+                        <span>Careers</span>
+                        <span class="text-[#ffffff]/40">→</span>
                     </a>
                     <a href="{{ route('certification') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>Get Certificate</span>
@@ -258,7 +273,7 @@
                         <span class="text-[#ffffff]/40">→</span>
                     </a>
                     <a href="{{ route('vendor') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
-                        <span>Apply as Vendor</span>
+                        <span>Apply as Vendor / Panel</span>
                         <span class="text-[#ffffff]/40">→</span>
                     </a>
                     <a href="{{ route('live-chat') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#0ea5e9] font-semibold flex items-center justify-between">
@@ -267,6 +282,10 @@
                     </a>
                     <a href="{{ route('about') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
                         <span>About Us</span>
+                        <span class="text-[#ffffff]/40">→</span>
+                    </a>
+                    <a href="{{ route('faq') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
+                        <span>FAQ</span>
                         <span class="text-[#ffffff]/40">→</span>
                     </a>
                     <a href="{{ route('contact') }}" class="px-3.5 py-3 rounded-xl hover:bg-white/5 text-[#ffffff] flex items-center justify-between">
@@ -359,36 +378,45 @@
                 </div>
             </div>
 
-            {{-- 3-Column Sitemap --}}
+            {{-- 3-Column Sitemap (Matched to remoteghar.com EXPLORE / GET STARTED / LEGAL) --}}
             <div class="py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 border-b border-white/10 text-xs">
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">PLATFORM</p>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">EXPLORE</p>
                     <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
+                        <a href="{{ route('home') }}" class="hover:text-[#0ea5e9]">Home</a>
                         <a href="{{ route('projects.index') }}" class="hover:text-[#0ea5e9]">Projects</a>
-                        <a href="{{ route('team') }}" class="hover:text-[#0ea5e9]">Your Team</a>
-                        <a href="{{ route('certification') }}" class="hover:text-[#0ea5e9]">Get Certificate</a>
-                        <a href="{{ route('vendor') }}" class="hover:text-[#0ea5e9]">Apply as Vendor</a>
+                        <a href="{{ route('services.index') }}" class="hover:text-[#0ea5e9]">Services</a>
+                        <a href="{{ route('how-it-works') }}" class="hover:text-[#0ea5e9]">How it works</a>
+                        <a href="{{ route('careers') }}" class="hover:text-[#0ea5e9]">Careers</a>
+                        <a href="{{ route('about') }}" class="hover:text-[#0ea5e9]">About</a>
+                        <a href="{{ route('faq') }}" class="hover:text-[#0ea5e9]">FAQ</a>
+                        <a href="{{ route('team') }}" class="hover:text-[#0ea5e9]">Team</a>
+                        <a href="{{ route('contact') }}" class="hover:text-[#0ea5e9]">Contact</a>
                         <a href="{{ route('live-chat') }}" class="text-[#0ea5e9] font-mono">Live Chat →</a>
                     </div>
                 </div>
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">COMPANY</p>
-                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
-                        <a href="{{ route('about') }}" class="hover:text-[#0ea5e9]">About Us</a>
-                        <a href="{{ route('home') }}#partners" class="hover:text-[#0ea5e9]">Partners</a>
-                        <a href="{{ route('how-it-works') }}" class="hover:text-[#0ea5e9]">How It Works</a>
-                        <a href="{{ route('faq') }}" class="hover:text-[#0ea5e9]">FAQ</a>
-                        <a href="{{ route('contact') }}" class="hover:text-[#0ea5e9]">Contact Us</a>
-                        <a href="{{ route('privacy') }}" class="hover:text-[#0ea5e9]">Privacy Policy</a>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">GET STARTED</p>
+                    <div class="grid grid-cols-1 gap-y-2.5 text-[#ffffff]/85">
+                        <a href="{{ route('register') }}" class="hover:text-[#0ea5e9]">Create Candidate Account</a>
+                        <a href="{{ route('projects.index') }}" class="hover:text-[#0ea5e9]">All Live Projects</a>
+                        <a href="mailto:info@remoteghar.com" class="hover:text-[#0ea5e9] font-mono">info@remoteghar.com</a>
+                        <div class="pt-2 flex flex-wrap gap-3 text-[11px] font-mono text-white/60">
+                            <a href="{{ route('vendor.panel') }}" class="hover:text-[#0ea5e9]">Vendor Panel</a>
+                            <span>·</span>
+                            <a href="{{ route('hr.index') }}" class="hover:text-[#0ea5e9]">HR Panel</a>
+                            <span>·</span>
+                            <a href="{{ route('admin.index') }}" class="hover:text-[#0ea5e9]">Admin Portal</a>
+                        </div>
                     </div>
                 </div>
                 <div>
-                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">ACCOUNT</p>
-                    <div class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-[#ffffff]/85">
-                        <a href="{{ route('login') }}" class="hover:text-[#0ea5e9]">Login</a>
-                        <a href="{{ route('register') }}" class="hover:text-[#0ea5e9]">Register</a>
-                        <a href="{{ route('hr.index') }}" class="hover:text-[#0ea5e9]">HR Department</a>
-                        <a href="{{ route('admin.index') }}" class="hover:text-[#0ea5e9]">Admin Portal</a>
+                    <p class="font-mono text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/50 mb-4">LEGAL</p>
+                    <div class="grid grid-cols-1 gap-y-2.5 text-[#ffffff]/85">
+                        <a href="{{ route('privacy') }}" class="hover:text-[#0ea5e9]">Privacy Policy</a>
+                        <a href="{{ route('terms') }}" class="hover:text-[#0ea5e9]">Terms &amp; Conditions</a>
+                        <a href="{{ route('certification') }}" class="hover:text-[#0ea5e9]">Get Certificate</a>
+                        <a href="{{ route('login') }}" class="hover:text-[#0ea5e9]">Candidate Login</a>
                     </div>
                 </div>
             </div>

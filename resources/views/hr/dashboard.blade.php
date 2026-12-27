@@ -18,6 +18,9 @@
             <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
                 Payment Details Link ↗
             </a>
+            <a href="{{ route('payment-details.export', ['status' => 'all']) }}" class="rg-pill-btn px-4 py-2 text-xs border border-emerald-400/40 text-emerald-300 hover:bg-emerald-600/20">
+                Download Payment Sheet ↓
+            </a>
             <form method="POST" action="{{ route('hr.logout') }}">
                 @csrf
                 <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 hover:border-[#0ea5e9] text-white">
@@ -27,38 +30,38 @@
         </div>
     </div>
 
-    {{-- Live KPI Cards --}}
+    {{-- Live KPI Cards (Clickable Navigation) --}}
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 font-mono">
-        <div class="rounded-2xl border border-[#0ea5e9]/40 bg-[#102a43] p-4">
+        <button type="button" onclick="showHrTab('projects')" class="text-left rounded-2xl border border-[#0ea5e9]/40 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
             <div class="text-[10px] text-white/60">LIVE PROJECTS</div>
             <div class="mt-1 text-2xl font-bold text-[#38bdf8]">{{ $stats['live_projects'] }}</div>
-            <div class="text-[10px] text-white/50">Total: {{ $stats['total_projects'] }}</div>
-        </div>
-        <div class="rounded-2xl border border-white/15 bg-[#102a43] p-4">
+            <div class="text-[10px] text-white/50">Total: {{ $stats['total_projects'] }} →</div>
+        </button>
+        <button type="button" onclick="showHrTab('users')" class="text-left rounded-2xl border border-white/15 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
             <div class="text-[10px] text-white/60">TOTAL USERS</div>
             <div class="mt-1 text-2xl font-bold text-white">{{ $stats['total_users'] }}</div>
-            <div class="text-[10px] text-emerald-300">Verified: {{ $stats['verified_users'] }}</div>
-        </div>
-        <div class="rounded-2xl border border-white/15 bg-[#102a43] p-4">
-            <div class="text-[10px] text-white/60">UPI CONNECTED</div>
-            <div class="mt-1 text-2xl font-bold text-emerald-300">{{ $stats['upi_users'] }}</div>
-            <div class="text-[10px] text-white/50">Ready for Payout</div>
-        </div>
-        <div class="rounded-2xl border border-white/15 bg-[#102a43] p-4">
+            <div class="text-[10px] text-emerald-300">Verified: {{ $stats['verified_users'] }} →</div>
+        </button>
+        <button type="button" onclick="showHrTab('payment_details')" class="text-left rounded-2xl border border-white/15 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
+            <div class="text-[10px] text-white/60">PAYMENT FORMS</div>
+            <div class="mt-1 text-2xl font-bold text-emerald-300">{{ ($paymentDetails ?? collect())->count() }}</div>
+            <div class="text-[10px] text-white/50">UPI Users: {{ $stats['upi_users'] }} →</div>
+        </button>
+        <button type="button" onclick="showHrTab('payouts')" class="text-left rounded-2xl border border-white/15 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
             <div class="text-[10px] text-white/60">PENDING PAYOUTS</div>
             <div class="mt-1 text-2xl font-bold text-amber-300">{{ $stats['pending_payouts'] }}</div>
-            <div class="text-[10px] text-white/50">Paid: ₹{{ number_format($stats['total_paid_out'], 0) }}</div>
-        </div>
-        <div class="rounded-2xl border border-white/15 bg-[#102a43] p-4">
+            <div class="text-[10px] text-white/50">Paid: ₹{{ number_format($stats['total_paid_out'], 0) }} →</div>
+        </button>
+        <button type="button" onclick="showHrTab('hiring')" class="text-left rounded-2xl border border-white/15 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
             <div class="text-[10px] text-white/60">LIVE MAIL COUNT</div>
             <div class="mt-1 text-2xl font-bold text-[#38bdf8]">{{ $mailStats['passed'] }}</div>
-            <div class="text-[10px] text-white/50">Today: {{ $mailStats['today'] }} · Hiring: {{ $mailStats['hiring_sent'] }}</div>
-        </div>
-        <div class="rounded-2xl border border-white/15 bg-[#102a43] p-4">
+            <div class="text-[10px] text-white/50">Today: {{ $mailStats['today'] }} · Hiring: {{ $mailStats['hiring_sent'] }} →</div>
+        </button>
+        <button type="button" onclick="showHrTab('leads')" class="text-left rounded-2xl border border-white/15 bg-[#102a43] hover:border-[#0ea5e9] p-4 transition-colors">
             <div class="text-[10px] text-white/60">CALLING LEADS</div>
             <div class="mt-1 text-2xl font-bold text-white">{{ $stats['leads_total'] }}</div>
-            <div class="text-[10px] text-emerald-300">Interested: {{ $stats['leads_interested'] }}</div>
-        </div>
+            <div class="text-[10px] text-emerald-300">Interested: {{ $stats['leads_interested'] }} →</div>
+        </button>
     </div>
 
     {{-- Left Sidebar + Content Layout --}}
@@ -228,42 +231,8 @@
     </div>
 
     {{-- 2B. COLLECT PAYMENT DETAILS (SHARED WITH ADMIN) --}}
-    <div id="hr-tab-payment_details" class="hr-tab-panel hidden rounded-3xl border border-white/15 bg-[#102a43] p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <h2 class="font-mono font-bold text-lg text-white">Payment Department · Collected Payment Details ({{ ($paymentDetails ?? collect())->count() }})</h2>
-                <p class="text-xs text-white/65">Share <code class="text-[#38bdf8]">{{ route('payment-details.form') }}</code> with users to collect their UPI &amp; WhatsApp details.</p>
-            </div>
-            <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white">Open Form ↗</a>
-        </div>
-        <div class="space-y-3">
-            @forelse($paymentDetails ?? [] as $pd)
-                <form method="POST" action="{{ route('payment-details.status', $pd) }}" class="rounded-2xl bg-[#0b1f3a] border border-white/10 p-4 text-xs space-y-2">
-                    @csrf @method('PUT')
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <strong class="text-white text-sm">{{ $pd->name }}</strong> · <span class="text-[#38bdf8]">{{ $pd->email }}</span> · <span class="text-emerald-300">WA: {{ $pd->whatsapp }}</span>
-                            @if($pd->project_name)
-                                <div class="text-[11px] text-amber-300 font-mono mt-0.5">Project: {{ $pd->project_name }}</div>
-                            @endif
-                        </div>
-                        <span class="font-mono text-emerald-300 font-bold">UPI: {{ $pd->upi_id }}</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <select name="status" class="rounded-lg bg-[#102a43] border border-white/20 px-3 py-1.5 text-white">
-                            @foreach(['pending', 'verified', 'paid'] as $st)
-                                <option value="{{ $st }}" {{ $pd->status === $st ? 'selected' : '' }}>{{ ucfirst($st) }}</option>
-                            @endforeach
-                        </select>
-                        <input type="text" name="admin_note" value="{{ $pd->admin_note }}" placeholder="Payment note / UTR"
-                               class="rounded-lg bg-[#102a43] border border-white/20 px-3 py-1.5 text-white">
-                        <button type="submit" class="rg-pill-btn py-1.5 bg-[#0ea5e9] text-white">Update Status</button>
-                    </div>
-                </form>
-            @empty
-                <p class="text-white/55 text-xs">No payment details submitted yet.</p>
-            @endforelse
-        </div>
+    <div id="hr-tab-payment_details" class="hr-tab-panel hidden">
+        @include('partials.payment-details-panel', ['panelScope' => 'hr', 'paymentDetails' => $paymentDetails ?? collect()])
     </div>
 
     {{-- 3. LIVE PROJECTS --}}
@@ -414,19 +383,31 @@
 @push('scripts')
 <script>
     function showHrTab(key) {
+        const panel = document.getElementById('hr-tab-' + key);
+        if (!panel) key = 'hiring';
         document.querySelectorAll('.hr-tab-panel').forEach(el => el.classList.add('hidden'));
         document.querySelectorAll('.hr-tab-btn').forEach(btn => {
             btn.classList.remove('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
             btn.classList.add('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
         });
-        const panel = document.getElementById('hr-tab-' + key);
+        const targetPanel = document.getElementById('hr-tab-' + key);
         const btn = document.getElementById('hr-tab-btn-' + key);
-        if (panel) panel.classList.remove('hidden');
+        if (targetPanel) targetPanel.classList.remove('hidden');
         if (btn) {
             btn.classList.remove('bg-[#0b1f3a]/60', 'border-transparent', 'text-white/75');
             btn.classList.add('bg-[#0ea5e9]', 'border-[#0ea5e9]', 'text-white');
         }
+        try {
+            localStorage.setItem('rg_hr_tab', key);
+            history.replaceState(null, '', '#' + key);
+        } catch (e) {}
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const hashKey = (window.location.hash || '').replace('#', '');
+        const savedKey = (() => { try { return localStorage.getItem('rg_hr_tab'); } catch (e) { return null; } })();
+        showHrTab(hashKey || savedKey || 'hiring');
+    });
 
     function toggleSelectAllHrUsers(btn) {
         const boxes = document.querySelectorAll('.hr-user-checkbox');

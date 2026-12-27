@@ -18,7 +18,18 @@ class PaymentDetail extends Model
         'ifsc_code',
         'project_name',
         'notes',
+        'total_amount',
+        'paid_amount',
+        'remaining_amount',
         'status',
         'admin_note',
+        'paid_at',
+    ];
+
+    protected $casts = [
+        'total_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'remaining_amount' => 'decimal:2',
+        'paid_at' => 'datetime',
     ];
 }

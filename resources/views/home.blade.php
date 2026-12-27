@@ -128,7 +128,7 @@
             TRUSTED BY LEADING AI &amp; DATA TEAMS
         </p>
         <div class="rg-marquee-wrap overflow-hidden py-3 border-y border-white/10 bg-white/[0.02] rounded-2xl">
-            <div class="rg-marquee-track gap-4 px-4 items-center">
+            <div class="rg-marquee-track rg-marquee-fast gap-4 px-4 items-center">
                 @for($tLoop = 0; $tLoop < 2; $tLoop++)
                     @foreach([
                         ['file' => 'appen.png', 'name' => 'Appen'],
@@ -149,6 +149,44 @@
                     @endforeach
                 @endfor
             </div>
+        </div>
+    </div>
+</section>
+
+{{-- 2C. AI DATA SERVICES SHOWCASE (FROM REMOTEGHAR.COM) --}}
+<section class="py-10 sm:py-14 px-4 sm:px-6 border-t border-white/10">
+    <div class="max-w-[1280px] mx-auto">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+            <div>
+                <p class="rg-eyebrow mb-2">[ AI DATA SERVICES ]</p>
+                <h2 class="rg-display-m text-white">Human data for <span class="text-[#0ea5e9]">every AI model.</span></h2>
+                <p class="mt-2 text-xs sm:text-sm text-white/70 max-w-2xl">One workforce, six specialties, 22+ languages — collected and checked by real people.</p>
+            </div>
+            <a href="{{ route('services.index') }}" class="rg-pill-btn px-5 py-2.5 text-xs border border-white/20 hover:border-[#0ea5e9] text-white self-start md:self-auto">
+                Explore All Services →
+            </a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            @foreach([
+                ['code' => 'DATA COLLECTION', 'tag' => 'Speech & Voice', 'title' => 'Speech & Voice Data', 'desc' => "Scripted and spontaneous speech, pair conversations, kids' and accented voices across 22+ languages."],
+                ['code' => 'DATA COLLECTION', 'tag' => 'Multimodal', 'title' => 'Egocentric Video', 'desc' => 'First-person capture on iPhone for robotics, AR, and real-world computer vision models.'],
+                ['code' => 'LINGUISTIC QA', 'tag' => 'Verbatim', 'title' => 'Transcription & QA', 'desc' => 'Verbatim and clean transcripts with timestamps, speaker diarization, and multi-pass review.'],
+                ['code' => 'ANNOTATION', 'tag' => 'Precision', 'title' => 'Data Annotation', 'desc' => 'Image, video, and text labeling: bounding boxes, segmentation, entities, and intent.'],
+                ['code' => 'MODEL TUNING', 'tag' => 'Alignment', 'title' => 'RLHF & Evaluation', 'desc' => 'Rank, rate, and rewrite model outputs to improve helpfulness, reasoning, and safety.'],
+                ['code' => 'EVALUATION', 'tag' => 'Native', 'title' => 'Localization', 'desc' => 'Native translators and reviewers across Indian and global languages with cultural accuracy.'],
+            ] as $srv)
+                <a href="{{ route('services.index') }}" class="group rounded-2xl border border-white/10 bg-[#102a43]/85 p-5 hover:border-[#0ea5e9]/60 transition-colors flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between font-mono text-[10px] mb-2.5">
+                            <span class="text-[#0ea5e9] uppercase tracking-wider">{{ $srv['code'] }}</span>
+                            <span class="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-white/70">{{ $srv['tag'] }}</span>
+                        </div>
+                        <h3 class="font-mono font-bold text-base text-white group-hover:text-[#38bdf8] transition-colors">{{ $srv['title'] }}</h3>
+                        <p class="mt-2 text-xs text-white/70 leading-relaxed">{{ $srv['desc'] }}</p>
+                    </div>
+                    <div class="mt-4 font-mono text-[11px] text-[#0ea5e9]">View specialty →</div>
+                </a>
+            @endforeach
         </div>
     </div>
 </section>
