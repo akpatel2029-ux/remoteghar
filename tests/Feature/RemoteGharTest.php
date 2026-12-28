@@ -159,10 +159,10 @@ class RemoteGharTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Sarfraz Khan');
 
-        $this->post('/admin/logout')->assertRedirect('/');
+        $this->post('/admin/logout')->assertRedirect('/admin');
         $this->assertGuest();
 
-        $this->get('/admin/logout')->assertRedirect('/');
+        $this->get('/admin/logout')->assertRedirect('/admin');
         $this->get('/logout')->assertRedirect('/');
     }
 

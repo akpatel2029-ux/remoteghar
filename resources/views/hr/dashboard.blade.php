@@ -1,9 +1,11 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'HR Department — Remote Ghar AI')
+@section('panel_badge', 'HR OPERATIONS')
+@section('panel_footer', 'HR Department Workspace')
 
 @section('content')
-<section class="pt-28 pb-16 px-4 sm:px-6 max-w-[1280px] mx-auto space-y-8">
+<section class="pt-8 pb-16 px-4 sm:px-6 max-w-[1280px] mx-auto space-y-8">
     {{-- Header --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-6">
         <div>

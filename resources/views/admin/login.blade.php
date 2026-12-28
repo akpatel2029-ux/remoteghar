@@ -1,6 +1,8 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'Admin Login — REMOTE GHAR AI LLP')
+@section('panel_badge', 'ADMIN CONSOLE')
+@section('panel_footer', 'Admin Authentication')
 
 @section('content')
 <section class="pt-32 pb-20 px-4 sm:px-6 max-w-md mx-auto">

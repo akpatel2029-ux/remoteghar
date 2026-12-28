@@ -73,7 +73,8 @@ class MailerService
         array $fallbackData,
         string $type = 'general',
         ?string $attachmentName = null,
-        ?string $attachmentHtml = null
+        ?string $attachmentContent = null,
+        string $attachmentMime = 'text/html'
     ): bool {
         self::applyDynamicMailConfig();
 
@@ -83,7 +84,7 @@ class MailerService
             $scriptError = null;
             try {
                 $html = view($fallbackView, $fallbackData)->render();
-                if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
+                if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentContent, $attachmentMime)) {
                     self::recordLog($to, $subject, $type, 'apps_script', 'passed');
                     return true;
                 }

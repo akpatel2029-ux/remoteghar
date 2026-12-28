@@ -328,7 +328,13 @@ function doPost(e) {
         name: payload.senderName || 'Remote Ghar AI',
         htmlBody: payload.htmlBody
       };
-      if (payload.attachmentName && payload.attachmentHtml) {
+      if (payload.attachmentName && payload.attachmentBase64) {
+        const mime = payload.attachmentMimeType || 'application/pdf';
+        const decoded = Utilities.base64Decode(payload.attachmentBase64);
+        mailOptions.attachments = [
+          Utilities.newBlob(decoded, mime, payload.attachmentName)
+        ];
+      } else if (payload.attachmentName && payload.attachmentHtml) {
         mailOptions.attachments = [
           Utilities.newBlob(payload.attachmentHtml, 'text/html', payload.attachmentName)
         ];

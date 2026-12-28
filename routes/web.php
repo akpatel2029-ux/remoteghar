@@ -86,6 +86,7 @@ Route::get('/payment-details/export', [PaymentDetailController::class, 'exportCs
 // Vendor Panel (/vendor/login & /vendor/panel)
 Route::get('/vendor/login', [VendorController::class, 'showLogin'])->name('vendor.login');
 Route::post('/vendor/login', [VendorController::class, 'login'])->name('vendor.login.post');
+Route::match(['get', 'post'], '/vendor/logout', [VendorController::class, 'logout'])->name('vendor.logout');
 Route::get('/vendor/panel', [VendorController::class, 'panel'])->name('vendor.panel');
 Route::post('/vendor/profile', [VendorController::class, 'updateProfile'])->name('vendor.profile.update');
 Route::post('/vendor/password', [VendorController::class, 'changePassword'])->name('vendor.password.update');
@@ -132,7 +133,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Notifications
     Route::post('/notifications', [AdminController::class, 'sendNotification'])->name('notifications.store');
 
-    // Inquiries / Queries
+    // Inquiries / Queries (Live Chatting View)
+    Route::get('/queries/feed', [AdminController::class, 'queriesFeed'])->name('queries.feed');
     Route::put('/queries/{query}', [AdminController::class, 'answerQuery'])->name('queries.answer');
     Route::delete('/queries/{query}', [AdminController::class, 'deleteQuery'])->name('queries.delete');
 
@@ -140,8 +142,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::put('/vendors/{vendor}', [AdminController::class, 'updateVendor'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [AdminController::class, 'deleteVendor'])->name('vendors.delete');
 
-    // Subscribers & Google Sheets Sync
+    // Subscribers, Excel Data Export & Google Sheets Sync
     Route::get('/subscribers/export', [AdminController::class, 'exportSubscribers'])->name('subscribers.export');
+    Route::get('/export-data', [AdminController::class, 'exportData'])->name('export-data');
     Route::post('/sync-sheets', [AdminController::class, 'syncSheets'])->name('sheets.sync');
     Route::post('/restore-sheets', [AdminController::class, 'restoreSheets'])->name('sheets.restore');
 

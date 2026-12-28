@@ -27,7 +27,7 @@ class HrController extends Controller
 {
     private function isHrOrAdmin(): bool
     {
-        return Auth::check() && (Auth::user()->role === 'hr' || Auth::user()->is_admin);
+        return Auth::check() && Auth::user()->role === 'hr';
     }
 
     private function ensureHr(): void
@@ -113,7 +113,7 @@ class HrController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            if (Auth::user()->role === 'hr' || Auth::user()->is_admin) {
+            if (Auth::user()->role === 'hr') {
                 return redirect()->route('hr.index');
             }
             Auth::logout();

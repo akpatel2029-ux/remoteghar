@@ -1,6 +1,8 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'Vendor Panel — Remote Ghar AI')
+@section('panel_badge', 'VENDOR PANEL')
+@section('panel_footer', 'Vendor Partner Workspace')
 
 @section('content')
 @php
@@ -8,14 +10,14 @@
     $vPayPaid = (float) ($paymentDetails ?? collect())->sum(fn ($p) => (float) ($p->paid_amount ?? 0));
     $vPayRemaining = max(0, $vPayTotal - $vPayPaid);
 @endphp
-<section class="pt-28 pb-16 px-4 sm:px-6 max-w-[1320px] mx-auto space-y-6">
+<section class="pt-8 pb-16 px-4 sm:px-6 max-w-[1320px] mx-auto space-y-6">
     {{-- Header --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>
             <p class="rg-eyebrow mb-1">[ VENDOR OPERATIONS PANEL ]</p>
             <h1 class="rg-display-m text-white">Vendor Panel · <span class="text-[#0ea5e9]">{{ $user->name }}</span></h1>
             <p class="mt-1 text-xs text-white/70">
-                Status: <strong class="text-emerald-300 uppercase">{{ $application->status ?? ($user->is_admin ? 'admin preview' : 'approved') }}</strong>
+                Status: <strong class="text-emerald-300 uppercase">{{ $application->status ?? 'approved' }}</strong>
                 @if($application && $application->team_size) · Team Size: <strong class="text-white">{{ $application->team_size }}</strong>@endif
                 · Email: <span class="text-white/85">{{ $user->email }}</span>
             </p>
@@ -24,10 +26,7 @@
             <a href="{{ route('payment-details.form') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
                 Submit Payment Details ↗
             </a>
-            <a href="{{ route('live-chat') }}" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">
-                Support Chat
-            </a>
-            <form method="POST" action="{{ route('logout') }}">
+            <form method="POST" action="{{ route('vendor.logout') }}">
                 @csrf
                 <button type="submit" class="rg-pill-btn px-4 py-2 text-xs border border-white/20 text-white hover:border-rose-400">Logout</button>
             </form>
@@ -57,10 +56,6 @@
                 <a href="{{ route('payment-details.form') }}" target="_blank"
                    class="block w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 hover:bg-emerald-600 hover:text-white">
                     Payment Form ↗
-                </a>
-                <a href="{{ route('how-it-works') }}" target="_blank"
-                   class="block w-full text-left px-3.5 py-2.5 rounded-xl bg-[#0b1f3a]/60 border border-white/10 text-white/75 hover:border-[#0ea5e9] hover:text-white">
-                    How Payments Work ↗
                 </a>
             </div>
         </aside>
@@ -139,14 +134,23 @@
                     <h2 class="font-mono font-bold text-lg text-white">Live Projects Available for Vendor Teams ({{ $projects->count() }})</h2>
                     <div class="space-y-3">
                         @forelse($projects as $proj)
-                            <div class="rounded-2xl bg-[#0b1f3a] border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
-                                <div>
+                            <div class="rounded-2xl bg-[#0b1f3a] border border-white/10 p-4 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
                                     <div class="font-mono font-bold text-sm text-white">{{ $proj->title }}</div>
-                                    <div class="text-xs text-white/65">{{ $proj->language }} · ₹{{ number_format($proj->task_rate ?? 50, 0) }}/task · {{ strtoupper($proj->status) }}</div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-[#0ea5e9]/15 text-[#38bdf8] border border-[#0ea5e9]/30">
+                                        ₹{{ number_format($proj->task_rate ?? 50, 0) }}/task · {{ strtoupper($proj->status) }}
+                                    </span>
                                 </div>
-                                <a href="{{ route('projects.show', $proj) }}" class="rg-pill-btn px-4 py-1.5 text-xs border border-[#0ea5e9] text-[#38bdf8] hover:bg-[#0ea5e9] hover:text-white">
-                                    View Details →
-                                </a>
+                                <div class="text-xs text-white/65">{{ $proj->language }} @if($proj->category)· {{ $proj->category }}@endif</div>
+                                @if($proj->description)
+                                    <p class="text-xs text-white/75 leading-relaxed">{{ $proj->description }}</p>
+                                @endif
+                                @if($proj->whatsapp_group_link)
+                                    <a href="{{ $proj->whatsapp_group_link }}" target="_blank" rel="noopener"
+                                       class="inline-flex rg-pill-btn px-3.5 py-1.5 text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white">
+                                        Join Project Group ↗
+                                    </a>
+                                @endif
                             </div>
                         @empty
                             <p class="text-xs text-white/50">No live projects available right now.</p>

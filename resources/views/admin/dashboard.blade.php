@@ -1,9 +1,11 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'Admin Dashboard — Remote Ghar AI')
+@section('panel_badge', 'ADMIN CONTROL CENTER')
+@section('panel_footer', 'Admin Control Center')
 
 @section('content')
-<section class="pt-28 sm:pt-32 pb-20 px-4 sm:px-6 max-w-[1320px] mx-auto space-y-6">
+<section class="pt-8 pb-20 px-4 sm:px-6 max-w-[1320px] mx-auto space-y-6">
     {{-- Top Control Bar --}}
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-white/10">
         <div>
@@ -12,8 +14,6 @@
             <p class="text-xs text-white/60 mt-1">Signed in as <strong class="text-white">{{ Auth::user()->name }}</strong> ({{ Auth::user()->email }})</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{{ route('hr.index') }}" class="rg-pill-btn px-3.5 py-2 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">HR Panel ↗</a>
-            <a href="{{ route('vendor.panel') }}" class="rg-pill-btn px-3.5 py-2 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">Vendor Panel ↗</a>
             <a href="{{ $sheetUrl ?? 'https://docs.google.com/spreadsheets/d/1jUkiKyINuN46-TPYocTNsvK6bgl_UeSwJmNBLFxKTCQ/edit' }}"
                target="_blank" rel="noopener"
                class="rg-pill-btn px-3.5 py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">
@@ -50,7 +50,8 @@
                     'leads' => ['label' => 'Calling Leads (/lead)', 'badge' => $stats['leads_total']],
                     'mail' => ['label' => 'Bulk Mail & Logs', 'badge' => $mailStats['passed'] ?? 0],
                     'certs' => ['label' => 'Certificates', 'badge' => $certifications->count()],
-                    'tickets' => ['label' => 'Support Tickets', 'badge' => $stats['queries_pending']],
+                    'tickets' => ['label' => 'Live Query Chat', 'badge' => $stats['queries_pending']],
+                    'export' => ['label' => 'Download Data (Excel)', 'badge' => 'XLSX'],
                     'account' => ['label' => 'Settings, HR & Profile', 'badge' => null],
                 ];
             @endphp
@@ -110,9 +111,9 @@
                         <h2 class="font-mono font-bold text-base text-white">Quick Actions</h2>
                         <div class="grid grid-cols-2 gap-2.5 font-mono text-xs">
                             <button type="button" onclick="showAdminTab('projects')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-white">+ Add New Project</button>
-                            <button type="button" onclick="showAdminTab('payments')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-emerald-300">↓ Payment Sheet (CSV)</button>
-                            <button type="button" onclick="showAdminTab('mail')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-[#38bdf8]">✉ Send Bulk Mail</button>
-                            <a href="{{ route('lead.index') }}" target="_blank" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-white">↗ Open /lead Sheet</a>
+                            <button type="button" onclick="showAdminTab('export')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-emerald-300">↓ Download Excel Data</button>
+                            <button type="button" onclick="showAdminTab('tickets')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-[#38bdf8]">💬 Live Query Chat</button>
+                            <button type="button" onclick="showAdminTab('mail')" class="p-3 rounded-xl bg-[#0b1f3a] border border-white/10 hover:border-[#0ea5e9] text-left text-white">✉ Send Bulk Mail</button>
                         </div>
                     </div>
                     <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-3">
@@ -357,9 +358,8 @@
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h2 class="font-mono font-bold text-lg text-white">Vendor Applications ({{ $vendors->count() }})</h2>
-                        <p class="text-xs text-white/60">Approve vendors, assign projects, and set their `/vendor` panel password.</p>
+                        <p class="text-xs text-white/60">Approve vendors, assign projects, and set their vendor login password.</p>
                     </div>
-                    <a href="{{ route('vendor.panel') }}" target="_blank" class="rg-pill-btn px-4 py-2 text-xs bg-[#0ea5e9] text-white">Open /vendor Panel ↗</a>
                 </div>
                 <div class="space-y-3">
                     @forelse($vendors as $v)
@@ -552,39 +552,142 @@
                 @endforelse
             </div>
 
-            {{-- 9. SUPPORT TICKETS TAB --}}
-            <div id="admin-tab-tickets" class="admin-tab-panel hidden rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-3">
-                <h2 class="font-mono font-bold text-lg text-white">Support Tickets &amp; Live Chat ({{ $queries->count() }})</h2>
-                @forelse($queries as $q)
-                    <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#0ea5e9]/20 border border-[#0ea5e9]/40 text-[#0ea5e9] font-bold">
-                                    {{ $q->ticket_id ?? ('RG-TKT-' . str_pad((string) $q->id, 5, '0', STR_PAD_LEFT)) }}
-                                </span>
-                                <strong class="text-white">{{ $q->name }} ({{ $q->persona_type }})</strong>
-                            </div>
-                            <span class="font-mono text-[10px] uppercase px-2 py-0.5 rounded-full {{ in_array($q->status, ['answered', 'resolved']) ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300' }}">
-                                {{ $q->status === 'resolved' ? 'Solved' : ucfirst($q->status) }}
-                            </span>
+            {{-- 9. LIVE QUERY CHATTING VIEW TAB --}}
+            <div id="admin-tab-tickets" class="admin-tab-panel hidden rounded-2xl border border-white/15 bg-[#102a43] overflow-hidden shadow-2xl">
+                <div class="px-5 py-3.5 bg-[#0e2540] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 rg-live-dot"></span>
+                        <div>
+                            <h2 class="font-mono font-bold text-base text-white">Live Query &amp; Support Chat Desk</h2>
+                            <p class="text-[11px] text-white/55">Real-time 2-pane messenger view for all live chat &amp; support tickets</p>
                         </div>
-                        <div class="text-white/55 mt-1">{{ $q->contact }} @if($q->company)· {{ $q->company }}@endif @if($q->service_interest)· {{ $q->service_interest }}@endif</div>
-                        <p class="mt-2 text-white/90">{{ $q->question }}</p>
-                        @if($q->admin_answer)
-                            <div class="mt-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-200">
-                                <strong class="font-mono text-[10px] uppercase">Solution:</strong> {{ $q->admin_answer }}
-                            </div>
-                        @endif
-                        <form method="POST" action="{{ route('admin.queries.answer', $q) }}" class="mt-3 flex flex-wrap gap-2">
-                            @csrf @method('PUT')
-                            <input type="text" name="admin_answer" value="{{ $q->admin_answer }}" required placeholder="Write solution / reply to user..." class="flex-1 min-w-[180px] rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
-                            <input type="hidden" name="status" value="resolved">
-                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono">Solve &amp; Email Ticket</button>
-                        </form>
                     </div>
-                @empty
-                    <p class="text-xs text-white/50">No inquiries or live chat messages yet.</p>
-                @endforelse
+                    <button type="button" onclick="refreshAdminChatFeed(true)" class="rg-pill-btn px-3.5 py-1.5 text-[11px] border border-[#0ea5e9]/50 text-[#38bdf8] hover:bg-[#0ea5e9] hover:text-white">
+                        ↻ Refresh Chat
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] min-h-[540px]">
+                    {{-- Left Pane: Conversation Threads --}}
+                    <div class="border-b lg:border-b-0 lg:border-r border-white/10 bg-[#0b1f3a]/70 flex flex-col max-h-[560px]">
+                        <div class="p-3 space-y-2 border-b border-white/10">
+                            <input type="text" id="adminChatSearch" oninput="renderAdminChatList()" placeholder="Search name, ticket ID, query..."
+                                   class="w-full rounded-xl bg-[#102a43] border border-white/15 px-3 py-2 text-xs text-white placeholder-white/40 focus:border-[#0ea5e9] focus:outline-none">
+                            <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                                <button type="button" onclick="setAdminChatFilter('all')" data-chat-filter="all" class="admin-chat-filter px-2.5 py-1 rounded-full bg-[#0ea5e9] text-white">All</button>
+                                <button type="button" onclick="setAdminChatFilter('pending')" data-chat-filter="pending" class="admin-chat-filter px-2.5 py-1 rounded-full bg-[#102a43] text-white/70 border border-white/10">Pending</button>
+                                <button type="button" onclick="setAdminChatFilter('live_chat')" data-chat-filter="live_chat" class="admin-chat-filter px-2.5 py-1 rounded-full bg-[#102a43] text-white/70 border border-white/10">Live Chat</button>
+                                <button type="button" onclick="setAdminChatFilter('resolved')" data-chat-filter="resolved" class="admin-chat-filter px-2.5 py-1 rounded-full bg-[#102a43] text-white/70 border border-white/10">Solved</button>
+                            </div>
+                        </div>
+                        <div id="adminChatThreadList" class="flex-1 overflow-y-auto divide-y divide-white/5"></div>
+                    </div>
+
+                    {{-- Right Pane: Active Chat Window --}}
+                    <div class="flex flex-col bg-[#0b1f3a]/40 max-h-[560px]">
+                        <div id="adminChatEmpty" class="flex-1 flex flex-col items-center justify-center p-8 text-center text-white/50 text-xs">
+                            <div class="text-3xl mb-2">💬</div>
+                            <div>Select a conversation on the left to view &amp; reply live.</div>
+                        </div>
+
+                        <div id="adminChatActive" class="hidden flex-1 flex flex-col min-h-0">
+                            {{-- Active Thread Header --}}
+                            <div class="px-5 py-3 bg-[#0e2540]/90 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-2">
+                                        <span id="activeChatName" class="font-mono font-bold text-sm text-white truncate"></span>
+                                        <span id="activeChatTicket" class="font-mono text-[10px] px-2 py-0.5 rounded bg-[#0ea5e9]/20 border border-[#0ea5e9]/40 text-[#38bdf8]"></span>
+                                        <span id="activeChatStatus" class="font-mono text-[10px] px-2 py-0.5 rounded-full"></span>
+                                    </div>
+                                    <div id="activeChatMeta" class="text-[11px] text-white/60 truncate mt-0.5"></div>
+                                </div>
+                                <button type="button" onclick="deleteActiveAdminChat()" class="px-3 py-1 rounded-lg border border-rose-400/40 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">
+                                    Delete
+                                </button>
+                            </div>
+
+                            {{-- Chat Bubbles --}}
+                            <div id="adminChatMessages" class="flex-1 overflow-y-auto p-5 space-y-4"></div>
+
+                            {{-- Quick Reply + Composer --}}
+                            <form id="adminChatReplyForm" onsubmit="submitAdminChatReply(event)" class="p-3.5 bg-[#0e2540] border-t border-white/10 space-y-2.5">
+                                <div class="flex flex-wrap gap-1.5 text-[10px] font-mono">
+                                    <button type="button" onclick="fillAdminQuickReply('We have received your query and our team is reviewing it now.')" class="px-2.5 py-1 rounded-full bg-[#102a43] border border-white/15 text-white/75 hover:border-[#0ea5e9] hover:text-white">Reviewing</button>
+                                    <button type="button" onclick="fillAdminQuickReply('Please share your registered email and UPI ID so we can verify immediately.')" class="px-2.5 py-1 rounded-full bg-[#102a43] border border-white/15 text-white/75 hover:border-[#0ea5e9] hover:text-white">Ask Email/UPI</button>
+                                    <button type="button" onclick="fillAdminQuickReply('Your issue has been resolved! Please check your dashboard or email for confirmation.')" class="px-2.5 py-1 rounded-full bg-[#102a43] border border-white/15 text-emerald-300 hover:border-emerald-400">Resolved ✓</button>
+                                </div>
+                                <div class="flex gap-2">
+                                    <input type="text" id="adminChatReplyInput" required placeholder="Type your live reply to user..."
+                                           class="flex-1 rounded-full bg-[#0b1f3a] border border-white/20 px-4 py-2.5 text-xs sm:text-sm text-white focus:border-[#0ea5e9] focus:outline-none">
+                                    <button type="submit" id="adminChatSendBtn" class="rg-pill-btn px-5 py-2.5 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white shrink-0">
+                                        Send &amp; Solve ➤
+                                    </button>
+                                </div>
+                                <div id="adminChatNotice" class="hidden text-[11px] font-mono text-emerald-300"></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- 10. DOWNLOAD DATA (EXCEL) TAB --}}
+            <div id="admin-tab-export" class="admin-tab-panel hidden rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+                    <div>
+                        <p class="rg-eyebrow mb-1">[ EXCEL DATA EXPORT ]</p>
+                        <h2 class="font-mono font-bold text-lg text-white">Download Platform Data in Excel (.xlsx)</h2>
+                        <p class="text-xs text-white/60 mt-0.5">Select any dataset below or export the entire database into a multi-sheet Excel workbook.</p>
+                    </div>
+                </div>
+
+                <form method="GET" action="{{ route('admin.export-data') }}" class="rounded-2xl bg-[#0b1f3a] border border-[#0ea5e9]/35 p-5 flex flex-col sm:flex-row items-stretch sm:items-end gap-4">
+                    <div class="flex-1 space-y-1.5">
+                        <label for="adminExportDataset" class="block font-mono text-[11px] uppercase tracking-wider text-[#38bdf8]">Select Dataset to Download *</label>
+                        <select id="adminExportDataset" name="dataset" class="w-full rounded-xl bg-[#102a43] border border-white/20 px-4 py-3 text-xs sm:text-sm text-white focus:border-[#0ea5e9] focus:outline-none">
+                            <option value="all">All Tables (Full Multi-Sheet Excel Workbook)</option>
+                            <option value="users">Registered Users &amp; Trainers ({{ $allUsers->count() }})</option>
+                            <option value="projects">Projects ({{ $projects->count() }})</option>
+                            <option value="vendors">Vendor Applications ({{ $vendors->count() }})</option>
+                            <option value="queries">Support Tickets &amp; Live Queries ({{ $queries->count() }})</option>
+                            <option value="certifications">Certifications ({{ $certifications->count() }})</option>
+                            <option value="leads">Calling Leads ({{ $leads->count() }})</option>
+                            <option value="payment_details">Payment Details ({{ ($paymentDetails ?? collect())->count() }})</option>
+                            <option value="payouts">Payout Requests ({{ $payouts->count() }})</option>
+                            <option value="assignments">Task Assignments ({{ $assignments->count() }})</option>
+                            <option value="subscribers">Subscribers ({{ $subscribers->count() }})</option>
+                            <option value="mail_logs">Mail Logs ({{ ($recentMailLogs ?? collect())->count() }})</option>
+                            <option value="team_members">Team Members ({{ $teamMembers->count() }})</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="rg-pill-btn px-6 py-3 text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                        ↓ Download Excel (.xlsx)
+                    </button>
+                </form>
+
+                @php
+                    $exportCards = [
+                        ['key' => 'users', 'title' => 'Registered Users', 'count' => $allUsers->count()],
+                        ['key' => 'projects', 'title' => 'Projects', 'count' => $projects->count()],
+                        ['key' => 'vendors', 'title' => 'Vendors', 'count' => $vendors->count()],
+                        ['key' => 'queries', 'title' => 'Live Queries', 'count' => $queries->count()],
+                        ['key' => 'certifications', 'title' => 'Certificates', 'count' => $certifications->count()],
+                        ['key' => 'leads', 'title' => 'Calling Leads', 'count' => $leads->count()],
+                        ['key' => 'payment_details', 'title' => 'Payment Details', 'count' => ($paymentDetails ?? collect())->count()],
+                        ['key' => 'payouts', 'title' => 'Payouts', 'count' => $payouts->count()],
+                    ];
+                @endphp
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
+                    @foreach($exportCards as $ec)
+                        <a href="{{ route('admin.export-data', ['dataset' => $ec['key']]) }}"
+                           class="rounded-xl bg-[#0b1f3a]/85 border border-white/10 hover:border-emerald-400/60 p-4 flex items-center justify-between gap-2 transition-colors">
+                            <div>
+                                <div class="text-white font-semibold">{{ $ec['title'] }}</div>
+                                <div class="text-[10px] text-white/50 mt-0.5">{{ $ec['count'] }} rows</div>
+                            </div>
+                            <span class="text-emerald-300 text-sm">↓</span>
+                        </a>
+                    @endforeach
+                </div>
             </div>
 
             {{-- 10. SETTINGS, HR & PROFILE TAB --}}
@@ -715,10 +818,235 @@
         });
     }
 
+    @php
+        $adminChatPayload = $queries->map(fn ($q) => [
+            'id' => $q->id,
+            'ticket_id' => $q->ticket_id ?? ('RG-TKT-' . str_pad((string) $q->id, 5, '0', STR_PAD_LEFT)),
+            'name' => $q->name,
+            'persona_type' => $q->persona_type,
+            'contact' => $q->contact,
+            'company' => $q->company,
+            'service_interest' => $q->service_interest,
+            'project_name' => $q->project_name,
+            'question' => $q->question,
+            'admin_answer' => $q->admin_answer,
+            'status' => $q->status,
+            'created_at' => optional($q->created_at)->format('d M, H:i'),
+            'resolved_at' => optional($q->resolved_at)->format('d M, H:i'),
+        ])->values();
+    @endphp
+    let adminChatQueries = @json($adminChatPayload);
+    let adminChatFilter = 'all';
+    let activeChatId = adminChatQueries.length ? adminChatQueries[0].id : null;
+
+    function escHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function setAdminChatFilter(filter) {
+        adminChatFilter = filter;
+        document.querySelectorAll('.admin-chat-filter').forEach(btn => {
+            const active = btn.getAttribute('data-chat-filter') === filter;
+            btn.className = active
+                ? 'admin-chat-filter px-2.5 py-1 rounded-full bg-[#0ea5e9] text-white'
+                : 'admin-chat-filter px-2.5 py-1 rounded-full bg-[#102a43] text-white/70 border border-white/10';
+        });
+        renderAdminChatList();
+    }
+
+    function renderAdminChatList() {
+        const listEl = document.getElementById('adminChatThreadList');
+        if (!listEl) return;
+        const term = (document.getElementById('adminChatSearch')?.value || '').trim().toLowerCase();
+
+        const filtered = adminChatQueries.filter(q => {
+            if (adminChatFilter === 'pending' && q.status !== 'pending') return false;
+            if (adminChatFilter === 'live_chat' && q.persona_type !== 'live_chat') return false;
+            if (adminChatFilter === 'resolved' && !['resolved', 'answered'].includes(q.status)) return false;
+            if (term) {
+                const hay = `${q.name} ${q.ticket_id} ${q.contact} ${q.question}`.toLowerCase();
+                if (!hay.includes(term)) return false;
+            }
+            return true;
+        });
+
+        if (!filtered.length) {
+            listEl.innerHTML = '<div class="p-6 text-center text-xs text-white/45">No matching conversations.</div>';
+            return;
+        }
+
+        listEl.innerHTML = filtered.map(q => {
+            const isActive = q.id === activeChatId;
+            const isPending = q.status === 'pending';
+            const initials = (q.name || 'U').trim().slice(0, 2).toUpperCase();
+            return `
+                <button type="button" onclick="selectAdminChat(${q.id})"
+                        class="w-full text-left p-3.5 flex items-start gap-3 transition-colors ${isActive ? 'bg-[#0ea5e9]/20 border-l-2 border-[#0ea5e9]' : 'hover:bg-white/5'}">
+                    <div class="w-9 h-9 rounded-full bg-[#1464b4] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                        ${escHtml(initials)}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-mono font-bold text-xs text-white truncate">${escHtml(q.name)}</span>
+                            <span class="w-2 h-2 rounded-full shrink-0 ${isPending ? 'bg-amber-400 rg-live-dot' : 'bg-emerald-400'}"></span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px] font-mono text-[#38bdf8] mt-0.5">
+                            <span>${escHtml(q.ticket_id)}</span>
+                            <span class="text-white/35">·</span>
+                            <span class="text-white/55 uppercase">${escHtml(q.persona_type)}</span>
+                        </div>
+                        <div class="text-[11px] text-white/65 truncate mt-1">${escHtml(q.question)}</div>
+                    </div>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function selectAdminChat(id) {
+        activeChatId = id;
+        renderAdminChatList();
+        const q = adminChatQueries.find(item => item.id === id);
+        const emptyEl = document.getElementById('adminChatEmpty');
+        const activeEl = document.getElementById('adminChatActive');
+        if (!q || !emptyEl || !activeEl) return;
+
+        emptyEl.classList.add('hidden');
+        activeEl.classList.remove('hidden');
+
+        document.getElementById('activeChatName').textContent = q.name;
+        document.getElementById('activeChatTicket').textContent = q.ticket_id;
+
+        const statusEl = document.getElementById('activeChatStatus');
+        const isSolved = ['resolved', 'answered'].includes(q.status);
+        statusEl.textContent = isSolved ? 'Solved' : 'Pending';
+        statusEl.className = isSolved
+            ? 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300'
+            : 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+
+        const metaParts = [q.contact, q.persona_type, q.company, q.service_interest, q.project_name].filter(Boolean);
+        document.getElementById('activeChatMeta').textContent = metaParts.join(' · ');
+
+        const msgBox = document.getElementById('adminChatMessages');
+        msgBox.innerHTML = `
+            <div class="flex justify-start">
+                <div class="max-w-[82%] rounded-2xl rounded-bl-sm bg-[#102a43] border border-white/15 text-white px-4 py-3 text-xs sm:text-sm shadow">
+                    <div class="font-mono text-[10px] text-[#38bdf8] mb-1">${escHtml(q.name)} · ${escHtml(q.created_at || '')}</div>
+                    <div class="whitespace-pre-wrap">${escHtml(q.question)}</div>
+                </div>
+            </div>
+            ${q.admin_answer ? `
+                <div class="flex justify-end">
+                    <div class="max-w-[82%] rounded-2xl rounded-br-sm bg-[#0ea5e9] text-white px-4 py-3 text-xs sm:text-sm shadow">
+                        <div class="font-mono text-[10px] opacity-90 mb-1">Remote Ghar AI Admin ${q.resolved_at ? '· ' + escHtml(q.resolved_at) : ''}</div>
+                        <div class="whitespace-pre-wrap">${escHtml(q.admin_answer)}</div>
+                    </div>
+                </div>
+            ` : ''}
+        `;
+        msgBox.scrollTop = msgBox.scrollHeight;
+        document.getElementById('adminChatReplyInput').value = q.admin_answer || '';
+    }
+
+    function fillAdminQuickReply(text) {
+        const input = document.getElementById('adminChatReplyInput');
+        if (input) {
+            input.value = text;
+            input.focus();
+        }
+    }
+
+    async function submitAdminChatReply(e) {
+        e.preventDefault();
+        if (!activeChatId) return;
+        const input = document.getElementById('adminChatReplyInput');
+        const answer = (input?.value || '').trim();
+        if (!answer) return;
+
+        const btn = document.getElementById('adminChatSendBtn');
+        const notice = document.getElementById('adminChatNotice');
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`/admin/queries/${activeChatId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({ admin_answer: answer, status: 'resolved' })
+            });
+            const data = await res.json();
+            if (data.ok && data.query) {
+                const idx = adminChatQueries.findIndex(x => x.id === activeChatId);
+                if (idx >= 0) {
+                    adminChatQueries[idx].admin_answer = data.query.admin_answer;
+                    adminChatQueries[idx].status = data.query.status;
+                    adminChatQueries[idx].resolved_at = data.query.resolved_at;
+                }
+                selectAdminChat(activeChatId);
+                if (notice) {
+                    notice.textContent = data.notice || 'Reply sent!';
+                    notice.classList.remove('hidden');
+                    setTimeout(() => notice.classList.add('hidden'), 4000);
+                }
+            }
+        } catch (err) {
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function deleteActiveAdminChat() {
+        if (!activeChatId || !confirm('Delete this conversation?')) return;
+        try {
+            const res = await fetch(`/admin/queries/${activeChatId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            const data = await res.json();
+            if (data.ok) {
+                adminChatQueries = adminChatQueries.filter(x => x.id !== activeChatId);
+                activeChatId = adminChatQueries.length ? adminChatQueries[0].id : null;
+                renderAdminChatList();
+                if (activeChatId) {
+                    selectAdminChat(activeChatId);
+                } else {
+                    document.getElementById('adminChatActive')?.classList.add('hidden');
+                    document.getElementById('adminChatEmpty')?.classList.remove('hidden');
+                }
+            }
+        } catch (err) {}
+    }
+
+    async function refreshAdminChatFeed(force = false) {
+        const ticketsPanel = document.getElementById('admin-tab-tickets');
+        if (!force && (!ticketsPanel || ticketsPanel.classList.contains('hidden'))) return;
+        try {
+            const res = await fetch(`{{ route('admin.queries.feed') }}`, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            if (Array.isArray(data.queries)) {
+                adminChatQueries = data.queries;
+                if (!activeChatId && adminChatQueries.length) activeChatId = adminChatQueries[0].id;
+                renderAdminChatList();
+                if (activeChatId) {
+                    const current = adminChatQueries.find(x => x.id === activeChatId);
+                    if (current) selectAdminChat(activeChatId);
+                }
+            }
+        } catch (err) {}
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         const hashKey = (window.location.hash || '').replace('#', '');
         const savedKey = (() => { try { return localStorage.getItem('rg_admin_tab'); } catch (e) { return null; } })();
         showAdminTab(hashKey || savedKey || 'overview');
+        renderAdminChatList();
+        if (activeChatId) selectAdminChat(activeChatId);
+        setInterval(() => refreshAdminChatFeed(false), 8000);
     });
 </script>
 @endpush

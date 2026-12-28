@@ -238,16 +238,13 @@ class PublicController extends Controller
     {
         abort_unless($certification->status === 'passed', 403, 'Certificate not approved yet.');
         $recipientName = $certification->applicant_name ?? ($certification->user->name ?? 'Candidate');
-        $html = view('emails.certificate-attachment', [
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('emails.certificate-attachment', [
             'certification' => $certification,
             'recipientName' => $recipientName,
-        ])->render();
+        ])->setPaper('a4', 'landscape');
 
-        $filename = 'RemoteGharAI-Certificate-' . ($certification->certificate_code ?? $certification->id) . '.html';
-        return Response::make($html, 200, [
-            'Content-Type' => 'text/html',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
+        $filename = 'RemoteGharAI-Certificate-' . ($certification->certificate_code ?? $certification->id) . '.pdf';
+        return $pdf->download($filename);
     }
 
     public function team(): View
@@ -259,7 +256,7 @@ class PublicController extends Controller
 
     public function vendor(): View|RedirectResponse
     {
-        if (\Illuminate\Support\Facades\Auth::check() && (\Illuminate\Support\Facades\Auth::user()->role === 'vendor' || \Illuminate\Support\Facades\Auth::user()->is_admin)) {
+        if (\Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->role === 'vendor') {
             return redirect()->route('vendor.panel');
         }
         return view('pages.vendor', $this->sharedData());

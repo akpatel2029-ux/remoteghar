@@ -745,7 +745,8 @@ class GoogleSheetSyncService
         string $subject,
         string $htmlBody,
         ?string $attachmentName = null,
-        ?string $attachmentHtml = null
+        ?string $attachmentContent = null,
+        string $attachmentMime = 'text/html'
     ): bool {
         if (app()->runningUnitTests()) {
             return false;
@@ -764,9 +765,14 @@ class GoogleSheetSyncService
                 'subject' => $subject,
                 'htmlBody' => $htmlBody,
             ];
-            if ($attachmentName && $attachmentHtml) {
+            if ($attachmentName && $attachmentContent) {
                 $payload['attachmentName'] = $attachmentName;
-                $payload['attachmentHtml'] = $attachmentHtml;
+                if ($attachmentMime === 'text/html') {
+                    $payload['attachmentHtml'] = $attachmentContent;
+                } else {
+                    $payload['attachmentBase64'] = base64_encode($attachmentContent);
+                    $payload['attachmentMimeType'] = $attachmentMime;
+                }
             }
             $res = Http::timeout(25)->post($url, $payload);
             if ($res->successful() && ($res->json('status') === 'ok')) {

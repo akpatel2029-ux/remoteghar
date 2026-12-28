@@ -21,8 +21,11 @@ use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Services\BulkImportService;
+use App\Services\ExcelExportService;
 use App\Services\GoogleSheetSyncService;
 use App\Services\MailerService;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -143,7 +146,7 @@ class AdminController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('home')->with('success', 'Logged out successfully.');
+        return redirect()->route('admin.index')->with('success', 'Logged out from Admin Console.');
     }
 
     public function storeProject(Request $request): RedirectResponse
@@ -293,7 +296,29 @@ class AdminController extends Controller
         return back()->with('success', 'Notification sent.');
     }
 
-    public function answerQuery(Request $request, Query $query): RedirectResponse
+    public function queriesFeed(): JsonResponse
+    {
+        $this->ensureAdmin();
+        $queries = Query::latest()->get()->map(fn ($q) => [
+            'id' => $q->id,
+            'ticket_id' => $q->ticket_id ?? ('RG-TKT-' . str_pad((string) $q->id, 5, '0', STR_PAD_LEFT)),
+            'name' => $q->name,
+            'persona_type' => $q->persona_type,
+            'contact' => $q->contact,
+            'company' => $q->company,
+            'service_interest' => $q->service_interest,
+            'project_name' => $q->project_name,
+            'question' => $q->question,
+            'admin_answer' => $q->admin_answer,
+            'status' => $q->status,
+            'created_at' => optional($q->created_at)->format('d M, H:i'),
+            'resolved_at' => optional($q->resolved_at)->format('d M, H:i'),
+        ]);
+
+        return response()->json(['queries' => $queries]);
+    }
+
+    public function answerQuery(Request $request, Query $query): JsonResponse|RedirectResponse
     {
         $this->ensureAdmin();
         $validated = $request->validate([
@@ -325,18 +350,35 @@ class AdminController extends Controller
             );
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'notice' => 'Reply sent for ' . $ticketId . ($emailSent ? ' & emailed to ' . $email : ''),
+                'query' => [
+                    'id' => $freshQuery->id,
+                    'ticket_id' => $ticketId,
+                    'admin_answer' => $freshQuery->admin_answer,
+                    'status' => $freshQuery->status,
+                    'resolved_at' => optional($freshQuery->resolved_at)->format('d M, H:i'),
+                ],
+            ]);
+        }
+
         return back()->with(
             'success',
             'Ticket ' . $ticketId . ' solved! Solution saved' . ($emailSent ? ' and emailed to ' . $email . '.' : '.')
         );
     }
 
-    public function deleteQuery(Query $query): RedirectResponse
+    public function deleteQuery(Request $request, Query $query): JsonResponse|RedirectResponse
     {
         $this->ensureAdmin();
         $id = $query->id;
         $query->delete();
         GoogleSheetSyncService::deleteRow('Queries', $id);
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true]);
+        }
         return back()->with('success', 'Inquiry deleted.');
     }
 
@@ -685,10 +727,10 @@ class AdminController extends Controller
         $email = $cert->applicant_email ?? ($cert->user->email ?? null);
         if ($email) {
             $recipientName = $cert->applicant_name ?? ($cert->user->name ?? 'Candidate');
-            $attachHtml = view('emails.certificate-attachment', [
+            $pdfBinary = Pdf::loadView('emails.certificate-attachment', [
                 'certification' => $cert,
                 'recipientName' => $recipientName,
-            ])->render();
+            ])->setPaper('a4', 'landscape')->output();
 
             MailerService::send(
                 $email,
@@ -697,8 +739,9 @@ class AdminController extends Controller
                 'emails.certificate-approved',
                 ['certification' => $cert, 'recipientName' => $recipientName],
                 'certificate',
-                'RemoteGharAI-Certificate-' . $code . '.html',
-                $attachHtml
+                'RemoteGharAI-Certificate-' . $code . '.pdf',
+                $pdfBinary,
+                'application/pdf'
             );
         }
 
@@ -724,6 +767,133 @@ class AdminController extends Controller
         return Response::make($csv, 200, [
             'Content-Type' => 'text/csv',
             'Content-Disposition' => 'attachment; filename="subscribers.csv"',
+        ]);
+    }
+
+    public function exportData(Request $request)
+    {
+        $this->ensureAdmin();
+        $dataset = (string) $request->query('dataset', 'users');
+
+        $catalog = [
+            'users' => fn () => [
+                'headers' => ['ID', 'Name', 'Email', 'Role', 'Phone', 'City', 'Languages', 'Skills', 'Tier', 'UPI ID', 'Verified', 'Created At'],
+                'rows' => User::orderBy('id')->get()->map(fn ($u) => [
+                    $u->id, $u->name, $u->email, $u->is_admin ? 'admin' : $u->role,
+                    $u->phone ?? '', $u->city ?? '', $u->languages ?? '', $u->skills ?? '',
+                    $u->tier ?? '', $u->upi_id ?? '', $u->is_verified ? 'Yes' : 'No',
+                    optional($u->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'projects' => fn () => [
+                'headers' => ['ID', 'Title', 'Category', 'Language', 'Service Type', 'Task Rate', 'Status', 'Start Date', 'End Date', 'Deadline', 'Openings'],
+                'rows' => Project::orderBy('id')->get()->map(fn ($p) => [
+                    $p->id, $p->title, $p->category ?? '', $p->language ?? '', $p->service_type ?? '',
+                    (float) ($p->task_rate ?? 0), $p->status,
+                    optional($p->start_date)->format('Y-m-d') ?? '',
+                    optional($p->end_date)->format('Y-m-d') ?? '',
+                    optional($p->deadline)->format('Y-m-d') ?? '',
+                    $p->positions_info ?? '',
+                ])->all(),
+            ],
+            'vendors' => fn () => [
+                'headers' => ['ID', 'Name', 'Email', 'WhatsApp', 'Experience', 'Team Size', 'Skills', 'UPI ID', 'Status', 'Admin Note', 'Created At'],
+                'rows' => VendorApplication::orderBy('id')->get()->map(fn ($v) => [
+                    $v->id, $v->name, $v->email, $v->whatsapp ?? '', $v->experience ?? '',
+                    $v->team_size ?? '', $v->skills ?? '', $v->upi_id ?? '', $v->status,
+                    $v->admin_note ?? '', optional($v->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'queries' => fn () => [
+                'headers' => ['ID', 'Ticket ID', 'Name', 'Persona', 'Contact', 'Company', 'Service Interest', 'Question', 'Admin Answer', 'Status', 'Created At', 'Resolved At'],
+                'rows' => Query::orderBy('id')->get()->map(fn ($q) => [
+                    $q->id, $q->ticket_id ?? '', $q->name, $q->persona_type ?? '', $q->contact ?? '',
+                    $q->company ?? '', $q->service_interest ?? '', $q->question, $q->admin_answer ?? '',
+                    $q->status, optional($q->created_at)->toDateTimeString() ?? '', optional($q->resolved_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'certifications' => fn () => [
+                'headers' => ['ID', 'Applicant Name', 'Applicant Email', 'Language', 'Project Name', 'Score', 'Status', 'Certificate Code', 'Issued At', 'Created At'],
+                'rows' => Certification::orderBy('id')->get()->map(fn ($c) => [
+                    $c->id, $c->applicant_name ?? '', $c->applicant_email ?? '', $c->language ?? '',
+                    $c->project_name ?? '', $c->score ?? '', $c->status, $c->certificate_code ?? '',
+                    optional($c->issued_at)->toDateTimeString() ?? '', optional($c->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'leads' => fn () => [
+                'headers' => ['ID', 'Name', 'Phone', 'Email', 'City', 'Source', 'Assigned To', 'Status', 'Call Count', 'Notes', 'Created At'],
+                'rows' => Lead::orderBy('id')->get()->map(fn ($l) => [
+                    $l->id, $l->name, $l->phone, $l->email ?? '', $l->city ?? '', $l->source ?? '',
+                    $l->assigned_to ?? '', $l->status, (int) ($l->call_count ?? 0), $l->notes ?? '',
+                    optional($l->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'payment_details' => fn () => [
+                'headers' => ['ID', 'Name', 'Email', 'WhatsApp', 'UPI ID', 'Bank Account', 'IFSC Code', 'Project Name', 'Total Amount', 'Paid Amount', 'Status', 'Admin Note', 'Created At'],
+                'rows' => PaymentDetail::orderBy('id')->get()->map(fn ($p) => [
+                    $p->id, $p->name, $p->email, $p->whatsapp ?? '', $p->upi_id ?? '',
+                    $p->bank_account ?? '', $p->ifsc_code ?? '', $p->project_name ?? '',
+                    (float) ($p->total_amount ?? 0), (float) ($p->paid_amount ?? 0),
+                    $p->status ?? 'pending', $p->admin_note ?? '', optional($p->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'payouts' => fn () => [
+                'headers' => ['ID', 'User ID', 'User Name', 'User Email', 'Amount', 'Method', 'Reference No', 'Status', 'Notes', 'Paid At', 'Created At'],
+                'rows' => Payout::with('user')->orderBy('id')->get()->map(fn ($p) => [
+                    $p->id, $p->user_id, $p->user->name ?? '', $p->user->email ?? '',
+                    (float) $p->amount, $p->method ?? '', $p->reference_no ?? '', $p->status,
+                    $p->notes ?? '', optional($p->paid_at)->toDateTimeString() ?? '', optional($p->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'assignments' => fn () => [
+                'headers' => ['ID', 'User Name', 'Project Title', 'Task Title', 'Status', 'QA Score', 'Payout Amount', 'Submitted At', 'Reviewed At'],
+                'rows' => TaskAssignment::with(['user', 'project'])->orderBy('id')->get()->map(fn ($a) => [
+                    $a->id, $a->user->name ?? '', $a->project->title ?? '', $a->title,
+                    $a->status, $a->qa_score ?? '', (float) ($a->payout_amount ?? 0),
+                    optional($a->submitted_at)->toDateTimeString() ?? '', optional($a->reviewed_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'subscribers' => fn () => [
+                'headers' => ['ID', 'Email', 'Mobile', 'Subscribed At'],
+                'rows' => Subscriber::orderBy('id')->get()->map(fn ($s) => [
+                    $s->id, $s->email ?? '', $s->mobile ?? '', optional($s->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'mail_logs' => fn () => [
+                'headers' => ['ID', 'To Email', 'Subject', 'Type', 'Driver', 'Status', 'Error', 'Created At'],
+                'rows' => MailLog::orderBy('id')->get()->map(fn ($m) => [
+                    $m->id, $m->to_email, $m->subject, $m->type ?? '', $m->driver ?? '',
+                    $m->status, $m->error_message ?? '', optional($m->created_at)->toDateTimeString() ?? '',
+                ])->all(),
+            ],
+            'team_members' => fn () => [
+                'headers' => ['ID', 'Name', 'Role', 'Type', 'Sort Order', 'Active', 'Bio'],
+                'rows' => TeamMember::orderBy('id')->get()->map(fn ($t) => [
+                    $t->id, $t->name, $t->role, $t->type ?? '', (int) ($t->sort_order ?? 0),
+                    $t->is_active ? 'Yes' : 'No', $t->bio ?? '',
+                ])->all(),
+            ],
+        ];
+
+        $sheets = [];
+        if ($dataset === 'all') {
+            foreach ($catalog as $key => $builder) {
+                $sheets[ucwords(str_replace('_', ' ', $key))] = $builder();
+            }
+            $filename = 'RemoteGharAI-All-Data-' . date('Y-m-d') . '.xlsx';
+        } elseif (isset($catalog[$dataset])) {
+            $sheets[ucwords(str_replace('_', ' ', $dataset))] = $catalog[$dataset]();
+            $filename = 'RemoteGharAI-' . $dataset . '-' . date('Y-m-d') . '.xlsx';
+        } else {
+            abort(404, 'Unknown dataset.');
+        }
+
+        $xlsxBinary = ExcelExportService::buildXlsx($sheets);
+
+        return Response::make($xlsxBinary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Length' => (string) strlen($xlsxBinary),
         ]);
     }
 }

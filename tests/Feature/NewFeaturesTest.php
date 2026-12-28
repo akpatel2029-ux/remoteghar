@@ -223,4 +223,87 @@ class NewFeaturesTest extends TestCase
         $project = Project::first();
         $this->get("/projects/{$project->id}")->assertStatus(200)->assertSee($project->title);
     }
+
+    public function test_panel_isolation_pdf_certificate_excel_export_and_live_query_chat(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+
+        $admin = User::where('email', 'admin@gmail.com')->first();
+        $hr = User::where('email', 'hr@gmail.com')->first();
+
+        // 1. Admin panel uses isolated panel layout (no public navbar/footer) and no HR/Vendor panel buttons
+        $this->actingAs($admin)
+            ->get('/admin')
+            ->assertStatus(200)
+            ->assertSee('ADMIN CONTROL CENTER')
+            ->assertDontSee('Create Candidate Account')
+            ->assertDontSee('APPLY AS VENDOR');
+
+        // 2. Role isolation: Admin cannot open HR dashboard directly as HR
+        $this->actingAs($admin)
+            ->get('/hr')
+            ->assertStatus(200)
+            ->assertSee('HR Sign In');
+
+        // 3. HR panel uses isolated panel layout
+        $this->actingAs($hr)
+            ->get('/hr')
+            ->assertStatus(200)
+            ->assertSee('HR Operations')
+            ->assertDontSee('Create Candidate Account')
+            ->assertDontSee('APPLY AS VENDOR');
+
+        // 4. Direct PDF certificate download
+        $cert = Certification::create([
+            'user_id' => $admin->id,
+            'applicant_name' => 'Riya Sharma',
+            'applicant_email' => 'riya@example.com',
+            'level' => 1,
+            'language' => 'Hindi / Hinglish',
+            'status' => 'passed',
+            'certificate_code' => 'REMOTEGHARAI-RIYA-2612-ABCD',
+            'issued_at' => now(),
+        ]);
+
+        $pdfRes = $this->get("/certification/{$cert->id}/download");
+        $pdfRes->assertStatus(200);
+        $this->assertStringContainsString('application/pdf', (string) $pdfRes->headers->get('Content-Type'));
+        $this->assertStringContainsString('.pdf', (string) $pdfRes->headers->get('Content-Disposition'));
+        $this->assertStringStartsWith('%PDF-', $pdfRes->getContent());
+
+        // 5. Admin Excel (.xlsx) data export
+        $this->actingAs($admin);
+        $xlsxRes = $this->get('/admin/export-data?dataset=users');
+        $xlsxRes->assertStatus(200);
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $xlsxRes->headers->get('Content-Type')
+        );
+        $this->assertStringStartsWith('PK', $xlsxRes->getContent());
+
+        $xlsxAllRes = $this->get('/admin/export-data?dataset=all');
+        $xlsxAllRes->assertStatus(200);
+        $this->assertStringStartsWith('PK', $xlsxAllRes->getContent());
+
+        // 6. Admin Live Query Chatting View feed & JSON reply
+        $query = \App\Models\Query::create([
+            'ticket_id' => 'RG-TKT-00999',
+            'name' => 'Live User',
+            'persona_type' => 'live_chat',
+            'contact' => 'liveuser@example.com',
+            'question' => 'When will my payout arrive?',
+            'status' => 'pending',
+            'is_public' => true,
+        ]);
+
+        $this->getJson('/admin/queries/feed')
+            ->assertStatus(200)
+            ->assertJsonFragment(['ticket_id' => 'RG-TKT-00999']);
+
+        $this->putJson("/admin/queries/{$query->id}", [
+            'admin_answer' => 'Your payout is scheduled for today.',
+            'status' => 'resolved',
+        ])->assertStatus(200)
+          ->assertJsonFragment(['ok' => true, 'status' => 'resolved']);
+    }
 }

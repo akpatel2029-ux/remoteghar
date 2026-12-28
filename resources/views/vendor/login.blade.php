@@ -1,6 +1,8 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'Vendor Panel Login — Remote Ghar AI')
+@section('panel_badge', 'VENDOR PARTNER')
+@section('panel_footer', 'Vendor Authentication')
 
 @section('content')
 <section class="pt-32 pb-20 px-4 sm:px-6 max-w-md mx-auto">

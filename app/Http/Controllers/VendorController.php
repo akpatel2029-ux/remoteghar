@@ -36,9 +36,9 @@ class VendorController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
             $user = Auth::user();
-            if ($user->role === 'vendor' || $user->is_admin) {
+            if ($user->role === 'vendor') {
                 $app = VendorApplication::whereRaw('LOWER(email) = ?', [strtolower($user->email)])->latest()->first();
-                if ($user->is_admin || ($app && $app->status === 'approved')) {
+                if ($app && $app->status === 'approved') {
                     return redirect()->route('vendor.panel');
                 }
                 Auth::logout();
@@ -52,7 +52,7 @@ class VendorController extends Controller
 
     public function panel(): View|RedirectResponse
     {
-        if (!Auth::check() || (Auth::user()->role !== 'vendor' && !Auth::user()->is_admin)) {
+        if (!Auth::check() || Auth::user()->role !== 'vendor') {
             return redirect()->route('vendor.login');
         }
 
@@ -62,7 +62,7 @@ class VendorController extends Controller
             ->latest()
             ->first();
 
-        if (!$user->is_admin && (!$application || $application->status !== 'approved')) {
+        if (!$application || $application->status !== 'approved') {
             Auth::logout();
             return redirect()->route('vendor.login')->withErrors(['email' => 'Vendor approval is required to access the Vendor Panel.']);
         }
@@ -76,7 +76,7 @@ class VendorController extends Controller
 
     public function updateProfile(Request $request): RedirectResponse
     {
-        if (!Auth::check() || (Auth::user()->role !== 'vendor' && !Auth::user()->is_admin)) {
+        if (!Auth::check() || Auth::user()->role !== 'vendor') {
             abort(403);
         }
 
@@ -116,7 +116,7 @@ class VendorController extends Controller
 
     public function changePassword(Request $request): RedirectResponse
     {
-        if (!Auth::check() || (Auth::user()->role !== 'vendor' && !Auth::user()->is_admin)) {
+        if (!Auth::check() || Auth::user()->role !== 'vendor') {
             abort(403);
         }
 
@@ -134,5 +134,13 @@ class VendorController extends Controller
         GoogleSheetSyncService::upsertRow('Users', GoogleSheetSyncService::formatUserRow($user->fresh()));
 
         return back()->with('success', 'Vendor password changed successfully.');
+    }
+
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+        return redirect()->route('vendor.login')->with('success', 'Logged out from Vendor Panel.');
     }
 }

@@ -1,6 +1,8 @@
-@extends('layouts.app')
+@extends('layouts.panel')
 
 @section('title', 'HR Department Login — Remote Ghar AI')
+@section('panel_badge', 'HR DEPARTMENT')
+@section('panel_footer', 'HR Authentication')
 
 @section('content')
 <section class="pt-32 pb-20 px-4 sm:px-6 max-w-md mx-auto">

@@ -26,6 +26,12 @@ class TrainerController extends Controller
         if (Auth::user()->is_admin) {
             return redirect()->route('admin.index');
         }
+        if (Auth::user()->role === 'hr') {
+            return redirect()->route('hr.index');
+        }
+        if (Auth::user()->role === 'vendor') {
+            return redirect()->route('vendor.panel');
+        }
 
         $user = Auth::user();
         $settings = SiteSetting::allAsArray();

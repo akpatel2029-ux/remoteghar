@@ -38,16 +38,16 @@ class CertificateApprovedMail extends Mailable
 
     public function attachments(): array
     {
-        $html = view('emails.certificate-attachment', [
+        $pdfBinary = \Barryvdh\DomPDF\Facade\Pdf::loadView('emails.certificate-attachment', [
             'certification' => $this->certification,
             'recipientName' => $this->recipientName,
-        ])->render();
+        ])->setPaper('a4', 'landscape')->output();
 
         return [
             Attachment::fromData(
-                fn () => $html,
-                'RemoteGharAI-Certificate-' . ($this->certification->certificate_code ?? $this->certification->id) . '.html'
-            )->withMime('text/html'),
+                fn () => $pdfBinary,
+                'RemoteGharAI-Certificate-' . ($this->certification->certificate_code ?? $this->certification->id) . '.pdf'
+            )->withMime('application/pdf'),
         ];
     }
 }
