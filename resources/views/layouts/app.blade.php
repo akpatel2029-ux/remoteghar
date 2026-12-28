@@ -15,7 +15,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0b1f3a">
     <meta name="description" content="@yield('meta_description', 'Remote Ghar AI — AI Data Collection, Data Annotation, RLHF, AI Model Training & Evaluation across 22+ Indian languages.')">
-    <title>@yield('title', 'Remote Ghar AI — The Human Layer Behind AI')</title>
+    <title>@yield('title', 'Remote Ghar AI — Global AI Workforce & Data Services Platform')</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -346,16 +346,16 @@
         @yield('content')
     </main>
 
-    {{-- TrainPlex-Matched Footer: [ The cure ] + Particle Sphere + Sitemap --}}
+    {{-- Footer: Build With Us CTA + Sitemap --}}
     <footer class="bg-[#0b1f3a] rg-dotfield border-t border-white/10 pt-20 pb-10 relative overflow-hidden">
         <div class="max-w-[1280px] mx-auto px-4 sm:px-6 relative z-10">
-            {{-- Top Cure Band --}}
+            {{-- Top CTA Band --}}
             <div class="relative py-10 sm:py-16 border-b border-white/10">
                 <canvas id="footerSphereCanvas" class="hidden sm:block absolute right-0 top-1/2 -translate-y-1/2 w-[360px] h-[360px] opacity-65 pointer-events-none"></canvas>
                 <div class="max-w-3xl relative z-10">
-                    <p class="rg-eyebrow mb-4">[ The cure ]</p>
+                    <p class="rg-eyebrow mb-4">[ BUILD WITH US ]</p>
                     <h2 class="rg-display-l text-[#ffffff]">
-                        And every model deserves a <span class="text-[#0ea5e9]">human layer.</span>
+                        Power your AI with <span class="text-[#0ea5e9]">verified human intelligence.</span>
                     </h2>
                     <div class="mt-7 flex flex-wrap gap-3">
                         <a href="{{ route('projects.index') }}" class="rg-pill-btn px-6 py-3 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-[#ffffff]">

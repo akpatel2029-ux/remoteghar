@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', ($settings['site_name'] ?? 'Remote Ghar AI') . ' — The Human Layer Behind AI')
+@section('title', ($settings['site_name'] ?? 'Remote Ghar AI') . ' — Global AI Workforce & Data Services Platform')
 
 @push('styles')
 <style>
@@ -28,29 +28,106 @@
     .rg-stage-ring {
         animation: rg-node-pulse 3.2s ease-in-out infinite;
     }
+
+    /* RemoteGhar.com Interactive 3D COBE Globe */
+    .hero-globe {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(100%, 460px);
+        margin-inline: auto;
+        position: relative;
+    }
+    .hero-globe-canvas {
+        aspect-ratio: 1;
+        cursor: grab;
+        touch-action: pan-y;
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+    .hero-globe-canvas.is-dragging {
+        cursor: grabbing;
+    }
+    .globe-location-controls {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.35rem;
+        width: 100%;
+        margin-top: 0.35rem;
+    }
+    .globe-step-button {
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        width: 2.1rem;
+        height: 2.1rem;
+        color: rgba(255, 255, 255, 0.72);
+        border-radius: 9999px;
+        display: grid;
+        place-items: center;
+        transition: color 0.18s, border-color 0.18s, background-color 0.18s;
+        background: rgba(16, 42, 67, 0.7);
+    }
+    .globe-step-button:hover {
+        border-color: rgba(14, 165, 233, 0.65);
+        background: rgba(14, 165, 233, 0.15);
+        color: #ffffff;
+    }
+    .globe-location-list {
+        scrollbar-width: none;
+        gap: 0.35rem;
+        min-width: 0;
+        display: flex;
+        overflow-x: auto;
+        padding: 0.15rem 0;
+    }
+    .globe-location-list::-webkit-scrollbar {
+        display: none;
+    }
+    .globe-location-button {
+        color: rgba(255, 255, 255, 0.65);
+        white-space: nowrap;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 9999px;
+        flex: none;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.4rem 0.7rem;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.7rem;
+        font-weight: 600;
+        transition: color 0.18s, background-color 0.18s, border-color 0.18s;
+        display: inline-flex;
+        background: rgba(16, 42, 67, 0.55);
+    }
+    .globe-location-button:hover,
+    .globe-location-button.is-active {
+        border-color: rgba(14, 165, 233, 0.55);
+        background: rgba(14, 165, 233, 0.16);
+        color: #ffffff;
+    }
 </style>
 @endpush
 
 @section('content')
-{{-- 1. TRAINPLEX HERO SECTION (CLEAN LOGO + HEADLINE + 3D INDIA GLOBE) --}}
+{{-- 1. REMOTEGHAR HERO SECTION (WORKFORCE PLATFORM + INTERACTIVE 3D GLOBE) --}}
 <section class="pt-28 sm:pt-36 pb-12 sm:pb-16 px-4 sm:px-6 overflow-hidden">
     <div class="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
         {{-- Left Copy Column --}}
         <div class="lg:col-span-7 min-w-0 order-2 lg:order-1">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/15 bg-white/[0.03] font-mono text-[10px] sm:text-[11px] tracking-[0.12em] uppercase text-[#ffffff]/80 mb-6">
                 <span class="w-2 h-2 rounded-full bg-[#0ea5e9] rg-live-dot shrink-0"></span>
-                <span>BASED IN INDIA · REMOTE GHAR AI</span>
+                <span>GLOBAL AI WORKFORCE · REMOTE GHAR AI</span>
             </div>
 
             <h1 class="rg-display-xl text-[#ffffff] break-words">
-                The human<br>
-                layer.<br>
-                <span class="text-[#0ea5e9]">Behind AI.</span>
+                Global AI<br>
+                workforce &amp;<br>
+                <span class="text-[#0ea5e9]">data services.</span>
             </h1>
 
             <p class="mt-6 font-mono text-sm sm:text-[15px] text-[#ffffff]/75 max-w-xl leading-relaxed">
-                RLHF, data collection, annotation &amp; evaluation in <strong class="text-white">22+ Indian languages</strong>.
-                Built for accuracy, scale, and verified human intelligence.
+                We're building the infrastructure for advancing intelligence through expert human data, real-world training environments, and contextual evaluations across <strong class="text-white">22+ Indian &amp; global languages</strong>.
             </p>
             <p class="mt-2 font-mono text-xs sm:text-sm text-white/90 min-h-[1.5rem]">
                 <span id="rgTypewriter" class="font-semibold"></span><span class="text-[#0ea5e9] animate-pulse">|</span>
@@ -69,21 +146,38 @@
             </div>
         </div>
 
-        {{-- Right 3D Dot-Matrix Globe Column (INDIA) --}}
+        {{-- Right Interactive 3D COBE Globe Column (Matched to remoteghar.com) --}}
         <div class="lg:col-span-5 flex flex-col items-center justify-center order-1 lg:order-2">
-            <div class="relative w-full max-w-[320px] sm:max-w-[400px] aspect-square flex items-center justify-center">
-                <canvas id="heroGlobeCanvas" class="w-full h-full"></canvas>
-                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#102a43]/90 border border-white/15 font-mono text-[10px] tracking-[0.12em] uppercase text-[#ffffff]/80 whitespace-nowrap">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 rg-live-dot"></span>
-                    <span>ONLINE · INDIA</span>
+            <div id="rgHeroGlobeWrap" class="hero-globe">
+                <canvas id="heroGlobeCanvas" aria-label="Interactive 3D globe with selectable global contributor hubs" class="hero-globe-canvas"></canvas>
+                <p id="heroGlobeStatus" class="hidden text-center text-xs font-mono text-white/60 py-2" role="status"></p>
+
+                <div class="globe-location-controls">
+                    <button type="button" id="rgGlobePrev" class="globe-step-button" aria-label="Previous location">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                    </button>
+                    <div id="rgGlobeLocationList" class="globe-location-list" role="group" aria-label="Global contributor hub locations"></div>
+                    <button type="button" id="rgGlobeNext" class="globe-step-button" aria-label="Next location">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </button>
                 </div>
-            </div>
+
+                <div class="mt-3 w-full rounded-2xl border border-white/12 bg-[#102a43]/85 px-4 py-3 flex items-center justify-between gap-3" aria-live="polite">
+                    <div class="min-w-0">
+                        <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#0ea5e9]">GLOBAL CONTRIBUTOR NETWORK</p>
+                        <p class="text-xs text-white/75 truncate">Drag globe or pick a hub to explore active regions.</p>
+                    </div>
+                    <span id="rgGlobeSelectedLocation" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0b1f3a] border border-white/15 font-mono text-[10px] text-white/90 whitespace-nowrap">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 rg-live-dot"></span>
+                        <span>India</span>
+                    </span>
+                </div>
             </div>
         </div>
     </div>
 </section>
 
-{{-- 2. TRAINPLEX INDIC SCRIPTS & METRICS BAR WITH ANIMATED FLOW LINE --}}
+{{-- 2. INDIC SCRIPTS & METRICS BAR WITH ANIMATED FLOW LINE --}}
 <section class="py-6 px-4 sm:px-6 overflow-hidden relative">
     <div class="max-w-[1280px] mx-auto relative">
         <div class="rg-flow-line w-full mb-5 opacity-75"></div>
@@ -93,12 +187,11 @@
         <div class="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 py-2 rounded-full border border-white/15 bg-[#102a43]/90 font-mono text-[10px] sm:text-[11px] tracking-[0.08em] text-[#ffffff]/85 text-center">
             <span>22+ LANGUAGES</span>
             <span class="text-white/25">·</span>
-            <span>VERIFIED AI TRAINERS</span>
+            <span>60K+ CONTRIBUTORS</span>
             <span class="text-white/25">·</span>
-            <span>4-LAYER QA</span>
+            <span>4-LAYER QUALITY CHECKS</span>
             <span class="text-white/25">·</span>
-            <span class="text-[#f5b90a]">★ 95%+</span>
-            <span class="text-[#f5b90a]">★ 0.80+ kappa</span>
+            <span class="text-[#f5b90a]">★ 50M+ MINUTES TARGETED</span>
         </div>
         <span class="hidden sm:inline font-sans text-[#ffffff]/35">मराठी</span>
         <span class="hidden md:inline font-sans text-[#ffffff]/35">తెలుగు</span>
@@ -292,24 +385,24 @@
     </div>
 </section>
 
-{{-- Organic Torn-Edge SVG Transition to White #method Section (TrainPlex Home Section) --}}
+{{-- Organic Wave Transition to White Workflow Section --}}
 <div class="w-full overflow-hidden leading-none">
     <svg viewBox="0 0 1440 90" preserveAspectRatio="none" class="w-full h-12 sm:h-20 block fill-white">
         <path d="M0,38 C120,76 240,12 360,44 C480,76 600,18 720,42 C840,66 960,14 1080,46 C1200,78 1320,22 1440,40 L1440,90 L0,90 Z"></path>
     </svg>
 </div>
 
-{{-- 4. TRAINPLEX-STYLE "THE 5 METHOD" (CRISP WHITE CONTRAST SECTION) --}}
+{{-- 4. REMOTEGHAR WORKFLOW ("HOW WE DELIVER" - CRISP WHITE CONTRAST SECTION) --}}
 <section id="method" class="bg-white text-[#0b1f3a] py-16 sm:py-24 px-4 sm:px-6">
     <div class="max-w-[1280px] mx-auto">
         <div class="text-center max-w-2xl mx-auto">
-            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[#1464b4]/60 mb-3">[ THE FRAMEWORK ]</p>
-            <h2 class="rg-display-l text-[#0b1f3a]">The 5 method.</h2>
+            <p class="font-mono text-[11px] tracking-[0.14em] uppercase text-[#1464b4]/60 mb-3">[ FROM SIGNUP TO DELIVERY ]</p>
+            <h2 class="rg-display-l text-[#0b1f3a]">How Remote Ghar AI works.</h2>
             <p class="mt-5 font-mono text-xs sm:text-sm text-[#0b1f3a]/70 leading-relaxed">
-                AI moves faster every quarter. A model is only as good as the humans who trained it. We're the human layer that closes that gap — a five-phase method built on India's languages, people, and rigor.
+                From a single voice prompt to millions of minutes of multimodal data — our structured delivery workflow connects vetted contributors and domain experts with AI teams worldwide.
             </p>
             <div class="mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3 font-mono text-[11px] tracking-[0.12em] uppercase">
-                @foreach(['SCOPE', 'COLLECT', 'ANNOTATE', 'VERIFY', 'DELIVER'] as $idx => $phase)
+                @foreach(['SPECIFY', 'SOURCE', 'EXECUTE', 'VALIDATE', 'DELIVER'] as $idx => $phase)
                     <button type="button" onclick="selectMethodPhase({{ $idx }})" data-phase-btn="{{ $idx }}"
                             class="phase-btn px-3 py-1.5 rounded-full border transition-colors {{ $idx === 0 ? 'bg-[#0b1f3a] text-white border-[#0b1f3a]' : 'border-[#0b1f3a]/15 text-[#0b1f3a]/70 hover:border-[#0ea5e9] hover:text-[#0ea5e9]' }}">
                         {{ $phase }}
@@ -324,11 +417,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 relative z-10">
             @php
                 $phases = [
-                    ['num' => '01', 'name' => 'SCOPE', 'title' => 'Rubric & Taxonomy Design', 'desc' => 'Define annotation guidelines, edge-case rules, language dialects, and target IAA kappa before a single task runs.'],
-                    ['num' => '02', 'name' => 'COLLECT', 'title' => 'Native Multi-Modal Sourcing', 'desc' => 'Source authentic speech, video, image, and text across 22+ Indian languages with consent and PII compliance.'],
-                    ['num' => '03', 'name' => 'ANNOTATE', 'title' => 'Certified Human Labeling', 'desc' => 'Vetted trainers execute RLHF ranking, bounding boxes, NER, and transcription inside structured workflows.'],
-                    ['num' => '04', 'name' => 'VERIFY', 'title' => '4-Layer Quality Gate', 'desc' => 'Automated rules, AI cross-check, peer review, and expert linguist sign-off guarantee 95%+ accuracy.'],
-                    ['num' => '05', 'name' => 'DELIVER', 'title' => 'Model-Ready Export', 'desc' => 'Clean JSONL, COCO, WAV, or Parquet delivery with full audit trail, kappa metrics, and error breakdown.'],
+                    ['num' => '01', 'name' => 'SPECIFY', 'title' => 'Guidelines & Benchmarks', 'desc' => 'Define task rubrics, language dialects, edge-case rules, and target quality thresholds before launch.'],
+                    ['num' => '02', 'name' => 'SOURCE', 'title' => 'Global Workforce Matching', 'desc' => 'Match verified native speakers, domain experts, and regional contributors across 22+ Indian & global languages.'],
+                    ['num' => '03', 'name' => 'EXECUTE', 'title' => 'Data, Speech & RLHF', 'desc' => 'Contributors record speech, capture multimodal video, annotate datasets, and evaluate model responses.'],
+                    ['num' => '04', 'name' => 'VALIDATE', 'title' => '4-Layer Quality Checks', 'desc' => 'Automated checks, peer consensus, and senior linguist review ensure clean, accurate, consent-backed outputs.'],
+                    ['num' => '05', 'name' => 'DELIVER', 'title' => 'Payouts & Dataset Export', 'desc' => 'Contributors receive fast payouts while AI teams receive model-ready JSONL, COCO, WAV, or Parquet exports.'],
                 ];
             @endphp
             @foreach($phases as $idx => $p)
@@ -501,7 +594,7 @@
     </div>
 </section>
 
-{{-- 6. TRAINPLEX PARTNERS & ECOSYSTEM SECTION (#partners) --}}
+{{-- 6. PARTNERS & ECOSYSTEM SECTION (#partners) --}}
 <section id="partners" class="py-16 sm:py-24 px-4 sm:px-6 border-t border-white/10 overflow-hidden">
     <div class="max-w-[1280px] mx-auto">
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
@@ -651,49 +744,219 @@
         tick();
     })();
 
-    // Hero 3D Dot-Matrix Globe (INDIA)
-    (function initHeroGlobe() {
+    // RemoteGhar.com Interactive 3D COBE Globe (with 2D Canvas fallback)
+    (async function initHeroGlobe() {
+        const wrap = document.getElementById('rgHeroGlobeWrap');
         const canvas = document.getElementById('heroGlobeCanvas');
-        if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        const size = 420;
-        canvas.width = size;
-        canvas.height = size;
-        const pts = [];
-        for (let i = 0; i < 320; i++) {
-            const phi = Math.acos(1 - 2 * (i + 0.5) / 320);
-            const theta = Math.PI * (1 + Math.sqrt(5)) * i;
-            pts.push({
-                x: Math.sin(phi) * Math.cos(theta),
-                y: Math.sin(phi) * Math.sin(theta),
-                z: Math.cos(phi),
-                orange: i % 11 === 0
+        const listEl = document.getElementById('rgGlobeLocationList');
+        const prevBtn = document.getElementById('rgGlobePrev');
+        const nextBtn = document.getElementById('rgGlobeNext');
+        const selectedEl = document.getElementById('rgGlobeSelectedLocation');
+        const statusEl = document.getElementById('heroGlobeStatus');
+        if (!wrap || !canvas || !listEl) return;
+
+        const locations = [
+            { name: 'India', country: 'India', latitude: 20.5937, longitude: 78.9629 },
+            { name: 'United States', country: 'United States', latitude: 37.0902, longitude: -95.7129 },
+            { name: 'United Kingdom', country: 'United Kingdom', latitude: 55.3781, longitude: -3.436 },
+            { name: 'Canada', country: 'Canada', latitude: 56.1304, longitude: -106.3468 },
+            { name: 'Australia', country: 'Australia', latitude: -25.2744, longitude: 133.7751 },
+            { name: 'Germany', country: 'Germany', latitude: 51.1657, longitude: 10.4515 },
+            { name: 'France', country: 'France', latitude: 46.2276, longitude: 2.2137 },
+            { name: 'Netherlands', country: 'Netherlands', latitude: 52.1326, longitude: 5.2913 },
+            { name: 'Switzerland', country: 'Switzerland', latitude: 46.8182, longitude: 8.2275 },
+            { name: 'Sweden', country: 'Sweden', latitude: 60.1282, longitude: 18.6435 },
+            { name: 'Spain', country: 'Spain', latitude: 40.4637, longitude: -3.7492 },
+            { name: 'Italy', country: 'Italy', latitude: 41.8719, longitude: 12.5674 },
+            { name: 'Nigeria', country: 'Nigeria', latitude: 9.082, longitude: 8.6753 },
+            { name: 'South Africa', country: 'South Africa', latitude: -30.5595, longitude: 22.9375 },
+            { name: 'Kenya', country: 'Kenya', latitude: -0.0236, longitude: 37.9062 },
+            { name: 'UAE', country: 'United Arab Emirates', latitude: 23.4241, longitude: 53.8478 },
+            { name: 'Saudi Arabia', country: 'Saudi Arabia', latitude: 23.8859, longitude: 45.0792 },
+            { name: 'Singapore', country: 'Singapore', latitude: 1.3521, longitude: 103.8198 },
+            { name: 'Malaysia', country: 'Malaysia', latitude: 4.2105, longitude: 101.9758 },
+            { name: 'Indonesia', country: 'Indonesia', latitude: -0.7893, longitude: 113.9213 },
+            { name: 'Philippines', country: 'Philippines', latitude: 12.8797, longitude: 121.774 },
+            { name: 'Japan', country: 'Japan', latitude: 36.2048, longitude: 138.2529 },
+            { name: 'South Korea', country: 'South Korea', latitude: 35.9078, longitude: 127.7669 },
+            { name: 'Brazil', country: 'Brazil', latitude: -14.235, longitude: -51.9253 },
+            { name: 'Mexico', country: 'Mexico', latitude: 23.6345, longitude: -102.5528 },
+            { name: 'Bangladesh', country: 'Bangladesh', latitude: 23.685, longitude: 90.3563 },
+            { name: 'Nepal', country: 'Nepal', latitude: 28.3949, longitude: 84.124 },
+            { name: 'Sri Lanka', country: 'Sri Lanka', latitude: 7.8731, longitude: 80.7718 }
+        ];
+
+        let activeIdx = 0;
+        let globeInstance = null;
+        let phi = (locations[0].longitude * Math.PI) / 180;
+        let theta = (locations[0].latitude * Math.PI) / 180;
+        let targetPhi = phi;
+        let targetTheta = theta;
+        let isDragging = false;
+        let isHovering = false;
+        let pointerStart = null;
+        let nextSwitchAt = performance.now() + 6500;
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+        const buildMarkers = (idx) => locations.map((loc, i) => ({
+            location: [loc.latitude, loc.longitude],
+            size: i === idx ? 0.095 : 0.05
+        }));
+
+        // Build location pills
+        const buttons = locations.map((loc, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'globe-location-button' + (i === activeIdx ? ' is-active' : '');
+            btn.setAttribute('aria-label', `Show ${loc.name}`);
+            btn.setAttribute('aria-pressed', String(i === activeIdx));
+            btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#0ea5e9]"></span><span>${loc.name}</span>`;
+            btn.addEventListener('click', () => selectLocation(i));
+            listEl.appendChild(btn);
+            return btn;
+        });
+
+        function selectLocation(idx) {
+            activeIdx = (idx + locations.length) % locations.length;
+            const loc = locations[activeIdx];
+            targetPhi = (loc.longitude * Math.PI) / 180;
+            targetTheta = (loc.latitude * Math.PI) / 180;
+            nextSwitchAt = performance.now() + 6500;
+
+            buttons.forEach((b, i) => {
+                const active = i === activeIdx;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-pressed', String(active));
+                if (active) b.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
             });
-        }
-        let rot = 0;
-        function render() {
-            ctx.clearRect(0, 0, size, size);
-            rot += 0.005;
-            const c = Math.cos(rot), s = Math.sin(rot);
-            for (const pt of pts) {
-                const rx = pt.x * c - pt.z * s;
-                const rz = pt.x * s + pt.z * c;
-                const depth = (rz + 1.5) / 2.5;
-                const x = size / 2 + rx * 155;
-                const y = size / 2 + pt.y * 155;
-                ctx.beginPath();
-                ctx.arc(x, y, pt.orange ? 2.6 * depth : 1.5 * depth, 0, Math.PI * 2);
-                ctx.fillStyle = pt.orange
-                    ? `rgba(14, 165, 233, ${0.35 + depth * 0.65})`
-                    : `rgba(255, 255, 255, ${0.12 + depth * 0.55})`;
-                ctx.fill();
+            if (selectedEl) {
+                const labelSpan = selectedEl.querySelector('span:last-child');
+                if (labelSpan) labelSpan.textContent = loc.name;
             }
-            requestAnimationFrame(render);
+            if (globeInstance) {
+                globeInstance.update({ markers: buildMarkers(activeIdx) });
+            }
         }
-        render();
+
+        if (prevBtn) prevBtn.addEventListener('click', () => selectLocation(activeIdx - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => selectLocation(activeIdx + 1));
+        wrap.addEventListener('pointerenter', () => { isHovering = true; });
+        wrap.addEventListener('pointerleave', () => { isHovering = false; nextSwitchAt = performance.now() + 6500; });
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            isDragging = true;
+            pointerStart = { x: e.clientX, y: e.clientY };
+            canvas.setPointerCapture(e.pointerId);
+            canvas.classList.add('is-dragging');
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!isDragging || !pointerStart) return;
+            phi += (e.clientX - pointerStart.x) * 0.006;
+            theta = Math.max(-1.1, Math.min(1.1, theta + (e.clientY - pointerStart.y) * 0.004));
+            targetPhi = phi;
+            targetTheta = theta;
+            pointerStart = { x: e.clientX, y: e.clientY };
+            if (globeInstance) globeInstance.update({ phi, theta });
+        });
+        const stopDrag = () => {
+            isDragging = false;
+            pointerStart = null;
+            canvas.classList.remove('is-dragging');
+            nextSwitchAt = performance.now() + 6500;
+        };
+        canvas.addEventListener('pointerup', stopDrag);
+        canvas.addEventListener('pointercancel', stopDrag);
+        canvas.addEventListener('lostpointercapture', stopDrag);
+
+        try {
+            const hasWebGL = !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+            if (!hasWebGL) throw new Error('WebGL unavailable');
+
+            let createGlobe;
+            try {
+                ({ default: createGlobe } = await import('https://esm.sh/cobe@0.6.3'));
+            } catch (_) {
+                ({ default: createGlobe } = await import('https://cdn.jsdelivr.net/npm/cobe@0.6.3/+esm'));
+            }
+
+            const width = Math.min(Math.round(wrap.getBoundingClientRect().width) || 420, 460);
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            globeInstance = createGlobe(canvas, {
+                devicePixelRatio: dpr,
+                width: width * dpr,
+                height: width * dpr,
+                phi,
+                theta,
+                dark: 1,
+                diffuse: 1.2,
+                mapSamples: 12000,
+                mapBrightness: 6,
+                mapBaseBrightness: 0.16,
+                baseColor: [0.35, 0.45, 0.62],
+                markerColor: [0.055, 0.647, 0.914],
+                glowColor: [0.08, 0.39, 0.71],
+                markers: buildMarkers(activeIdx),
+                scale: 0.94,
+                onRender: (state) => {
+                    if (!reducedMotion.matches) {
+                        if (!isHovering && !isDragging) {
+                            if (performance.now() >= nextSwitchAt) {
+                                selectLocation(activeIdx + 1);
+                            }
+                            targetPhi += 0.0025;
+                        }
+                        const diffPhi = ((targetPhi - phi + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+                        phi += diffPhi * 0.04;
+                        theta += (targetTheta - theta) * 0.04;
+                    }
+                    state.phi = phi;
+                    state.theta = theta;
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                const nw = Math.min(Math.round(wrap.getBoundingClientRect().width) || 420, 460);
+                if (globeInstance && nw > 0) {
+                    globeInstance.update({ width: nw * dpr, height: nw * dpr });
+                }
+            });
+        } catch (err) {
+            // Clean 2D fallback if WebGL or CDN is unavailable
+            if (statusEl) statusEl.classList.add('hidden');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            const size = 420;
+            canvas.width = size;
+            canvas.height = size;
+            const pts = [];
+            for (let i = 0; i < 320; i++) {
+                const p = Math.acos(1 - 2 * (i + 0.5) / 320);
+                const t = Math.PI * (1 + Math.sqrt(5)) * i;
+                pts.push({ x: Math.sin(p) * Math.cos(t), y: Math.sin(p) * Math.sin(t), z: Math.cos(p), accent: i % 11 === 0 });
+            }
+            let rot = 0;
+            function renderFallback() {
+                ctx.clearRect(0, 0, size, size);
+                rot += 0.005;
+                const c = Math.cos(rot), s = Math.sin(rot);
+                for (const pt of pts) {
+                    const rx = pt.x * c - pt.z * s;
+                    const rz = pt.x * s + pt.z * c;
+                    const depth = (rz + 1.5) / 2.5;
+                    ctx.beginPath();
+                    ctx.arc(size / 2 + rx * 155, size / 2 + pt.y * 155, pt.accent ? 2.6 * depth : 1.5 * depth, 0, Math.PI * 2);
+                    ctx.fillStyle = pt.accent ? `rgba(14, 165, 233, ${0.35 + depth * 0.65})` : `rgba(255, 255, 255, ${0.12 + depth * 0.55})`;
+                    ctx.fill();
+                }
+                requestAnimationFrame(renderFallback);
+            }
+            renderFallback();
+        }
     })();
 
-    // Interactive "The 5 method" phase selector
+    // Interactive workflow phase selector
     function selectMethodPhase(idx) {
         const btns = document.querySelectorAll('.phase-btn');
         const cards = document.querySelectorAll('.phase-card');

@@ -32,7 +32,7 @@
                                             Remote Ghar <span style="color:#0ea5e9;">AI</span>
                                         </div>
                                         <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#a5a3bd;margin-top:3px;">
-                                            INDIA · THE HUMAN LAYER BEHIND AI
+                                            GLOBAL AI WORKFORCE · REMOTE GHAR AI
                                         </div>
                                     </td>
                                     <td align="right" valign="middle">

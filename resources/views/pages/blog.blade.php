@@ -5,7 +5,7 @@
 @section('content')
 <section class="pt-32 pb-14 px-4 sm:px-6 border-b border-white/10">
     <div class="max-w-[1280px] mx-auto">
-        <p class="rg-eyebrow mb-3">[ NOTES FROM THE HUMAN LAYER ]</p>
+        <p class="rg-eyebrow mb-3">[ REMOTE GHAR AI · INSIGHTS ]</p>
         <h1 class="rg-display-l text-[#ffffff]">Blog &amp; <span class="text-[#0ea5e9]">Research.</span></h1>
         <p class="mt-4 text-sm sm:text-base text-[#ffffff]/75 max-w-2xl">
             Field notes on Indian language RLHF, speech data engineering, 4-layer QA, and remote AI trainer operations.
