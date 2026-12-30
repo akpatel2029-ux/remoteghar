@@ -33,6 +33,9 @@ class RemoteGharTest extends TestCase
         $home->assertSee('Projects Open Now');
         $home->assertSee('22+ Indian languages');
         $home->assertSee('ONLINE · INDIA');
+        $home->assertSee('BHARAT AI NETWORK');
+        $home->assertSee('Share Your Feedback');
+        $home->assertDontSee('heroGlobeCanvas');
 
         $home->assertSee('Hindi & Hinglish RLHF Preference Ranking');
 
@@ -51,6 +54,26 @@ class RemoteGharTest extends TestCase
     public function test_media_logo_endpoint_serves_image(): void
     {
         $this->get('/media/Logo.jfif')->assertStatus(200);
+    }
+
+    public function test_public_feedback_submission_saves_and_displays_on_home(): void
+    {
+        $res = $this->postJson('/feedback', [
+            'name' => 'Priya Sharma',
+            'role' => 'AI Trainer · Rajasthan',
+            'rating' => 5,
+            'message' => 'Great platform with fast UPI payouts and clear Hindi project guidelines.',
+        ]);
+
+        $res->assertStatus(200)->assertJson(['ok' => true]);
+        $this->assertDatabaseHas('feedbacks', [
+            'name' => 'Priya Sharma',
+            'role' => 'AI Trainer · Rajasthan',
+            'rating' => 5,
+            'is_approved' => true,
+        ]);
+
+        $this->get('/')->assertStatus(200)->assertSee('Priya Sharma');
     }
 
     public function test_simple_registration_sends_welcome_email_and_allows_simple_password(): void

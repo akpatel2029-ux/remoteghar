@@ -57,7 +57,7 @@ class PublicController extends Controller
             ->orderBy('deadline')
             ->get();
         $data['liveProjects'] = $data['projects'];
-        $data['feedbacks'] = Feedback::where('is_approved', true)->latest()->take(6)->get();
+        $data['feedbacks'] = Feedback::where('is_approved', true)->latest()->take(12)->get();
         return view('home', $data);
     }
 
@@ -520,6 +520,38 @@ class PublicController extends Controller
             ['queryRecord' => $query],
             'ticket_created'
         );
+    }
+
+    public function storeFeedback(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'role' => ['nullable', 'string', 'max:120'],
+            'rating' => ['required', 'integer', 'min:1', 'max:5'],
+            'message' => ['required', 'string', 'min:5', 'max:1200'],
+        ]);
+
+        $feedback = Feedback::create([
+            'name' => trim($validated['name']),
+            'role' => trim((string) ($validated['role'] ?? '')) ?: 'AI Contributor · India',
+            'rating' => (int) $validated['rating'],
+            'message' => trim($validated['message']),
+            'is_approved' => true,
+        ]);
+
+        GoogleSheetSyncService::upsertRow('Feedbacks', GoogleSheetSyncService::formatFeedbackRow($feedback));
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Thank you! Your feedback has been published and synced.',
+                'feedback' => $feedback,
+            ]);
+        }
+
+        return back()
+            ->with('feedback_success', 'Thank you! Your feedback has been published and synced to Google Sheets.')
+            ->with('success', 'Thank you for your feedback!');
     }
 
     public function storeVendor(Request $request): RedirectResponse

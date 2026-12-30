@@ -100,15 +100,7 @@ class GoogleSheetSyncService
             'Certifications' => Certification::orderBy('id')->get()->map(fn ($c) => self::formatCertificationRow($c))->values()->all(),
             'TaskAssignments' => TaskAssignment::orderBy('id')->get()->map(fn ($a) => self::formatAssignmentRow($a))->values()->all(),
             'Payouts' => Payout::orderBy('id')->get()->map(fn ($p) => self::formatPayoutRow($p))->values()->all(),
-            'Feedbacks' => Feedback::orderBy('id')->get()->map(fn ($f) => [
-                $f->id,
-                $f->name,
-                $f->role,
-                $f->rating,
-                $f->message,
-                $f->is_approved ? 'Yes' : 'No',
-                optional($f->created_at)->toDateTimeString(),
-            ])->values()->all(),
+            'Feedbacks' => Feedback::orderBy('id')->get()->map(fn ($f) => self::formatFeedbackRow($f))->values()->all(),
             'Subscribers' => Subscriber::orderBy('id')->get()->map(fn ($s) => [
                 $s->id,
                 $s->email,
@@ -164,7 +156,7 @@ class GoogleSheetSyncService
             if ($response->successful()) {
                 $json = $response->json();
                 if (is_array($json) && ($json['status'] ?? '') === 'ok') {
-                    return ['ok' => true, 'message' => 'All 15 database tables synced to Google Sheet successfully!'];
+                    return ['ok' => true, 'message' => 'All 18 database tables synced to Google Sheet successfully!'];
                 }
                 if (str_contains($response->body(), 'accounts.google.com')) {
                     return ['ok' => false, 'message' => 'Google Apps Script requires login. Set Web App access to "Anyone".'];
@@ -986,6 +978,19 @@ class GoogleSheetSyncService
             $p->status ?? 'pending',
             $p->admin_note ?? '',
             optional($p->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatFeedbackRow(Feedback $f): array
+    {
+        return [
+            $f->id,
+            $f->name,
+            $f->role ?? 'AI Trainer',
+            $f->rating,
+            $f->message,
+            $f->is_approved ? 'Yes' : 'No',
+            optional($f->created_at)->toDateTimeString(),
         ];
     }
 }

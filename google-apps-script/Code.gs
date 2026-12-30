@@ -1,11 +1,11 @@
 /**
- * Remote Ghar AI — Full 15-Table Database Sync, Upsert, Restore & Email Webhook (Google Apps Script)
- * Matches App\Services\GoogleSheetSyncService (Updated for New Website Architecture)
+ * Remote Ghar AI — Full 18-Table Database Sync, Upsert, Restore & Email Webhook (Google Apps Script)
+ * Matches App\Services\GoogleSheetSyncService (Updated for Bharat-First Architecture + Feedbacks)
  *
  * Deployment steps:
  * 1. Open Extensions -> Apps Script in your Google Sheet.
  * 2. Paste this entire code and save.
- * 3. Run `setupAllSheets()` once to create/update all 15 tabs and authorize permissions (Sheets + MailApp).
+ * 3. Run `setupAllSheets()` once to create/update all 18 tabs and authorize permissions (Sheets + MailApp).
  * 4. Deploy -> New deployment (or Manage deployments -> Edit) -> Web app -> Execute as: Me -> Who has access: Anyone.
  * 5. Copy the Web App URL into Admin Panel -> Settings -> Google Sheet Web App URL.
  */
@@ -94,7 +94,7 @@ function setupAllSheets() {
     ensureTab(ss, tabName, SHEET_SCHEMAS[tabName]);
   });
   Logger.log('Mail quota: ' + MailApp.getRemainingDailyQuota());
-  Logger.log('All 15 Remote Ghar AI sheets initialized successfully.');
+  Logger.log('All 18 Remote Ghar AI sheets initialized successfully.');
 }
 
 /**
@@ -168,7 +168,7 @@ function doGet(e) {
   }
   return jsonResponse({
     status: 'ok',
-    message: 'Remote Ghar AI Google Sheet DB & Mail Webhook is active (15 tables).',
+    message: 'Remote Ghar AI Google Sheet DB & Mail Webhook is active (18 tables).',
     spreadsheet_url: 'https://docs.google.com/spreadsheets/d/' + SPREADSHEET_ID + '/edit',
     sheets: Object.keys(SHEET_SCHEMAS)
   });

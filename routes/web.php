@@ -42,6 +42,7 @@ Route::get('/terms', [PublicController::class, 'terms'])->name('terms.alias');
 // Public Interactive & Form Endpoints
 Route::post('/gap-audit', [PublicController::class, 'storeGapAudit'])->name('gap-audit.store');
 Route::post('/query-submit', [PublicController::class, 'storeQuery'])->name('query.store');
+Route::post('/feedback', [PublicController::class, 'storeFeedback'])->name('feedback.store');
 Route::post('/vendor-apply', [PublicController::class, 'storeVendor'])->name('vendor.store');
 Route::post('/subscribe-updates', [PublicController::class, 'storeSubscribe'])->name('subscribe.store');
 Route::get('/api/search', [PublicController::class, 'search'])->name('api.search');
