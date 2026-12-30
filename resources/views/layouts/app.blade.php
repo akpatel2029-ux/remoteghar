@@ -168,6 +168,7 @@
             .rg-marquee-track { animation: none; }
         }
     </style>
+    @include('partials.theme-head')
     @stack('styles')
 </head>
 <body class="min-h-screen flex flex-col rg-dotfield text-[#ffffff] antialiased selection:bg-[#0ea5e9]/30 selection:text-white">
@@ -205,11 +206,21 @@
                     <a href="{{ route('contact') }}" class="py-2 text-[#ffffff]/85 hover:text-white transition-colors {{ request()->routeIs('contact') ? 'text-[#0ea5e9]' : '' }}">CONTACT US</a>
                 </nav>
 
-                {{-- Right Actions: Search + Login/Dashboard/Logout + 3-Line Menubar --}}
+                {{-- Right Actions: Search + Dark Mode + Login/Dashboard/Logout + 3-Line Menubar --}}
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" onclick="openRgSearch()" aria-label="Search site"
                             class="hidden sm:inline-flex items-center justify-center w-9 h-9 rounded-full text-[#ffffff]/75 hover:text-white hover:bg-white/10 transition-colors">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                    </button>
+
+                    <button type="button" onclick="toggleRgTheme()" aria-label="Toggle Dark Mode" aria-pressed="false" title="Switch to Dark Mode"
+                            class="rg-theme-toggle-btn inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/20 text-[#ffffff]/85 hover:text-white hover:bg-white/10 transition-colors">
+                        <svg data-rg-theme-icon="moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                        </svg>
+                        <svg data-rg-theme-icon="sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
                     </button>
 
                     @auth
@@ -292,6 +303,19 @@
                         <span>Contact Us</span>
                         <span class="text-[#ffffff]/40">→</span>
                     </a>
+                </div>
+                <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                    <span class="font-mono text-[11px] uppercase tracking-wider text-white/60">Appearance</span>
+                    <button type="button" onclick="toggleRgTheme()" aria-pressed="false"
+                            class="rg-theme-toggle-btn inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/20 text-white/85 font-mono text-[11px] hover:bg-white/10 transition-colors">
+                        <svg data-rg-theme-icon="moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                        </svg>
+                        <svg data-rg-theme-icon="sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <span data-rg-theme-label>Navy Mode</span>
+                    </button>
                 </div>
                 <div class="mt-3 pt-3 border-t border-white/10 flex flex-wrap gap-2">
                     @auth
@@ -428,6 +452,16 @@
                         <span class="w-1.5 h-1.5 rounded-full bg-[#0ea5e9] rg-live-dot"></span>
                         <span>INDIA · HQ · <span id="rgLiveClock">--:--</span> IST</span>
                     </span>
+                    <button type="button" onclick="toggleRgTheme()" aria-pressed="false"
+                            class="rg-theme-toggle-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-white/15 bg-white/[0.03] text-white/80 hover:text-white hover:border-[#0ea5e9]/60 transition-colors">
+                        <svg data-rg-theme-icon="moon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+                        </svg>
+                        <svg data-rg-theme-icon="sun" class="w-3.5 h-3.5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M7.05 7.05L5.636 5.636m12.728 0l-1.414 1.414M7.05 16.95l-1.414 1.414M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <span data-rg-theme-label>Navy Mode</span>
+                    </button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="uppercase tracking-wider mr-1">LANGUAGES</span>
@@ -557,6 +591,7 @@
         })();
     </script>
     @include('partials.ai-chatbot')
+    @include('partials.theme-script')
     @stack('scripts')
 </body>
 </html>
