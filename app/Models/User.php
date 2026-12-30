@@ -31,6 +31,10 @@ class User extends Authenticatable
         'tier',
         'certification_level',
         'upi_id',
+        'bank_account',
+        'ifsc_code',
+        'account_holder_name',
+        'bank_name',
         'bio',
         'is_verified',
     ];

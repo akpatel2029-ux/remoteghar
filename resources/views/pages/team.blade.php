@@ -5,32 +5,35 @@
 @section('content')
 <section class="pt-32 pb-12 px-4 sm:px-6 border-b border-white/10">
     <div class="max-w-[1280px] mx-auto">
-        <p class="rg-eyebrow mb-3">[ YOUR TEAM ]</p>
-        <h1 class="rg-display-l text-[#ffffff]">Meet <span class="text-[#0ea5e9]">Your Team.</span></h1>
-        <p class="mt-4 text-sm text-[#ffffff]/75 max-w-2xl">
-            Team members, photos, and details published by the Remote Ghar AI Admin appear here for everyone.
+        <p class="rg-eyebrow mb-3">[ THE FLOOR · YOUR TEAM ]</p>
+        <h1 class="rg-display-l text-[#ffffff]">Our Smart <span class="text-[#0ea5e9]">Team.</span></h1>
+        <p class="mt-4 text-sm sm:text-base text-[#ffffff]/75 max-w-2xl">
+            A floor of 500+ annotators and QC specialists across 26 languages, image and video. Meet the people behind Remote Ghar AI's multilingual data work.
         </p>
     </div>
 </section>
 
 <section class="py-12 px-4 sm:px-6 max-w-[1280px] mx-auto">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
         @forelse($teamMembers as $member)
-            <div class="rounded-2xl border border-white/15 bg-[#102a43]/85 p-6 flex flex-col items-center text-center">
+            <figure class="group rounded-2xl border border-white/15 bg-[#102a43]/85 overflow-hidden shadow-lg hover:border-[#0ea5e9]/60 transition-all">
                 @if($member->image_url)
-                    <img src="{{ $member->image_url }}" alt="{{ $member->name }}"
-                         class="w-24 h-24 rounded-2xl object-cover border border-[#0ea5e9]/40 shadow-lg mb-4">
+                    <div class="aspect-square w-full overflow-hidden bg-[#0b1f3a]">
+                        <img src="{{ $member->image_url }}" alt="{{ $member->name }}" loading="lazy"
+                             class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300">
+                    </div>
                 @else
-                    <div class="w-24 h-24 rounded-2xl bg-[#0ea5e9]/20 border border-[#0ea5e9]/40 text-white font-mono text-2xl font-bold flex items-center justify-center mb-4">
+                    <div class="aspect-square w-full bg-[#0ea5e9]/20 text-white font-mono text-3xl font-bold flex items-center justify-center">
                         {{ strtoupper(substr($member->name, 0, 2)) }}
                     </div>
                 @endif
-                <h2 class="font-mono font-bold text-lg text-white">{{ $member->name }}</h2>
-                <p class="font-mono text-xs text-[#0ea5e9] mt-1">{{ $member->role }}</p>
-                @if($member->bio)
-                    <p class="mt-3 text-xs sm:text-sm text-[#ffffff]/75 leading-relaxed">{{ $member->bio }}</p>
-                @endif
-            </div>
+                <figcaption class="p-4">
+                    <h2 class="font-mono font-bold text-xs sm:text-sm uppercase tracking-wider text-white truncate" title="{{ $member->name }}">{{ $member->name }}</h2>
+                    @if($member->role)
+                        <p class="font-mono text-[10px] text-[#38bdf8] mt-1 truncate">{{ $member->role }}</p>
+                    @endif
+                </figcaption>
+            </figure>
         @empty
             <div class="col-span-full rounded-2xl border border-white/10 bg-[#102a43]/70 p-10 text-center text-sm text-[#ffffff]/60">
                 No team members added yet. Admin can add team photos and descriptions from the Admin Console.

@@ -20,6 +20,8 @@ use App\Models\TaskAssignment;
 use App\Models\TeamMember;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Models\VendorTeamMember;
+use App\Models\VendorWorkEntry;
 use App\Services\BulkImportService;
 use App\Services\ExcelExportService;
 use App\Services\GoogleSheetSyncService;
@@ -68,6 +70,9 @@ class AdminController extends Controller
         $leads = Lead::latest()->get();
         $paymentDetails = PaymentDetail::latest()->get();
         $hrUsers = $allUsers->where('role', 'hr')->values();
+        $vendorUsersByEmail = $allUsers->where('role', 'vendor')->keyBy(fn ($u) => strtolower(trim((string) $u->email)));
+        $vendorTeamMembers = VendorTeamMember::latest()->get();
+        $vendorWorkEntries = VendorWorkEntry::with(['vendor', 'teamMember', 'project'])->latest()->get();
 
         $stats = [
             'projects' => $projects->count(),
@@ -117,6 +122,9 @@ class AdminController extends Controller
             'leads',
             'paymentDetails',
             'hrUsers',
+            'vendorUsersByEmail',
+            'vendorTeamMembers',
+            'vendorWorkEntries',
             'stats',
             'mailStats',
             'recentMailLogs'
@@ -435,6 +443,26 @@ class AdminController extends Controller
         $vendor->delete();
         GoogleSheetSyncService::deleteRow('VendorApplications', $id);
         return back()->with('success', 'Vendor application deleted.');
+    }
+
+    public function updateVendorWork(Request $request, VendorWorkEntry $workEntry): RedirectResponse
+    {
+        $this->ensureAdmin();
+        $validated = $request->validate([
+            'payment_status' => ['required', 'in:due,done,failed'],
+            'utr_ref' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $status = $validated['payment_status'];
+        $workEntry->update([
+            'payment_status' => $status,
+            'utr_ref' => $validated['utr_ref'] ?? $workEntry->utr_ref,
+            'paid_at' => $status === 'done' ? ($workEntry->paid_at ?? now()) : null,
+        ]);
+
+        GoogleSheetSyncService::upsertRow('VendorWorkEntries', GoogleSheetSyncService::formatVendorWorkEntryRow($workEntry->fresh()));
+
+        return back()->with('success', 'Vendor work entry updated to ' . strtoupper($status) . '.');
     }
 
     public function updateSettings(Request $request): RedirectResponse

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\BlogPost;
 use App\Models\Project;
 use App\Models\SiteSetting;
+use App\Models\TeamMember;
 use App\Models\User;
 use App\Services\GoogleSheetSyncService;
 use Illuminate\Database\Seeder;
@@ -122,6 +123,44 @@ class DatabaseSeeder extends Seeder
 
             foreach ($posts as $post) {
                 BlogPost::create($post);
+            }
+        }
+
+        // Seed Team Members from RemoteGhar Team Floor if empty
+        if (TeamMember::count() === 0) {
+            $teamRoster = [
+                ['Karthik Reddy A', 'Annotator & QC Specialist', 'karthik-reddy-a.jpg'],
+                ['Ankit Sarkar', 'Annotator & QC Specialist', 'ankit-sarkar.jpg'],
+                ['Ashwarya Tak', 'Annotator & QC Specialist', 'ashwarya-tak.jpg'],
+                ['Farjana Khatun', 'Annotator & QC Specialist', 'farjana-khatun.jpg'],
+                ['Harshawardhan Dipak Bharane', 'Annotator & QC Specialist', 'harshawardhan-dipak-bharane.jpg'],
+                ['Hetvi Gadhiya', 'Annotator & QC Specialist', 'hetvi-gadhiya.jpg'],
+                ['Koushik Biswas', 'Annotator & QC Specialist', 'koushik-biswas.jpg'],
+                ['Niharika Kamal', 'Annotator & QC Specialist', 'niharika-kamal.jpg'],
+                ['Nishanta Kakati', 'Annotator & QC Specialist', 'nishanta-kakati.jpg'],
+                ['Nikky Jain D', 'Annotator & QC Specialist', 'nikky-jain-d.jpg'],
+                ['Nuktha Khan', 'Annotator & QC Specialist', 'nuktha-khan.jpg'],
+                ['Sameer Kalandar Attar', 'Annotator & QC Specialist', 'sameer-kalandar-attar.jpg'],
+                ['Saqib Ahmad Dar', 'Annotator & QC Specialist', 'saqib-ahmad-dar.jpg'],
+                ['Safine Yeasmine', 'Annotator & QC Specialist', 'safine-yeasmine.jpg'],
+                ['Somitro Narzary', 'Annotator & QC Specialist', 'somitro-narzary.jpg'],
+                ['Zahoor Ahmad', 'Annotator & QC Specialist', 'zahoor-ahmad.jpg'],
+                ['Abhi Jadhav', 'Annotator & QC Specialist', 'abhi-jadhav.jpg'],
+                ['Ansari', 'Annotator & QC Specialist', 'ansari.jpg'],
+                ['Hemangi', 'Annotator & QC Specialist', 'hemangi.jpg'],
+                ['Irfan Alam', 'Annotator & QC Specialist', 'irfan-alam.jpg'],
+            ];
+
+            foreach ($teamRoster as $idx => [$tName, $tRole, $tImg]) {
+                TeamMember::create([
+                    'name' => $tName,
+                    'role' => $tRole,
+                    'type' => 'our_team',
+                    'image' => $tImg,
+                    'bio' => 'Multilingual AI data annotation, audio/video collection & quality specialist at Remote Ghar AI.',
+                    'sort_order' => $idx + 1,
+                    'is_active' => true,
+                ]);
             }
         }
     }

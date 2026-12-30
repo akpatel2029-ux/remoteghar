@@ -46,6 +46,7 @@ Route::post('/feedback', [PublicController::class, 'storeFeedback'])->name('feed
 Route::post('/vendor-apply', [PublicController::class, 'storeVendor'])->name('vendor.store');
 Route::post('/subscribe-updates', [PublicController::class, 'storeSubscribe'])->name('subscribe.store');
 Route::get('/api/search', [PublicController::class, 'search'])->name('api.search');
+Route::post('/api/chatbot', [PublicController::class, 'chatbot'])->name('api.chatbot');
 Route::get('/media/{filename}', [PublicController::class, 'media'])->name('media.show');
 
 // Trainer & User Authentication
@@ -91,6 +92,12 @@ Route::match(['get', 'post'], '/vendor/logout', [VendorController::class, 'logou
 Route::get('/vendor/panel', [VendorController::class, 'panel'])->name('vendor.panel');
 Route::post('/vendor/profile', [VendorController::class, 'updateProfile'])->name('vendor.profile.update');
 Route::post('/vendor/password', [VendorController::class, 'changePassword'])->name('vendor.password.update');
+Route::post('/vendor/team-members', [VendorController::class, 'storeTeamMember'])->name('vendor.team.store');
+Route::put('/vendor/team-members/{teamMember}', [VendorController::class, 'updateTeamMember'])->name('vendor.team.update');
+Route::delete('/vendor/team-members/{teamMember}', [VendorController::class, 'deleteTeamMember'])->name('vendor.team.delete');
+Route::post('/vendor/work-entries', [VendorController::class, 'storeWorkEntry'])->name('vendor.work.store');
+Route::put('/vendor/work-entries/{workEntry}', [VendorController::class, 'updateWorkEntry'])->name('vendor.work.update');
+Route::delete('/vendor/work-entries/{workEntry}', [VendorController::class, 'deleteWorkEntry'])->name('vendor.work.delete');
 
 // HR Department Panel (/hr)
 Route::prefix('hr')->name('hr.')->group(function () {
@@ -142,6 +149,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // Vendors
     Route::put('/vendors/{vendor}', [AdminController::class, 'updateVendor'])->name('vendors.update');
     Route::delete('/vendors/{vendor}', [AdminController::class, 'deleteVendor'])->name('vendors.delete');
+    Route::put('/vendor-work/{workEntry}', [AdminController::class, 'updateVendorWork'])->name('vendor-work.update');
 
     // Subscribers, Excel Data Export & Google Sheets Sync
     Route::get('/subscribers/export', [AdminController::class, 'exportSubscribers'])->name('subscribers.export');

@@ -20,6 +20,8 @@ use App\Models\TeamMember;
 use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
+use App\Models\VendorTeamMember;
+use App\Models\VendorWorkEntry;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -145,6 +147,8 @@ class GoogleSheetSyncService
             'Leads' => Lead::orderBy('id')->get()->map(fn ($l) => self::formatLeadRow($l))->values()->all(),
             'MailLogs' => MailLog::orderBy('id')->get()->map(fn ($m) => self::formatMailLogRow($m))->values()->all(),
             'PaymentDetails' => PaymentDetail::orderBy('id')->get()->map(fn ($p) => self::formatPaymentDetailRow($p))->values()->all(),
+            'VendorTeamMembers' => VendorTeamMember::orderBy('id')->get()->map(fn ($m) => self::formatVendorTeamMemberRow($m))->values()->all(),
+            'VendorWorkEntries' => VendorWorkEntry::orderBy('id')->get()->map(fn ($w) => self::formatVendorWorkEntryRow($w))->values()->all(),
         ];
 
         try {
@@ -156,7 +160,7 @@ class GoogleSheetSyncService
             if ($response->successful()) {
                 $json = $response->json();
                 if (is_array($json) && ($json['status'] ?? '') === 'ok') {
-                    return ['ok' => true, 'message' => 'All 18 database tables synced to Google Sheet successfully!'];
+                    return ['ok' => true, 'message' => 'All 20 database tables synced to Google Sheet successfully!'];
                 }
                 if (str_contains($response->body(), 'accounts.google.com')) {
                     return ['ok' => false, 'message' => 'Google Apps Script requires login. Set Web App access to "Anyone".'];
@@ -233,6 +237,7 @@ class GoogleSheetSyncService
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
             'Leads', 'MailLogs', 'PaymentDetails',
+            'VendorTeamMembers', 'VendorWorkEntries',
         ];
 
         $data = [];
@@ -657,6 +662,51 @@ class GoogleSheetSyncService
             $counts['PaymentDetails']++;
         }
 
+        $counts['VendorTeamMembers'] = 0;
+        foreach ($d['VendorTeamMembers'] ?? [] as $row) {
+            if (empty($row[1]) || empty($row[2])) continue;
+            VendorTeamMember::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'vendor_user_id' => (int) $row[1],
+                    'name' => $row[2],
+                    'phone' => $row[3] ?: null,
+                    'email' => $row[4] ?: null,
+                    'role' => $row[5] ?: null,
+                    'skills' => $row[6] ?: null,
+                    'upi_id' => $row[7] ?: null,
+                    'bank_account' => $row[8] ?: null,
+                    'ifsc_code' => $row[9] ?: null,
+                    'is_active' => ($row[10] ?? 'Yes') === 'Yes',
+                ]
+            );
+            $counts['VendorTeamMembers']++;
+        }
+
+        $counts['VendorWorkEntries'] = 0;
+        foreach ($d['VendorWorkEntries'] ?? [] as $row) {
+            if (empty($row[1]) || empty($row[4]) || empty($row[6])) continue;
+            VendorWorkEntry::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'vendor_user_id' => (int) $row[1],
+                    'vendor_team_member_id' => !empty($row[2]) ? (int) $row[2] : null,
+                    'project_id' => !empty($row[3]) ? (int) $row[3] : null,
+                    'worker_name' => $row[4],
+                    'worker_upi' => $row[5] ?: null,
+                    'work_title' => $row[6],
+                    'work_data' => $row[7] ?: null,
+                    'work_date' => !empty($row[8]) ? $row[8] : null,
+                    'amount' => (float) ($row[9] ?: 0),
+                    'payment_status' => in_array($row[10] ?? '', ['due', 'done', 'failed']) ? $row[10] : 'due',
+                    'utr_ref' => $row[11] ?: null,
+                    'paid_at' => !empty($row[12]) ? $row[12] : null,
+                    'notes' => $row[13] ?: null,
+                ]
+            );
+            $counts['VendorWorkEntries']++;
+        }
+
         return $counts;
     }
 
@@ -991,6 +1041,45 @@ class GoogleSheetSyncService
             $f->message,
             $f->is_approved ? 'Yes' : 'No',
             optional($f->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatVendorTeamMemberRow(VendorTeamMember $m): array
+    {
+        return [
+            $m->id,
+            $m->vendor_user_id,
+            $m->name,
+            $m->phone ?? '',
+            $m->email ?? '',
+            $m->role ?? '',
+            $m->skills ?? '',
+            $m->upi_id ?? '',
+            $m->bank_account ?? '',
+            $m->ifsc_code ?? '',
+            $m->is_active ? 'Yes' : 'No',
+            optional($m->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatVendorWorkEntryRow(VendorWorkEntry $w): array
+    {
+        return [
+            $w->id,
+            $w->vendor_user_id,
+            $w->vendor_team_member_id ?? '',
+            $w->project_id ?? '',
+            $w->worker_name,
+            $w->worker_upi ?? '',
+            $w->work_title,
+            $w->work_data ?? '',
+            optional($w->work_date)->format('Y-m-d') ?? '',
+            number_format((float) ($w->amount ?? 0), 2, '.', ''),
+            $w->payment_status ?? 'due',
+            $w->utr_ref ?? '',
+            optional($w->paid_at)->toDateTimeString() ?? '',
+            $w->notes ?? '',
+            optional($w->created_at)->toDateTimeString(),
         ];
     }
 }

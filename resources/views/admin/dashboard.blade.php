@@ -64,6 +64,18 @@
                     @endif
                 </button>
             @endforeach
+            <div class="pt-3 mt-2 border-t border-white/10 space-y-1.5">
+                <div class="px-3 py-1 text-[10px] uppercase tracking-widest text-amber-300">Website Tech Support</div>
+                <a href="mailto:arpitkpatel2025@gmail.com?subject=Remote%20Ghar%20AI%20Website%20Support"
+                   class="block w-full text-left px-3.5 py-2 rounded-xl bg-[#0b1f3a]/80 border border-white/15 text-white/85 hover:border-[#0ea5e9] hover:text-white transition-colors">
+                    ✉ Mail Tech Support
+                </a>
+                <a href="https://wa.me/919879146009?text=Hello%2C%20I%20need%20support%20regarding%20the%20Remote%20Ghar%20AI%20website."
+                   target="_blank" rel="noopener"
+                   class="block w-full text-left px-3.5 py-2 rounded-xl bg-emerald-600/20 border border-emerald-400/35 text-emerald-300 hover:bg-emerald-600 hover:text-white transition-colors">
+                    💬 WhatsApp Support ↗
+                </a>
+            </div>
         </aside>
 
         <div class="min-w-0 space-y-6">
@@ -354,11 +366,11 @@
             </div>
 
             {{-- 5. VENDORS TAB --}}
-            <div id="admin-tab-vendors" class="admin-tab-panel hidden rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+            <div id="admin-tab-vendors" class="admin-tab-panel hidden rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="font-mono font-bold text-lg text-white">Vendor Applications ({{ $vendors->count() }})</h2>
-                        <p class="text-xs text-white/60">Approve vendors, assign projects, and set their vendor login password.</p>
+                        <h2 class="font-mono font-bold text-lg text-white">Vendor Applications, Work &amp; QR Payouts ({{ $vendors->count() }})</h2>
+                        <p class="text-xs text-white/60">Approve vendors, view their UPI &amp; bank details, track total work done, and generate UPI QR codes.</p>
                     </div>
                 </div>
                 <div class="space-y-3">
@@ -366,19 +378,62 @@
                         @php
                             $vWa = preg_replace('/\D+/', '', $v->whatsapp);
                             $vWaUrl = 'https://wa.me/' . (strlen($vWa) === 10 ? '91' . $vWa : $vWa);
+                            $vUser = ($vendorUsersByEmail ?? collect())->get(strtolower(trim((string) $v->email)));
+                            $vWorkRows = $vUser ? ($vendorWorkEntries ?? collect())->where('vendor_user_id', $vUser->id) : collect();
+                            $vTeamCount = $vUser ? ($vendorTeamMembers ?? collect())->where('vendor_user_id', $vUser->id)->count() : 0;
+                            $vTotalAmt = (float) $vWorkRows->sum('amount');
+                            $vDoneAmt = (float) $vWorkRows->where('payment_status', 'done')->sum('amount');
+                            $vDueAmt = (float) $vWorkRows->where('payment_status', 'due')->sum('amount');
+                            $vUpi = $vUser->upi_id ?? $v->upi_id;
+                            $vBank = $vUser->bank_account ?? $v->bank_account;
+                            $vIfsc = $vUser->ifsc_code ?? $v->ifsc_code;
+                            $vBankName = $vUser->bank_name ?? $v->bank_name;
+                            $vHolder = $vUser->account_holder_name ?? $v->account_holder_name;
                         @endphp
-                        <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 text-xs">
+                        <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 text-xs space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <strong class="text-white text-sm">{{ $v->name }}</strong>
-                                <span class="font-mono text-[10px] uppercase px-2.5 py-0.5 rounded-full {{ $v->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($v->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300') }}">
-                                    {{ $v->status }}
-                                </span>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if($vUser)
+                                        <span class="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-[#0ea5e9]/15 text-[#38bdf8]">
+                                            Team: {{ $vTeamCount }} · Work Entries: {{ $vWorkRows->count() }}
+                                        </span>
+                                    @endif
+                                    <span class="font-mono text-[10px] uppercase px-2.5 py-0.5 rounded-full {{ $v->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($v->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300') }}">
+                                        {{ $v->status }}
+                                    </span>
+                                </div>
                             </div>
-                            <div class="text-white/70 mt-1">
+                            <div class="text-white/70">
                                 Email: {{ $v->email }} · WhatsApp: <strong class="text-white">{{ $v->whatsapp }}</strong> · Team Size: <strong class="text-white">{{ $v->team_size }}</strong>
                             </div>
-                            @if($v->message)<p class="mt-1.5 text-white/65">{{ $v->message }}</p>@endif
-                            <form method="POST" action="{{ route('admin.vendors.update', $v) }}" class="mt-3 space-y-2">
+                            <div class="rounded-lg bg-[#102a43]/70 border border-white/10 p-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div class="text-white/80">
+                                    UPI: <strong class="text-emerald-300">{{ $vUpi ?: 'Not set' }}</strong>
+                                    @if($vBank) · Bank: <strong class="text-white">{{ $vBankName ? $vBankName . ' · ' : '' }}{{ $vBank }}</strong> ({{ $vIfsc ?: 'No IFSC' }})@endif
+                                    @if($vHolder) · Holder: {{ $vHolder }}@endif
+                                </div>
+                                @if($vUpi)
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="number" step="0.01" min="1" id="admin-v-qr-amt-{{ $v->id }}" value="{{ $vDueAmt > 0 ? number_format($vDueAmt, 2, '.', '') : '' }}"
+                                               placeholder="Amount ₹" class="w-24 rounded-lg bg-[#0b1f3a] border border-white/20 px-2 py-1 text-white font-mono text-[11px]">
+                                        <button type="button"
+                                                onclick="openAdminVendorQr(@js($vUpi), @js($v->name), document.getElementById('admin-v-qr-amt-{{ $v->id }}').value, 'Vendor Payout')"
+                                                class="px-3 py-1 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">
+                                            Generate QR
+                                        </button>
+                                    </div>
+                                @endif
+                            </div>
+                            @if($vUser && $vWorkRows->count() > 0)
+                                <div class="grid grid-cols-3 gap-2 font-mono text-[11px]">
+                                    <div class="rounded-lg bg-[#102a43] px-3 py-1.5 border border-white/10">Total Work: <strong class="text-white">₹{{ number_format($vTotalAmt, 0) }}</strong></div>
+                                    <div class="rounded-lg bg-[#102a43] px-3 py-1.5 border border-emerald-400/20">Done: <strong class="text-emerald-300">₹{{ number_format($vDoneAmt, 0) }}</strong></div>
+                                    <div class="rounded-lg bg-[#102a43] px-3 py-1.5 border border-amber-400/20">Due: <strong class="text-amber-300">₹{{ number_format($vDueAmt, 0) }}</strong></div>
+                                </div>
+                            @endif
+                            @if($v->message)<p class="text-white/65">{{ $v->message }}</p>@endif
+                            <form method="POST" action="{{ route('admin.vendors.update', $v) }}" class="mt-2 space-y-2">
                                 @csrf @method('PUT')
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <select name="assigned_project_id" class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1.5 text-white">
@@ -402,6 +457,64 @@
                     @empty
                         <p class="text-xs text-white/50">No vendor applications yet.</p>
                     @endforelse
+                </div>
+
+                {{-- All Vendor Work Entries (Admin View + QR Generator) --}}
+                <div class="pt-5 border-t border-white/10 space-y-3">
+                    <div>
+                        <h3 class="font-mono font-bold text-base text-white">Vendor Work Logs &amp; QR Generator ({{ ($vendorWorkEntries ?? collect())->count() }})</h3>
+                        <p class="text-xs text-white/60">Every work entry logged by approved vendors, with direct UPI QR generation for Admin.</p>
+                    </div>
+                    <div class="space-y-2.5 text-xs">
+                        @forelse($vendorWorkEntries ?? [] as $vwe)
+                            @php
+                                $vweBadge = match($vwe->payment_status) {
+                                    'done' => 'bg-emerald-500/20 text-emerald-300',
+                                    'failed' => 'bg-rose-500/20 text-rose-300',
+                                    default => 'bg-amber-500/20 text-amber-300',
+                                };
+                                $qrUpi = $vwe->worker_upi ?: ($vwe->vendor?->upi_id ?? '');
+                            @endphp
+                            <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                <div class="space-y-0.5">
+                                    <div class="font-mono font-bold text-white">
+                                        {{ $vwe->work_title }}
+                                        <span class="ml-1.5 px-2 py-0.5 rounded-full text-[10px] uppercase {{ $vweBadge }}">{{ strtoupper($vwe->payment_status) }}</span>
+                                    </div>
+                                    <div class="text-white/70">
+                                        Vendor: <strong class="text-[#38bdf8]">{{ $vwe->vendor?->name ?? 'Vendor' }}</strong>
+                                        · Worker: <strong class="text-white">{{ $vwe->worker_name }}</strong>
+                                        · UPI: <strong class="text-emerald-300">{{ $qrUpi ?: 'N/A' }}</strong>
+                                        @if($vwe->work_date) · {{ $vwe->work_date->format('d M Y') }}@endif
+                                    </div>
+                                    @if($vwe->work_data)
+                                        <div class="text-white/55">{{ $vwe->work_data }}</div>
+                                    @endif
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 font-mono">
+                                    <span class="text-sm font-bold text-white mr-1">₹{{ number_format((float) $vwe->amount, 2) }}</span>
+                                    @if($qrUpi && (float) $vwe->amount > 0)
+                                        <button type="button"
+                                                onclick="openAdminVendorQr(@js($qrUpi), @js($vwe->worker_name), '{{ number_format((float) $vwe->amount, 2, '.', '') }}', @js($vwe->work_title))"
+                                                class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white text-[11px]">
+                                            QR (₹{{ number_format((float) $vwe->amount, 0) }})
+                                        </button>
+                                    @endif
+                                    <form method="POST" action="{{ route('admin.vendor-work.update', $vwe) }}" class="flex items-center gap-1.5">
+                                        @csrf @method('PUT')
+                                        <select name="payment_status" class="rounded-lg bg-[#102a43] border border-white/20 px-2 py-1 text-white text-[11px]">
+                                            <option value="due" {{ $vwe->payment_status === 'due' ? 'selected' : '' }}>DUE</option>
+                                            <option value="done" {{ $vwe->payment_status === 'done' ? 'selected' : '' }}>DONE</option>
+                                            <option value="failed" {{ $vwe->payment_status === 'failed' ? 'selected' : '' }}>FAILED</option>
+                                        </select>
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px]">Save</button>
+                                    </form>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-xs text-white/50">No vendor work entries logged yet.</p>
+                        @endforelse
+                    </div>
                 </div>
             </div>
 
@@ -786,6 +899,61 @@
 @endsection
 
 @push('scripts')
+<div id="admin-qr-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAdminQrModal()">
+    <div class="w-full max-w-sm rounded-3xl border border-[#0ea5e9]/40 bg-[#102a43] p-6 text-center space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-[#38bdf8]">Admin UPI Payment QR</span>
+            <button type="button" onclick="closeAdminQrModal()" class="text-white/60 hover:text-white text-lg leading-none">&times;</button>
+        </div>
+        <h3 id="admin-qr-title" class="font-mono font-bold text-base text-white"></h3>
+        <div id="admin-qr-canvas" class="mx-auto w-56 h-56 rounded-2xl bg-white p-3 flex items-center justify-center"></div>
+        <div id="admin-qr-details" class="text-xs font-mono text-white/80 space-y-1"></div>
+        <a id="admin-qr-upi-link" href="#" class="rg-pill-btn w-full py-2.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
+            Open UPI App to Pay ↗
+        </a>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+    function openAdminVendorQr(upi, name, amount, note) {
+        const amt = parseFloat(amount || '0');
+        if (!upi) { alert('UPI ID not set.'); return; }
+        const params = new URLSearchParams({
+            pa: upi,
+            pn: name || 'Remote Ghar AI Vendor',
+            cu: 'INR',
+            tn: (note || 'Vendor Payout').slice(0, 50)
+        });
+        if (amt > 0) params.set('am', amt.toFixed(2));
+        const upiUrl = 'upi://pay?' + params.toString();
+
+        document.getElementById('admin-qr-title').textContent = (name || 'Vendor') + (amt > 0 ? ' · ₹' + amt.toFixed(2) : '');
+        const box = document.getElementById('admin-qr-canvas');
+        box.innerHTML = '';
+        if (window.QRCode && typeof window.QRCode.toCanvas === 'function') {
+            const canvas = document.createElement('canvas');
+            window.QRCode.toCanvas(canvas, upiUrl, { width: 200, margin: 1 }, function (err) {
+                if (err) {
+                    const img = document.createElement('img');
+                    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(upiUrl);
+                    box.appendChild(img);
+                } else {
+                    box.appendChild(canvas);
+                }
+            });
+        } else {
+            const img = document.createElement('img');
+            img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(upiUrl);
+            box.appendChild(img);
+        }
+        document.getElementById('admin-qr-details').innerHTML = '<div>UPI: <span class="text-emerald-300">' + upi + '</span></div>';
+        document.getElementById('admin-qr-upi-link').href = upiUrl;
+        document.getElementById('admin-qr-modal').classList.remove('hidden');
+    }
+    function closeAdminQrModal() {
+        document.getElementById('admin-qr-modal').classList.add('hidden');
+    }
+</script>
 <script>
     function showAdminTab(key) {
         const panel = document.getElementById('admin-tab-' + key);

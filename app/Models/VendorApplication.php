@@ -18,6 +18,10 @@ class VendorApplication extends Model
         'admin_note',
         'assigned_project_id',
         'upi_id',
+        'bank_account',
+        'ifsc_code',
+        'account_holder_name',
+        'bank_name',
     ];
 
     public function assignedProject()

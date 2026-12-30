@@ -629,6 +629,126 @@ class PublicController extends Controller
         return response()->json(['results' => array_slice($results, 0, 8)]);
     }
 
+    public function chatbot(Request $request): JsonResponse
+    {
+        $raw = trim((string) $request->input('message', ''));
+        $msg = strtolower($raw);
+
+        $liveProjects = Project::whereIn('status', ['available', 'in_progress', 'upcoming'])
+            ->orderByRaw("CASE status WHEN 'available' THEN 1 WHEN 'in_progress' THEN 2 ELSE 3 END")
+            ->take(5)
+            ->get();
+
+        // Check if user pasted an email to check certificate status
+        if (filter_var($raw, FILTER_VALIDATE_EMAIL)) {
+            $cert = Certification::whereRaw('LOWER(applicant_email) = ?', [strtolower($raw)])->latest()->first();
+            if ($cert) {
+                $actions = [['label' => 'Open Certification Page ↗', 'url' => route('certification'), 'primary' => true]];
+                if ($cert->status === 'approved') {
+                    $actions[] = ['label' => 'Download Certificate ↓', 'url' => route('certification.download', $cert), 'primary' => false];
+                }
+                return response()->json([
+                    'reply' => "Certificate found for **{$cert->applicant_name}** ({$cert->level} · {$cert->language}):\n• Status: **" . strtoupper($cert->status) . "**\n• Code: `{$cert->certificate_code}`",
+                    'actions' => $actions,
+                ]);
+            }
+            return response()->json([
+                'reply' => "No certificate application found for `{$raw}` yet. You can apply for your AI Trainer Certificate in under 2 minutes!",
+                'actions' => [
+                    ['label' => 'Apply for Certificate →', 'url' => route('certification'), 'primary' => true],
+                    ['label' => 'Live Chat with Agent', 'url' => route('live-chat'), 'primary' => false],
+                ],
+            ]);
+        }
+
+        // Live Chat / Agent / Support intent (checked before generic "live" projects)
+        if (preg_match('/agent|human|live chat|support|help|call|talk|whatsapp|contact|issue/', $msg)) {
+            return response()->json([
+                'reply' => "You can connect directly with our **Live Support Agent** on the Live Chat page (real-time ticket + instant reply) or reach us on WhatsApp.",
+                'actions' => [
+                    ['label' => 'Open Live Chat with Agent →', 'url' => route('live-chat'), 'primary' => true],
+                    ['label' => 'Contact Us', 'url' => route('contact'), 'primary' => false],
+                ],
+            ]);
+        }
+
+        // Live Projects intent
+        if (preg_match('/project|work|job|task|kaam|earning|rate|available|live/', $msg)) {
+            if ($liveProjects->isEmpty()) {
+                $reply = "Right now new multilingual AI projects are being onboarded. You can register as a trainer or check back on the Projects page.";
+            } else {
+                $lines = ["Here are our **Live AI Projects** ({$liveProjects->count()} active):"];
+                foreach ($liveProjects as $p) {
+                    $rate = number_format((float) ($p->task_rate ?? 50), 0);
+                    $lines[] = "• **{$p->title}** ({$p->language}) — ₹{$rate}/task [" . strtoupper($p->status) . "]";
+                }
+                $reply = implode("\n", $lines);
+            }
+
+            $actions = [['label' => 'View All Live Projects →', 'url' => route('projects.index'), 'primary' => true]];
+            if ($liveProjects->first()) {
+                $actions[] = ['label' => 'Open Top Project ↗', 'url' => route('projects.show', $liveProjects->first()), 'primary' => false];
+            }
+            $actions[] = ['label' => 'Live Chat with Agent', 'url' => route('live-chat'), 'primary' => false];
+
+            return response()->json(['reply' => $reply, 'actions' => $actions]);
+        }
+
+        // Certificate intent
+        if (preg_match('/cert|certificate|badge|verify|diploma|praman/', $msg)) {
+            return response()->json([
+                'reply' => "**Remote Ghar AI Certification**:\n1. Open the Get Certificate page and submit your details & language skill.\n2. Admin reviews and approves your certificate.\n3. Download your verified PDF Certificate anytime!\n\n*Tip: Type your email address here to check your certificate status instantly.*",
+                'actions' => [
+                    ['label' => 'Get Certificate Now →', 'url' => route('certification'), 'primary' => true],
+                    ['label' => 'Live Chat with Agent', 'url' => route('live-chat'), 'primary' => false],
+                ],
+            ]);
+        }
+
+        // Vendor intent
+        if (preg_match('/vendor|agency|team|partner|qr/', $msg)) {
+            return response()->json([
+                'reply' => "**Vendor & Agency Partners**:\nApply as a Vendor with your team size. Once approved by Admin, your **Vendor Panel** unlocks with:\n• My Team Members & UPI details\n• Work Data & Amount logging\n• Instant UPI QR Code generation\n• Due / Done / Failed payment tracking",
+                'actions' => [
+                    ['label' => 'Apply as Vendor →', 'url' => route('vendor'), 'primary' => true],
+                    ['label' => 'Vendor Panel Login', 'url' => route('vendor.login'), 'primary' => false],
+                ],
+            ]);
+        }
+
+        // Payout / UPI intent
+        if (preg_match('/pay|upi|bank|money|payout|withdraw|salary|baki|due/', $msg)) {
+            return response()->json([
+                'reply' => "**Payouts & UPI**:\nAll trainer & vendor payouts are settled via **Bank-to-Bank (IMPS/NEFT) or UPI**. You can submit or update your payment details anytime.",
+                'actions' => [
+                    ['label' => 'Submit Payment Details →', 'url' => route('payment-details.form'), 'primary' => true],
+                    ['label' => 'Trainer Dashboard', 'url' => route('login'), 'primary' => false],
+                ],
+            ]);
+        }
+
+        // Team intent
+        if (preg_match('/who|team|member|people|floor/', $msg)) {
+            $teamCount = TeamMember::where('is_active', true)->count();
+            return response()->json([
+                'reply' => "Meet our floor of **500+ annotators and QC specialists** across 26 languages ({$teamCount} featured team members on our Team page)!",
+                'actions' => [
+                    ['label' => 'Meet Your Team →', 'url' => route('team'), 'primary' => true],
+                ],
+            ]);
+        }
+
+        // Default intelligent response
+        return response()->json([
+            'reply' => "Welcome to **Remote Ghar AI**! I can help you with:\n• **Live Projects** ({$liveProjects->count()} open right now)\n• **Get Certificate** & status check (just paste your email)\n• **Live Chat with Agent**\n• **Vendor Program & Payouts**",
+            'actions' => [
+                ['label' => '🚀 Live Projects', 'url' => route('projects.index'), 'primary' => true],
+                ['label' => '🎓 Get Certificate', 'url' => route('certification'), 'primary' => false],
+                ['label' => '💬 Live Chat with Agent', 'url' => route('live-chat'), 'primary' => false],
+            ],
+        ]);
+    }
+
     public function faq(): View
     {
         return view('pages.faq', $this->sharedData());

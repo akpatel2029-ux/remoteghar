@@ -556,6 +556,7 @@
             draw();
         })();
     </script>
+    @include('partials.ai-chatbot')
     @stack('scripts')
 </body>
 </html>

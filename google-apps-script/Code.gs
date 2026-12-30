@@ -82,6 +82,12 @@ const SHEET_SCHEMAS = {
   ],
   PaymentDetails: [
     'ID', 'Name', 'Email', 'WhatsApp', 'UPI ID', 'Bank Account', 'IFSC Code', 'Project Name', 'Notes', 'Status', 'Admin Note', 'Created At'
+  ],
+  VendorTeamMembers: [
+    'ID', 'Vendor User ID', 'Name', 'Phone', 'Email', 'Role', 'Skills', 'UPI ID', 'Bank Account', 'IFSC Code', 'Active', 'Created At'
+  ],
+  VendorWorkEntries: [
+    'ID', 'Vendor User ID', 'Team Member ID', 'Project ID', 'Worker Name', 'Worker UPI', 'Work Title', 'Work Data', 'Work Date', 'Amount', 'Payment Status', 'UTR Ref', 'Paid At', 'Notes', 'Created At'
   ]
 };
 
