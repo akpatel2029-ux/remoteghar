@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Keyless built-in ASR engine using ffmpeg + faster-whisper (CTranslate2, CPU int8).
-Converts any audio/video extension to 16kHz mono WAV via ffmpeg first, then transcribes.
+Keyless built-in ASR engine using ffmpeg + wave + numpy + faster-whisper (CTranslate2, CPU int8).
+Converts any audio/video extension to 16kHz mono PCM WAV via ffmpeg, then reads raw samples with
+Python's built-in wave + numpy so PyAV (av.open) is completely bypassed.
 """
 import json
 import os
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
 
 
 def convert_to_wav(input_path: str, wav_path: str) -> None:
@@ -29,6 +31,15 @@ def convert_to_wav(input_path: str, wav_path: str) -> None:
     proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     if proc.returncode != 0 or not os.path.isfile(wav_path) or os.path.getsize(wav_path) == 0:
         raise RuntimeError(f"ffmpeg conversion failed: {(proc.stderr or '')[-400:]}")
+
+
+def load_wav_as_float32(wav_path: str):
+    import numpy as np
+
+    with wave.open(wav_path, "rb") as wf:
+        frames = wf.readframes(wf.getnframes())
+    audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+    return audio
 
 
 def main() -> int:
@@ -52,12 +63,14 @@ def main() -> int:
         fd, tmp_wav = tempfile.mkstemp(suffix=".wav")
         os.close(fd)
         convert_to_wav(audio_path, tmp_wav)
+        audio_array = load_wav_as_float32(tmp_wav)
+        duration = round(float(len(audio_array)) / 16000.0, 2)
 
         model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=2)
 
         try:
             segments_iter, info = model.transcribe(
-                tmp_wav,
+                audio_array,
                 language=lang_code,
                 vad_filter=True,
                 beam_size=5,
@@ -65,7 +78,7 @@ def main() -> int:
             raw_segments = list(segments_iter)
         except Exception:
             segments_iter, info = model.transcribe(
-                tmp_wav,
+                audio_array,
                 language=lang_code,
                 vad_filter=False,
                 beam_size=3,
@@ -85,7 +98,9 @@ def main() -> int:
                 "text": text,
             })
 
-        duration = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
+        if duration <= 0:
+            duration = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
+
         elapsed = round(time.monotonic() - started, 2)
         print(json.dumps({
             "duration": duration,
