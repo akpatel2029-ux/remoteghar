@@ -20,6 +20,7 @@ use App\Models\Subscriber;
 use App\Models\TaskAssignment;
 use App\Models\TeamMember;
 use App\Models\TranscriptionJob;
+use App\Models\TranscriptionTask;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Models\VendorTeamMember;
@@ -110,6 +111,7 @@ class AdminController extends Controller
         ];
         $recentMailLogs = (clone $mailQuery)->latest()->take(20)->get();
         $transcriptionJobs = TranscriptionJob::latest()->take(50)->get();
+        $transcriptionTasks = TranscriptionTask::with(['job', 'assignedUser'])->latest()->take(100)->get();
         $transcriptionProviders = AudioTranscriptionService::getProviderStatus();
 
         return view('admin.dashboard', compact(
@@ -135,6 +137,7 @@ class AdminController extends Controller
             'mailStats',
             'recentMailLogs',
             'transcriptionJobs',
+            'transcriptionTasks',
             'transcriptionProviders'
         ));
     }
@@ -1050,6 +1053,148 @@ class AdminController extends Controller
             'Content-Type' => 'application/json; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="' . $safeId . '.json"',
         ]);
+    }
+
+    public function allotTranscription(Request $request, TranscriptionJob $transcriptionJob): JsonResponse|RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'hourly_rate' => ['required', 'numeric', 'min:1', 'max:100000'],
+            'assigned_user_id' => ['nullable', 'exists:users,id'],
+            'segment_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $segments = is_array($transcriptionJob->segments_json) ? $transcriptionJob->segments_json : [];
+        if (empty($segments)) {
+            if ($request->expectsJson()) {
+                return response()->json(['ok' => false, 'message' => 'No segments available to allot.'], 422);
+            }
+            return back()->withErrors(['transcription' => 'No segments available to allot.']);
+        }
+
+        $targetSegmentId = $validated['segment_id'] ?? null;
+        if ($targetSegmentId !== null) {
+            $segments = array_values(array_filter($segments, fn ($s) => (int) ($s['segment_id'] ?? 0) === (int) $targetSegmentId));
+        }
+
+        $hourlyRate = (float) $validated['hourly_rate'];
+        $assignedUserId = !empty($validated['assigned_user_id']) ? (int) $validated['assigned_user_id'] : null;
+        $batchToken = Str::random(24);
+        $createdTasks = [];
+
+        foreach ($segments as $seg) {
+            $segId = (int) ($seg['segment_id'] ?? 1);
+            $start = (float) ($seg['start'] ?? 0);
+            $end = (float) ($seg['end'] ?? $start);
+            $dur = max(0.01, round($end - $start, 2));
+            $earned = TranscriptionTask::calculateSegmentAmount($dur, $hourlyRate);
+
+            $task = TranscriptionTask::updateOrCreate(
+                [
+                    'transcription_job_id' => $transcriptionJob->id,
+                    'segment_id' => $segId,
+                ],
+                [
+                    'start' => $start,
+                    'end' => $end,
+                    'duration_seconds' => $dur,
+                    'speaker_id' => (string) ($seg['speaker_id'] ?? 'speaker_1'),
+                    'original_text' => (string) ($seg['text'] ?? ''),
+                    'tags_json' => is_array($seg['tags'] ?? null) ? $seg['tags'] : ['speech'],
+                    'hourly_rate' => $hourlyRate,
+                    'earned_amount' => $earned,
+                    'assigned_user_id' => $assignedUserId,
+                    'share_token' => $batchToken,
+                    'status' => $assignedUserId ? 'assigned' : 'open',
+                ]
+            );
+            $createdTasks[] = $task;
+        }
+
+        if (!app()->runningUnitTests()) {
+            try {
+                GoogleSheetSyncService::syncFullDatabase();
+            } catch (\Throwable $e) {
+                Log::debug('Google Sheet sync after allot skipped: ' . $e->getMessage());
+            }
+        }
+
+        $shareUrl = route('transcription-tasks.share', $batchToken);
+        $msg = count($createdTasks) . " segment task(s) allotted at ₹{$hourlyRate}/hr. Share link: {$shareUrl}";
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'notice' => $msg,
+                'share_url' => $shareUrl,
+                'tasks_count' => count($createdTasks),
+            ]);
+        }
+
+        return back()->with('success', $msg);
+    }
+
+    public function reviewTranscriptionTask(Request $request, TranscriptionTask $transcriptionTask): RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'action' => ['required', 'in:approve,reject'],
+            'admin_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        if ($validated['action'] === 'approve') {
+            $transcriptionTask->update([
+                'status' => 'approved',
+                'admin_notes' => $validated['admin_notes'] ?? null,
+                'reviewed_at' => now(),
+            ]);
+
+            // Update parent TranscriptionJob's segment text with the approved fix
+            $job = $transcriptionTask->job;
+            if ($job && $transcriptionTask->corrected_text) {
+                $segments = is_array($job->segments_json) ? $job->segments_json : [];
+                foreach ($segments as &$seg) {
+                    if ((int) ($seg['segment_id'] ?? 0) === (int) $transcriptionTask->segment_id) {
+                        $seg['text'] = $transcriptionTask->corrected_text;
+                        if (is_array($transcriptionTask->corrected_tags_json) && !empty($transcriptionTask->corrected_tags_json)) {
+                            $seg['tags'] = $transcriptionTask->corrected_tags_json;
+                        }
+                        break;
+                    }
+                }
+                unset($seg);
+
+                $resultJson = [[
+                    'language' => $job->language,
+                    'language_code' => $job->language_code,
+                    'audio_id' => $job->audio_id,
+                    'duration' => round((float) ($job->duration ?? 0), 2),
+                    'segments' => $segments,
+                ]];
+
+                $job->update([
+                    'segments_json' => $segments,
+                    'result_json' => $resultJson,
+                ]);
+            }
+        } else {
+            $transcriptionTask->update([
+                'status' => 'rejected',
+                'admin_notes' => $validated['admin_notes'] ?? 'Please re-check the audio segment and fix again.',
+                'reviewed_at' => now(),
+            ]);
+        }
+
+        if (!app()->runningUnitTests()) {
+            try {
+                GoogleSheetSyncService::syncFullDatabase();
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return back()->with('success', 'Transcription segment task ' . $validated['action'] . 'd.');
     }
 
     public function deleteTranscription(TranscriptionJob $transcriptionJob): JsonResponse|RedirectResponse

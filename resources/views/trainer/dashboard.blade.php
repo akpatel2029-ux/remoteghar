@@ -90,6 +90,78 @@
                 @endforelse
             </div>
 
+            {{-- Transcription Fix Tasks [Annote] --}}
+            <div id="transcription-tasks" class="rounded-2xl border border-amber-400/30 bg-[#102a43] p-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-mono font-bold text-lg text-white">Transcription Fix Tasks [Annote] ({{ ($transcriptionTasks ?? collect())->count() }})</h2>
+                        <p class="text-xs text-white/60">Listen to each audio segment, fix wrong words/script, and earn based on segment duration &amp; hourly rate.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                        Earned: ₹{{ number_format($stats['transcription_earnings'] ?? 0, 2) }}
+                    </span>
+                </div>
+
+                @forelse($transcriptionTasks ?? [] as $tTask)
+                    <div class="rounded-xl border border-white/10 bg-[#0b1f3a] p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                <span class="font-bold text-white">{{ $tTask->job->audio_id ?? ('Audio #' . $tTask->transcription_job_id) }} · Segment #{{ $tTask->segment_id }}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#0ea5e9]/20 text-[#38bdf8]">
+                                    {{ number_format($tTask->start, 2) }}s – {{ number_format($tTask->end, 2) }}s ({{ number_format($tTask->duration_seconds, 2) }}s)
+                                </span>
+                                <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+                                    ₹{{ number_format($tTask->hourly_rate, 0) }}/hr · Earn ₹{{ number_format($tTask->earned_amount, 2) }}
+                                </span>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase {{ $tTask->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($tTask->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-white/10 text-white/80') }}">
+                                {{ $tTask->status }}
+                            </span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3">
+                            <audio id="seg-audio-{{ $tTask->id }}" controls preload="none" class="h-8 max-w-full">
+                                <source src="{{ route('transcription-tasks.audio', $tTask) }}">
+                            </audio>
+                            <button type="button" onclick="playSegmentWindow({{ $tTask->id }}, {{ $tTask->start }}, {{ $tTask->end }})"
+                                    class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">
+                                ▶ Play Segment ({{ number_format($tTask->duration_seconds, 1) }}s)
+                            </button>
+                        </div>
+
+                        <div class="text-xs text-white/75">
+                            <strong>Current Text:</strong> {{ $tTask->original_text }}
+                        </div>
+
+                        @if($tTask->status === 'open' && !$tTask->assigned_user_id)
+                            <form method="POST" action="{{ route('trainer.transcription-tasks.claim', $tTask) }}">
+                                @csrf
+                                <button type="submit" class="rg-pill-btn px-4 py-1.5 text-xs bg-amber-500 text-slate-950 font-bold">
+                                    Claim This {{ number_format($tTask->duration_seconds, 1) }}s Segment →
+                                </button>
+                            </form>
+                        @elseif(in_array($tTask->status, ['assigned', 'rejected', 'open']))
+                            <form method="POST" action="{{ route('trainer.transcription-tasks.submit', $tTask) }}" class="space-y-2">
+                                @csrf
+                                <textarea name="corrected_text" rows="2" required class="w-full rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white"
+                                          placeholder="Write accurate transcription...">{{ old('corrected_text', $tTask->corrected_text ?: $tTask->original_text) }}</textarea>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="text" name="corrected_tags" value="{{ implode(', ', $tTask->corrected_tags_json ?? $tTask->tags_json ?? ['speech']) }}"
+                                           placeholder="Tags: speech, question" class="flex-1 rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white">
+                                    <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                                        Submit Fix (Earn ₹{{ number_format($tTask->earned_amount, 2) }}) →
+                                    </button>
+                                </div>
+                            </form>
+                        @elseif($tTask->corrected_text)
+                            <div class="text-xs text-emerald-300"><strong>Your Fix:</strong> {{ $tTask->corrected_text }}</div>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-xs text-white/55">No transcription segment fix tasks available right now.</p>
+                @endforelse
+            </div>
+
             {{-- Available Projects to Claim --}}
             <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6">
                 <h2 class="font-mono font-bold text-lg text-white mb-4">Available Projects</h2>
@@ -199,3 +271,22 @@
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+    function playSegmentWindow(taskId, startSec, endSec) {
+        const audio = document.getElementById('seg-audio-' + taskId);
+        if (!audio) return;
+        audio.currentTime = Math.max(0, Number(startSec || 0));
+        audio.play();
+        const stopAt = Number(endSec || 0);
+        const onTimeUpdate = () => {
+            if (stopAt > 0 && audio.currentTime >= stopAt) {
+                audio.pause();
+                audio.removeEventListener('timeupdate', onTimeUpdate);
+            }
+        };
+        audio.addEventListener('timeupdate', onTimeUpdate);
+    }
+</script>
+@endpush

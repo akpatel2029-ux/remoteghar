@@ -155,4 +155,70 @@ class TranscriptionAnnoteTest extends TestCase
 
         $this->actingAs($trainer)->getJson(route('admin.transcriptions.feed'))->assertForbidden();
     }
+
+    public function test_admin_can_allot_segments_with_hourly_rate_and_trainer_fix_updates_json_and_earnings(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $trainer = User::factory()->create(['is_admin' => false, 'role' => 'trainer']);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'HIN_002',
+            'original_filename' => 'hindi_sample.m4a',
+            'file_path' => 'transcriptions/hindi_sample.m4a',
+            'language' => 'Hindi',
+            'language_code' => 'hi-IN',
+            'duration' => 13.0,
+            'status' => 'completed',
+            'segments_json' => [
+                ['segment_id' => 1, 'start' => 0.0, 'end' => 10.0, 'speaker_id' => 'speaker_1', 'text' => 'namaste kaise ho', 'tags' => ['speech']],
+                ['segment_id' => 2, 'start' => 10.0, 'end' => 13.0, 'speaker_id' => 'speaker_2', 'text' => 'theek hoon', 'tags' => ['speech']],
+            ],
+            'result_json' => [[
+                'language' => 'Hindi',
+                'language_code' => 'hi-IN',
+                'audio_id' => 'HIN_002',
+                'duration' => 13.0,
+                'segments' => [
+                    ['segment_id' => 1, 'start' => 0.0, 'end' => 10.0, 'speaker_id' => 'speaker_1', 'text' => 'namaste kaise ho', 'tags' => ['speech']],
+                    ['segment_id' => 2, 'start' => 10.0, 'end' => 13.0, 'speaker_id' => 'speaker_2', 'text' => 'theek hoon', 'tags' => ['speech']],
+                ],
+            ]],
+        ]);
+
+        // ₹360/hr => 10s = ₹1.00, 3s = ₹0.30
+        $this->actingAs($admin)->post(route('admin.transcriptions.allot', $job), [
+            'hourly_rate' => 360,
+            'assigned_user_id' => $trainer->id,
+        ])->assertRedirect();
+
+        $task1 = \App\Models\TranscriptionTask::where('segment_id', 1)->firstOrFail();
+        $task2 = \App\Models\TranscriptionTask::where('segment_id', 2)->firstOrFail();
+
+        $this->assertEquals(10.0, $task1->duration_seconds);
+        $this->assertEquals(1.00, $task1->earned_amount);
+        $this->assertEquals(3.0, $task2->duration_seconds);
+        $this->assertEquals(0.30, $task2->earned_amount);
+
+        // Trainer submits fix for segment 1
+        $this->actingAs($trainer)->post(route('trainer.transcription-tasks.submit', $task1), [
+            'corrected_text' => 'नमस्ते, कैसे हो?',
+            'corrected_tags' => 'speech, greeting, question',
+        ])->assertRedirect();
+
+        $this->assertSame('submitted', $task1->fresh()->status);
+
+        // Admin approves fix -> updates job JSON & trainer earnings
+        $this->actingAs($admin)->put(route('admin.transcription-tasks.review', $task1), [
+            'action' => 'approve',
+        ])->assertRedirect();
+
+        $this->assertSame('approved', $task1->fresh()->status);
+        $updatedJob = $job->fresh();
+        $this->assertSame('नमस्ते, कैसे हो?', $updatedJob->segments_json[0]['text']);
+        $this->assertSame('नमस्ते, कैसे हो?', $updatedJob->result_json[0]['segments'][0]['text']);
+
+        $trainerDash = $this->actingAs($trainer)->get(route('trainer.dashboard'));
+        $trainerDash->assertOk();
+        $trainerDash->assertSee('Earned: ₹1.00');
+    }
 }

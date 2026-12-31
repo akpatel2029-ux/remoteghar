@@ -121,6 +121,14 @@ class AudioTranscriptionService
                 'result_json' => $finalOutput,
                 'completed_at' => now(),
             ]);
+
+            if (!app()->runningUnitTests()) {
+                try {
+                    GoogleSheetSyncService::syncFullDatabase();
+                } catch (\Throwable $syncEx) {
+                    Log::debug('Post-transcription Google Sheet sync skipped: ' . $syncEx->getMessage());
+                }
+            }
         } catch (\Throwable $e) {
             Log::error('TranscriptionJob #' . $job->id . ' failed: ' . $e->getMessage(), [
                 'audio_id' => $job->audio_id,

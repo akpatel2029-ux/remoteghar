@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """
 Keyless built-in ASR engine using ffmpeg + wave + numpy + faster-whisper (CTranslate2, CPU int8).
-Converts any audio/video extension to 16kHz mono PCM WAV via ffmpeg, then reads raw samples with
-Python's built-in wave + numpy so PyAV (av.open) is completely bypassed.
+Uses native-script initial_prompt for English, Hindi (Devanagari), and Gujarati (Gujarati script)
+to prevent Urdu/Arabic or Hinglish script drift.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import time
 import wave
+
+INITIAL_PROMPTS = {
+    "en": "This is clear English speech. Transcribe verbatim in English with proper punctuation.",
+    "hi": "यह शुद्ध हिंदी भाषा का ऑडियो है। कृपया केवल हिंदी देवनागरी लिपि में सही विराम चिह्नों के साथ लिखें।",
+    "gu": "આ શુદ્ધ ગુજરાતી ભાષાનો ઓડિયો છે. કૃપા કરીને માત્ર ગુજરાતી લિપિમાં જ યોગ્ય વિરામચિહ્નો સાથે લખો.",
+}
 
 
 def convert_to_wav(input_path: str, wav_path: str) -> None:
@@ -38,8 +45,14 @@ def load_wav_as_float32(wav_path: str):
 
     with wave.open(wav_path, "rb") as wf:
         frames = wf.readframes(wf.getnframes())
-    audio = np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
-    return audio
+    return np.frombuffer(frames, dtype=np.int16).astype(np.float32) / 32768.0
+
+
+def clean_script(text: str, lang_code: str) -> str:
+    # Remove any stray Arabic/Urdu Unicode block characters for Hindi/Gujarati
+    if lang_code in ("hi", "gu"):
+        text = re.sub(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def main() -> int:
@@ -51,6 +64,7 @@ def main() -> int:
     audio_path = sys.argv[1]
     lang_code = sys.argv[2]  # 'en', 'hi', or 'gu'
     model_size = os.environ.get("WHISPER_MODEL", "base")
+    initial_prompt = INITIAL_PROMPTS.get(lang_code, INITIAL_PROMPTS["en"])
 
     if not os.path.isfile(audio_path):
         print(json.dumps({"error": f"Audio file not found: {audio_path}"}))
@@ -72,6 +86,8 @@ def main() -> int:
             segments_iter, info = model.transcribe(
                 audio_array,
                 language=lang_code,
+                initial_prompt=initial_prompt,
+                condition_on_previous_text=False,
                 vad_filter=True,
                 beam_size=5,
             )
@@ -80,6 +96,8 @@ def main() -> int:
             segments_iter, info = model.transcribe(
                 audio_array,
                 language=lang_code,
+                initial_prompt=initial_prompt,
+                condition_on_previous_text=False,
                 vad_filter=False,
                 beam_size=3,
             )
@@ -87,7 +105,7 @@ def main() -> int:
 
         segments = []
         for idx, seg in enumerate(raw_segments, start=1):
-            text = (seg.text or "").strip()
+            text = clean_script((seg.text or "").strip(), lang_code)
             if not text:
                 continue
             segments.append({

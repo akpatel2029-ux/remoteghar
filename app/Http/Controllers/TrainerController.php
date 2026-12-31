@@ -8,11 +8,13 @@ use App\Models\PlatformNotification;
 use App\Models\Project;
 use App\Models\SiteSetting;
 use App\Models\TaskAssignment;
+use App\Models\TranscriptionTask;
 use App\Services\GoogleSheetSyncService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -52,7 +54,22 @@ class TrainerController extends Controller
             $q->where('user_id', $user->id)->orWhereNull('user_id');
         })->latest()->take(15)->get();
 
-        $approvedEarnings = (float) $assignments->where('status', 'approved')->sum('payout_amount');
+        $transcriptionTasks = TranscriptionTask::with('job')
+            ->where(function ($q) use ($user) {
+                $q->where('assigned_user_id', $user->id)
+                    ->orWhere(function ($sub) {
+                        $sub->whereNull('assigned_user_id')->where('status', 'open');
+                    });
+            })
+            ->latest()
+            ->take(100)
+            ->get();
+
+        $transcriptionApprovedEarnings = (float) TranscriptionTask::where('assigned_user_id', $user->id)
+            ->where('status', 'approved')
+            ->sum('earned_amount');
+
+        $approvedEarnings = (float) $assignments->where('status', 'approved')->sum('payout_amount') + $transcriptionApprovedEarnings;
         $paidOut = (float) $payouts->where('status', 'completed')->sum('amount');
         $pendingPayouts = (float) $payouts->whereIn('status', ['pending', 'processing'])->sum('amount');
         $withdrawableBalance = max(0, $approvedEarnings - $paidOut - $pendingPayouts);
@@ -63,6 +80,7 @@ class TrainerController extends Controller
             'approved_count' => $assignments->where('status', 'approved')->count(),
             'rejected_count' => $assignments->where('status', 'rejected')->count(),
             'approved_earnings' => $approvedEarnings,
+            'transcription_earnings' => $transcriptionApprovedEarnings,
             'paid_out' => $paidOut,
             'withdrawable_balance' => $withdrawableBalance,
             'avg_qa_score' => $assignments->whereNotNull('qa_score')->avg('qa_score'),
@@ -76,6 +94,7 @@ class TrainerController extends Controller
             'payouts',
             'certifications',
             'notifications',
+            'transcriptionTasks',
             'stats'
         ));
     }
@@ -263,5 +282,96 @@ class TrainerController extends Controller
     {
         PlatformNotification::where('user_id', Auth::id())->update(['is_read' => true]);
         return back()->with('success', 'All notifications marked as read.');
+    }
+
+    public function claimTranscriptionTask(TranscriptionTask $transcriptionTask): RedirectResponse
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+        if ($transcriptionTask->assigned_user_id && (int) $transcriptionTask->assigned_user_id !== (int) $user->id) {
+            abort(403, 'This segment task is already assigned to another user.');
+        }
+
+        $transcriptionTask->update([
+            'assigned_user_id' => $user->id,
+            'status' => 'assigned',
+        ]);
+
+        return back()->with('success', "Segment #{$transcriptionTask->segment_id} ({$transcriptionTask->duration_seconds}s) claimed! Fix the text and submit to earn ₹{$transcriptionTask->earned_amount}.");
+    }
+
+    public function submitTranscriptionTask(Request $request, TranscriptionTask $transcriptionTask): RedirectResponse
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+        if ($transcriptionTask->assigned_user_id && (int) $transcriptionTask->assigned_user_id !== (int) $user->id) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'corrected_text' => ['required', 'string', 'min:1', 'max:5000'],
+            'corrected_tags' => ['nullable', 'string', 'max:255'],
+            'user_notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $tags = null;
+        if (!empty($validated['corrected_tags'])) {
+            $tags = array_values(array_filter(array_map('trim', explode(',', $validated['corrected_tags']))));
+        }
+
+        $transcriptionTask->update([
+            'assigned_user_id' => $user->id,
+            'corrected_text' => trim($validated['corrected_text']),
+            'corrected_tags_json' => $tags,
+            'user_notes' => $validated['user_notes'] ?? null,
+            'status' => 'submitted',
+            'submitted_at' => now(),
+        ]);
+
+        if (!app()->runningUnitTests()) {
+            try {
+                GoogleSheetSyncService::syncFullDatabase();
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return back()->with('success', "Fix submitted for Segment #{$transcriptionTask->segment_id}! Earning: ₹{$transcriptionTask->earned_amount} (pending admin approval).");
+    }
+
+    public function streamTranscriptionAudio(TranscriptionTask $transcriptionTask)
+    {
+        if (!Auth::check()) {
+            abort(403);
+        }
+
+        $job = $transcriptionTask->job;
+        if (!$job || !$job->file_path || !Storage::disk('local')->exists($job->file_path)) {
+            abort(404, 'Audio file not found.');
+        }
+
+        $path = Storage::disk('local')->path($job->file_path);
+        return response()->file($path, [
+            'Content-Type' => $job->mime_type ?: 'audio/mpeg',
+            'Accept-Ranges' => 'bytes',
+        ]);
+    }
+
+    public function openSharedTranscriptionTask(string $token): RedirectResponse
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login')->with('info', 'Please login to work on the shared transcription segments.');
+        }
+
+        if (Auth::user()->is_admin) {
+            return redirect()->to(route('admin.index') . '#transcription');
+        }
+
+        return redirect()->to(route('trainer.dashboard') . '#transcription-tasks');
     }
 }

@@ -91,6 +91,9 @@ const SHEET_SCHEMAS = {
   ],
   TranscriptionJobs: [
     'ID', 'Audio ID', 'Original Filename', 'Language', 'Language Code', 'Duration', 'Status', 'Provider', 'Result JSON', 'Error Message', 'Created At'
+  ],
+  TranscriptionTasks: [
+    'ID', 'Transcription Job ID', 'Segment ID', 'Start', 'End', 'Duration Seconds', 'Speaker ID', 'Original Text', 'Corrected Text', 'Hourly Rate', 'Earned Amount', 'Assigned User ID', 'Share Token', 'Status', 'Submitted At', 'Reviewed At', 'Created At'
   ]
 };
 

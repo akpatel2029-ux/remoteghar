@@ -18,6 +18,7 @@ use App\Models\Subscriber;
 use App\Models\TaskAssignment;
 use App\Models\TeamMember;
 use App\Models\TranscriptionJob;
+use App\Models\TranscriptionTask;
 use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
@@ -163,6 +164,25 @@ class GoogleSheetSyncService
                 $t->error_message,
                 optional($t->created_at)->toDateTimeString(),
             ])->values()->all(),
+            'TranscriptionTasks' => TranscriptionTask::orderBy('id')->get()->map(fn ($tk) => [
+                $tk->id,
+                $tk->transcription_job_id,
+                $tk->segment_id,
+                $tk->start,
+                $tk->end,
+                $tk->duration_seconds,
+                $tk->speaker_id,
+                $tk->original_text,
+                $tk->corrected_text,
+                $tk->hourly_rate,
+                $tk->earned_amount,
+                $tk->assigned_user_id,
+                $tk->share_token,
+                $tk->status,
+                optional($tk->submitted_at)->toDateTimeString(),
+                optional($tk->reviewed_at)->toDateTimeString(),
+                optional($tk->created_at)->toDateTimeString(),
+            ])->values()->all(),
         ];
 
         try {
@@ -251,7 +271,7 @@ class GoogleSheetSyncService
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
             'Leads', 'MailLogs', 'PaymentDetails',
-            'VendorTeamMembers', 'VendorWorkEntries', 'TranscriptionJobs',
+            'VendorTeamMembers', 'VendorWorkEntries', 'TranscriptionJobs', 'TranscriptionTasks',
         ];
 
         $data = [];
@@ -745,6 +765,37 @@ class GoogleSheetSyncService
                 ]
             );
             $counts['TranscriptionJobs']++;
+        }
+
+        $counts['TranscriptionTasks'] = 0;
+        foreach ($d['TranscriptionTasks'] ?? [] as $row) {
+            if (empty($row[0]) || empty($row[1])) {
+                continue;
+            }
+            if (!TranscriptionJob::where('id', (int) $row[1])->exists()) {
+                continue;
+            }
+            TranscriptionTask::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'transcription_job_id' => (int) $row[1],
+                    'segment_id' => (int) ($row[2] ?: 1),
+                    'start' => (float) ($row[3] ?: 0),
+                    'end' => (float) ($row[4] ?: 0),
+                    'duration_seconds' => (float) ($row[5] ?: 0),
+                    'speaker_id' => $row[6] ?: 'speaker_1',
+                    'original_text' => $row[7] ?: '',
+                    'corrected_text' => $row[8] ?: null,
+                    'hourly_rate' => (float) ($row[9] ?: 300),
+                    'earned_amount' => (float) ($row[10] ?: 0),
+                    'assigned_user_id' => !empty($row[11]) ? (int) $row[11] : null,
+                    'share_token' => $row[12] ?: null,
+                    'status' => in_array($row[13] ?? '', ['open', 'assigned', 'submitted', 'approved', 'rejected']) ? $row[13] : 'open',
+                    'submitted_at' => !empty($row[14]) ? $row[14] : null,
+                    'reviewed_at' => !empty($row[15]) ? $row[15] : null,
+                ]
+            );
+            $counts['TranscriptionTasks']++;
         }
 
         return $counts;

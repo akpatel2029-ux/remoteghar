@@ -66,7 +66,12 @@ Route::prefix('trainer')->name('trainer.')->group(function () {
     Route::post('/payouts/request', [TrainerController::class, 'requestPayout'])->name('payouts.request');
     Route::post('/certification/submit', [TrainerController::class, 'submitCertification'])->name('certification.submit');
     Route::post('/notifications/read', [TrainerController::class, 'markNotificationsRead'])->name('notifications.read');
+    Route::post('/transcription-tasks/{transcriptionTask}/claim', [TrainerController::class, 'claimTranscriptionTask'])->name('transcription-tasks.claim');
+    Route::post('/transcription-tasks/{transcriptionTask}/submit', [TrainerController::class, 'submitTranscriptionTask'])->name('transcription-tasks.submit');
 });
+
+Route::get('/transcription-tasks/{transcriptionTask}/audio', [TrainerController::class, 'streamTranscriptionAudio'])->name('transcription-tasks.audio');
+Route::get('/transcription-share/{token}', [TrainerController::class, 'openSharedTranscriptionTask'])->name('transcription-tasks.share');
 
 // Public Calling Team Leads & Calling Sheet (/lead — No Login Required)
 Route::get('/lead', [LeadController::class, 'publicBoard'])->name('lead.index');
@@ -182,5 +187,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/transcriptions/settings', [AdminController::class, 'updateTranscriptionSettings'])->name('transcriptions.settings');
     Route::post('/transcriptions/{transcriptionJob}/retry', [AdminController::class, 'retryTranscription'])->name('transcriptions.retry');
     Route::get('/transcriptions/{transcriptionJob}/download', [AdminController::class, 'downloadTranscriptionJson'])->name('transcriptions.download');
+    Route::post('/transcriptions/{transcriptionJob}/allot', [AdminController::class, 'allotTranscription'])->name('transcriptions.allot');
+    Route::put('/transcription-tasks/{transcriptionTask}/review', [AdminController::class, 'reviewTranscriptionTask'])->name('transcription-tasks.review');
     Route::delete('/transcriptions/{transcriptionJob}', [AdminController::class, 'deleteTranscription'])->name('transcriptions.delete');
 });

@@ -1067,8 +1067,77 @@
                                     <button type="button" onclick="deleteTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>
                                 </div>
                             </div>
+                            @if($tJob->status === 'completed')
+                                <form method="POST" action="{{ route('admin.transcriptions.allot', $tJob) }}" class="rounded-xl border border-amber-400/25 bg-[#071426]/80 px-4 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                                    @csrf
+                                    <span class="font-mono text-amber-300 font-bold">Share &amp; Allot Fix Task:</span>
+                                    <input type="number" name="hourly_rate" value="300" min="1" step="1" required placeholder="₹/Hr"
+                                           class="w-24 rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white font-mono">
+                                    <span class="text-white/60 font-mono">₹/hr</span>
+                                    <select name="assigned_user_id" class="rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white">
+                                        <option value="">Open / Share to All Users</option>
+                                        @foreach($trainers as $tr)
+                                            <option value="{{ $tr->id }}">{{ $tr->name }} ({{ $tr->email }})</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold">
+                                        Allot All Segments
+                                    </button>
+                                </form>
+                            @endif
                         @empty
                             <p class="text-white/50">No audio uploaded yet. Upload an English, Hindi, or Gujarati audio file above to begin.</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                {{-- Allotted Segment Tasks & User Fixes --}}
+                <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-mono font-bold text-base text-white">Allotted Segment Tasks &amp; User Fixes ({{ ($transcriptionTasks ?? collect())->count() }})</h3>
+                            <p class="text-[11px] text-white/60">Users fix wrong segments (e.g. 10s or 3s) and earn proportionally from your ₹/hour rate. Approved fixes auto-update the JSON.</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3 text-xs max-h-[500px] overflow-y-auto">
+                        @forelse($transcriptionTasks ?? [] as $tTask)
+                            <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                        <span class="font-bold text-white">{{ $tTask->job->audio_id ?? ('Job #' . $tTask->transcription_job_id) }} · Seg #{{ $tTask->segment_id }}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-[#0ea5e9]/20 text-[#38bdf8]">{{ number_format($tTask->start, 2) }}s–{{ number_format($tTask->end, 2) }}s ({{ number_format($tTask->duration_seconds, 2) }}s)</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">₹{{ number_format($tTask->hourly_rate, 0) }}/hr → Earn ₹{{ number_format($tTask->earned_amount, 2) }}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-white/10 text-white/80">{{ strtoupper($tTask->status) }}</span>
+                                        <span class="text-white/60">{{ $tTask->assignedUser ? $tTask->assignedUser->name : 'Open (Shared)' }}</span>
+                                    </div>
+                                    @if($tTask->share_token)
+                                        <button type="button" onclick="navigator.clipboard?.writeText('{{ route('transcription-tasks.share', $tTask->share_token) }}'); alert('Share link copied!');"
+                                                class="px-2.5 py-1 rounded-lg border border-white/20 text-white/85 hover:border-[#0ea5e9] font-mono text-[10px]">
+                                            Copy Share Link
+                                        </button>
+                                    @endif
+                                </div>
+                                <div class="text-white/70"><strong>Original:</strong> {{ $tTask->original_text }}</div>
+                                @if($tTask->corrected_text)
+                                    <div class="text-emerald-300"><strong>User Fix:</strong> {{ $tTask->corrected_text }}</div>
+                                @endif
+                                @if($tTask->status === 'submitted')
+                                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                                        <form method="POST" action="{{ route('admin.transcription-tasks.review', $tTask) }}">
+                                            @csrf @method('PUT')
+                                            <input type="hidden" name="action" value="approve">
+                                            <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">✓ Approve &amp; Credit ₹{{ number_format($tTask->earned_amount, 2) }}</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('admin.transcription-tasks.review', $tTask) }}">
+                                            @csrf @method('PUT')
+                                            <input type="hidden" name="action" value="reject">
+                                            <button type="submit" class="px-3 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-mono text-[11px]">✕ Reject</button>
+                                        </form>
+                                    </div>
+                                @endif
+                            </div>
+                        @empty
+                            <p class="text-white/50">No segment fix tasks allotted yet.</p>
                         @endforelse
                     </div>
                 </div>
@@ -1577,12 +1646,15 @@
                 <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
                         <span class="text-[#38bdf8] font-bold">#${s.segment_id}</span>
-                        <span class="text-white/70">${Number(s.start).toFixed(2)}s → ${Number(s.end).toFixed(2)}s</span>
+                        <span class="text-white/70">${Number(s.start).toFixed(2)}s → ${Number(s.end).toFixed(2)}s (${(Number(s.end) - Number(s.start)).toFixed(2)}s)</span>
                         <span class="px-2 py-0.5 rounded-full bg-white/10 text-amber-300">${escHtml(s.speaker_id)}</span>
                         ${(s.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">${escHtml(t)}</span>`).join('')}
                     </div>
                     <div class="text-white text-xs">${escHtml(s.text)}</div>
                 </div>
+                <button type="button" onclick="allotSingleSegment(${job.id}, ${s.segment_id})" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono text-[10px] font-bold shrink-0">
+                    Share / Allot Seg #${s.segment_id}
+                </button>
             </div>
         `).join('');
         document.getElementById('tModalJson').textContent = activeTranscriptionJson;
@@ -1595,6 +1667,36 @@
             await navigator.clipboard.writeText(activeTranscriptionJson);
             alert('Transcription JSON copied to clipboard!');
         } catch (e) {}
+    }
+
+    async function allotSingleSegment(jobId, segmentId) {
+        const rateInput = prompt('Enter Hourly Rate (₹/hour) for fixing this segment:', '300');
+        if (!rateInput) return;
+        const rate = parseFloat(rateInput);
+        if (isNaN(rate) || rate <= 0) {
+            alert('Invalid hourly rate.');
+            return;
+        }
+        try {
+            const res = await fetch(`/admin/transcriptions/${jobId}/allot`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify({ hourly_rate: rate, segment_id: segmentId })
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+                alert(data.notice || 'Segment allotted & shared!');
+                window.location.reload();
+            } else {
+                alert(data.message || 'Could not allot segment.');
+            }
+        } catch (e) {
+            alert('Network error.');
+        }
     }
 
     async function retryTranscriptionJob(jobId) {
