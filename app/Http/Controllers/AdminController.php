@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\ProcessAudioTranscriptionJob;
 use App\Mail\CertificateApprovedMail;
 use App\Mail\HiringMessageMail;
 use App\Mail\QueryTicketSolvedMail;
@@ -18,10 +19,12 @@ use App\Models\SiteSetting;
 use App\Models\Subscriber;
 use App\Models\TaskAssignment;
 use App\Models\TeamMember;
+use App\Models\TranscriptionJob;
 use App\Models\User;
 use App\Models\VendorApplication;
 use App\Models\VendorTeamMember;
 use App\Models\VendorWorkEntry;
+use App\Services\AudioTranscriptionService;
 use App\Services\BulkImportService;
 use App\Services\ExcelExportService;
 use App\Services\GoogleSheetSyncService;
@@ -35,6 +38,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -105,6 +109,8 @@ class AdminController extends Controller
             'by_type' => (clone $mailQuery)->selectRaw('type, count(*) as cnt')->groupBy('type')->pluck('cnt', 'type')->toArray(),
         ];
         $recentMailLogs = (clone $mailQuery)->latest()->take(20)->get();
+        $transcriptionJobs = TranscriptionJob::latest()->take(50)->get();
+        $transcriptionProviders = AudioTranscriptionService::getProviderStatus();
 
         return view('admin.dashboard', compact(
             'settings',
@@ -127,7 +133,9 @@ class AdminController extends Controller
             'vendorWorkEntries',
             'stats',
             'mailStats',
-            'recentMailLogs'
+            'recentMailLogs',
+            'transcriptionJobs',
+            'transcriptionProviders'
         ));
     }
 
@@ -923,5 +931,167 @@ class AdminController extends Controller
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Content-Length' => (string) strlen($xlsxBinary),
         ]);
+    }
+
+    public function transcriptionsFeed(): JsonResponse
+    {
+        $this->ensureAdmin();
+
+        $jobs = TranscriptionJob::latest()->take(50)->get()->map(fn (TranscriptionJob $j) => $this->formatTranscriptionJobForUi($j));
+
+        return response()->json([
+            'ok' => true,
+            'jobs' => $jobs,
+            'providers' => AudioTranscriptionService::getProviderStatus(),
+        ]);
+    }
+
+    public function uploadTranscription(Request $request): JsonResponse|RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'language_code' => ['required', 'in:en-IN,hi-IN,gu-IN'],
+            'audio_id' => ['nullable', 'string', 'max:60'],
+            'audio_file' => ['required', 'file', 'max:512000', 'mimetypes:audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/m4a,audio/x-m4a,audio/ogg,audio/opus,audio/webm,audio/flac,audio/aac,video/mp4,video/webm,application/octet-stream'],
+        ]);
+
+        $langCode = $validated['language_code'];
+        $langMeta = TranscriptionJob::SUPPORTED_LANGUAGES[$langCode];
+        $audioId = trim((string) ($validated['audio_id'] ?? ''));
+        if ($audioId === '') {
+            $audioId = TranscriptionJob::generateAudioId($langCode);
+        }
+
+        $file = $request->file('audio_file');
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'mp3');
+        $storedName = $audioId . '-' . Str::random(8) . '.' . $ext;
+        $storedPath = $file->storeAs('transcriptions', $storedName, 'local');
+
+        $job = TranscriptionJob::create([
+            'audio_id' => $audioId,
+            'original_filename' => $file->getClientOriginalName(),
+            'file_path' => $storedPath,
+            'mime_type' => $file->getMimeType() ?: $file->getClientMimeType(),
+            'file_size' => (int) $file->getSize(),
+            'language' => $langMeta['language'],
+            'language_code' => $langMeta['language_code'],
+            'status' => 'pending',
+            'user_id' => Auth::id(),
+        ]);
+
+        ProcessAudioTranscriptionJob::dispatch($job->id);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'notice' => "Audio {$job->audio_id} uploaded and queued for background transcription.",
+                'job' => $this->formatTranscriptionJobForUi($job),
+            ]);
+        }
+
+        return back()->with('success', "Audio {$job->audio_id} uploaded and queued for background transcription.");
+    }
+
+    public function updateTranscriptionSettings(Request $request): RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $validated = $request->validate([
+            'transcription_gemini_api_key' => ['nullable', 'string', 'max:255'],
+            'transcription_gemini_model' => ['nullable', 'string', 'max:80'],
+            'transcription_groq_api_key' => ['nullable', 'string', 'max:255'],
+            'transcription_openai_api_key' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        foreach ($validated as $key => $val) {
+            if ($val !== null && trim($val) !== '') {
+                SiteSetting::setValue($key, trim($val));
+            }
+        }
+
+        return back()->with('success', 'Transcription [Annote] API settings updated.');
+    }
+
+    public function retryTranscription(TranscriptionJob $transcriptionJob): JsonResponse|RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        $transcriptionJob->update([
+            'status' => 'pending',
+            'error_message' => null,
+        ]);
+
+        ProcessAudioTranscriptionJob::dispatch($transcriptionJob->id);
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'notice' => "Re-queued {$transcriptionJob->audio_id} for background transcription.",
+                'job' => $this->formatTranscriptionJobForUi($transcriptionJob->fresh()),
+            ]);
+        }
+
+        return back()->with('success', "Re-queued {$transcriptionJob->audio_id} for background transcription.");
+    }
+
+    public function downloadTranscriptionJson(TranscriptionJob $transcriptionJob)
+    {
+        $this->ensureAdmin();
+
+        $payload = json_encode(
+            $transcriptionJob->getFormattedOutput(),
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+        $safeId = preg_replace('/[^A-Za-z0-9_\-]/', '_', $transcriptionJob->audio_id) ?: 'transcription';
+
+        return Response::make($payload, 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="' . $safeId . '.json"',
+        ]);
+    }
+
+    public function deleteTranscription(TranscriptionJob $transcriptionJob): JsonResponse|RedirectResponse
+    {
+        $this->ensureAdmin();
+
+        if ($transcriptionJob->file_path && Storage::disk('local')->exists($transcriptionJob->file_path)) {
+            Storage::disk('local')->delete($transcriptionJob->file_path);
+        }
+
+        $audioId = $transcriptionJob->audio_id;
+        $transcriptionJob->delete();
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'notice' => "Deleted transcription job {$audioId}.",
+            ]);
+        }
+
+        return back()->with('success', "Deleted transcription job {$audioId}.");
+    }
+
+    private function formatTranscriptionJobForUi(TranscriptionJob $job): array
+    {
+        $segments = is_array($job->segments_json) ? $job->segments_json : [];
+
+        return [
+            'id' => $job->id,
+            'audio_id' => $job->audio_id,
+            'original_filename' => $job->original_filename,
+            'file_size' => $job->file_size,
+            'language' => $job->language,
+            'language_code' => $job->language_code,
+            'duration' => $job->duration,
+            'status' => $job->status,
+            'provider' => $job->provider,
+            'segment_count' => count($segments),
+            'error_message' => $job->error_message,
+            'result_json' => $job->status === 'completed' ? $job->getFormattedOutput() : null,
+            'download_url' => route('admin.transcriptions.download', $job),
+            'created_at' => optional($job->created_at)->format('d M Y, h:i A'),
+        ];
     }
 }

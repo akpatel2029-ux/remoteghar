@@ -17,6 +17,7 @@ use App\Models\SiteSetting;
 use App\Models\Subscriber;
 use App\Models\TaskAssignment;
 use App\Models\TeamMember;
+use App\Models\TranscriptionJob;
 use App\Models\UpcomingTask;
 use App\Models\User;
 use App\Models\VendorApplication;
@@ -149,6 +150,19 @@ class GoogleSheetSyncService
             'PaymentDetails' => PaymentDetail::orderBy('id')->get()->map(fn ($p) => self::formatPaymentDetailRow($p))->values()->all(),
             'VendorTeamMembers' => VendorTeamMember::orderBy('id')->get()->map(fn ($m) => self::formatVendorTeamMemberRow($m))->values()->all(),
             'VendorWorkEntries' => VendorWorkEntry::orderBy('id')->get()->map(fn ($w) => self::formatVendorWorkEntryRow($w))->values()->all(),
+            'TranscriptionJobs' => TranscriptionJob::orderBy('id')->get()->map(fn ($t) => [
+                $t->id,
+                $t->audio_id,
+                $t->original_filename,
+                $t->language,
+                $t->language_code,
+                $t->duration,
+                $t->status,
+                $t->provider,
+                $t->result_json ? json_encode($t->result_json, JSON_UNESCAPED_UNICODE) : '',
+                $t->error_message,
+                optional($t->created_at)->toDateTimeString(),
+            ])->values()->all(),
         ];
 
         try {
@@ -237,7 +251,7 @@ class GoogleSheetSyncService
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
             'Leads', 'MailLogs', 'PaymentDetails',
-            'VendorTeamMembers', 'VendorWorkEntries',
+            'VendorTeamMembers', 'VendorWorkEntries', 'TranscriptionJobs',
         ];
 
         $data = [];
@@ -705,6 +719,32 @@ class GoogleSheetSyncService
                 ]
             );
             $counts['VendorWorkEntries']++;
+        }
+
+        $counts['TranscriptionJobs'] = 0;
+        foreach ($d['TranscriptionJobs'] ?? [] as $row) {
+            if (empty($row[0]) || empty($row[1])) {
+                continue;
+            }
+            $decodedResult = !empty($row[8]) ? json_decode((string) $row[8], true) : null;
+            $segments = (is_array($decodedResult) && isset($decodedResult[0]['segments'])) ? $decodedResult[0]['segments'] : null;
+            TranscriptionJob::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'audio_id' => $row[1],
+                    'original_filename' => $row[2] ?: 'restored-audio',
+                    'file_path' => 'transcriptions/' . ($row[1] ?: 'restored'),
+                    'language' => $row[3] ?: 'English',
+                    'language_code' => $row[4] ?: 'en-IN',
+                    'duration' => is_numeric($row[5] ?? null) ? (float) $row[5] : null,
+                    'status' => in_array($row[6] ?? '', ['pending', 'processing', 'completed', 'failed']) ? $row[6] : 'completed',
+                    'provider' => $row[7] ?: null,
+                    'segments_json' => $segments,
+                    'result_json' => is_array($decodedResult) ? $decodedResult : null,
+                    'error_message' => $row[9] ?: null,
+                ]
+            );
+            $counts['TranscriptionJobs']++;
         }
 
         return $counts;

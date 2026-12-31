@@ -175,4 +175,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // HR Credentials & Bulk Mail
     Route::post('/hr-credentials', [AdminController::class, 'updateHrCredentials'])->name('hr-credentials.update');
     Route::post('/bulk-mail', [AdminController::class, 'sendBulkMail'])->name('bulk-mail');
+
+    // Transcription [Annote]
+    Route::get('/transcriptions/feed', [AdminController::class, 'transcriptionsFeed'])->name('transcriptions.feed');
+    Route::post('/transcriptions/upload', [AdminController::class, 'uploadTranscription'])->name('transcriptions.upload');
+    Route::post('/transcriptions/settings', [AdminController::class, 'updateTranscriptionSettings'])->name('transcriptions.settings');
+    Route::post('/transcriptions/{transcriptionJob}/retry', [AdminController::class, 'retryTranscription'])->name('transcriptions.retry');
+    Route::get('/transcriptions/{transcriptionJob}/download', [AdminController::class, 'downloadTranscriptionJson'])->name('transcriptions.download');
+    Route::delete('/transcriptions/{transcriptionJob}', [AdminController::class, 'deleteTranscription'])->name('transcriptions.delete');
 });

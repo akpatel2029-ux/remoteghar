@@ -51,6 +51,7 @@
                     'mail' => ['label' => 'Bulk Mail & Logs', 'badge' => $mailStats['passed'] ?? 0],
                     'certs' => ['label' => 'Certificates', 'badge' => $certifications->count()],
                     'tickets' => ['label' => 'Live Query Chat', 'badge' => $stats['queries_pending']],
+                    'transcription' => ['label' => 'transcription[annote]', 'badge' => 'UPCOMING'],
                     'export' => ['label' => 'Download Data (Excel)', 'badge' => 'XLSX'],
                     'account' => ['label' => 'Settings, HR & Profile', 'badge' => null],
                 ];
@@ -893,6 +894,165 @@
                     </div>
                 </div>
             </div>
+
+            {{-- 12. TRANSCRIPTION [ANNOTE] TAB --}}
+            <div id="admin-tab-transcription" class="admin-tab-panel hidden space-y-6">
+                {{-- Top Upcoming / Under Upgrade Banner --}}
+                <div class="rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-500/15 via-[#102a43] to-[#0ea5e9]/15 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full font-mono text-[11px] font-bold uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/40">
+                                UPCOMING · UNDER UPGRADE
+                            </span>
+                            <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] bg-[#0ea5e9]/20 text-[#38bdf8] border border-[#0ea5e9]/30">
+                                &lt;transcription[annote]&gt;
+                            </span>
+                        </div>
+                        <h2 class="font-mono font-bold text-lg text-white">Annote-Grade Audio Transcription &amp; Annotation</h2>
+                        <p class="text-xs text-white/75 leading-relaxed max-w-3xl">
+                            Upload audio of any duration in <strong>English (en-IN)</strong>, <strong>Hindi (hi-IN)</strong>, or <strong>Gujarati (gu-IN)</strong>.
+                            Processing runs in the backend even if you leave or close the website. Segments follow Annote ASR rules:
+                            <code>0.5s &lt; segment &le; 15.0s</code>, backchannels (<code>hmm</code>, <code>ha ha</code>) in single segments, punctuation/reactions (<code>? . ! ,</code>), speaker IDs &amp; tags.
+                        </p>
+                    </div>
+                    <div class="shrink-0 flex flex-col items-start md:items-end gap-1.5 font-mono text-[11px]">
+                        <span id="transcriptionProviderBadge" class="px-3 py-1 rounded-full {{ ($transcriptionProviders['any_configured'] ?? false) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : 'bg-rose-500/20 text-rose-300 border border-rose-400/35' }}">
+                            Engine: {{ strtoupper($transcriptionProviders['active_provider'] ?? 'none') }}
+                        </span>
+                        <button type="button" onclick="document.getElementById('transcriptionApiConfig').classList.toggle('hidden')"
+                                class="text-[#38bdf8] hover:underline text-[11px]">
+                            ⚙ Configure ASR API Keys
+                        </button>
+                    </div>
+                </div>
+
+                {{-- Collapsible API Key Config --}}
+                <div id="transcriptionApiConfig" class="{{ ($transcriptionProviders['any_configured'] ?? false) ? 'hidden' : '' }} rounded-2xl border border-white/15 bg-[#102a43] p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-mono font-bold text-sm text-white">Backend ASR Engine Configuration (98–100% Accuracy)</h3>
+                        <span class="font-mono text-[10px] text-white/50">Stored securely in Site Settings</span>
+                    </div>
+                    <form method="POST" action="{{ route('admin.transcriptions.settings') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                        @csrf
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Gemini API Key (Recommended)</label>
+                            <input type="password" name="transcription_gemini_api_key" placeholder="{{ ($transcriptionProviders['gemini_configured'] ?? false) ? '•••••••• (Configured)' : 'AIza...' }}"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Gemini Model</label>
+                            <input type="text" name="transcription_gemini_model" value="{{ $settings['transcription_gemini_model'] ?? 'gemini-2.5-flash' }}"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Groq API Key (Fallback)</label>
+                            <input type="password" name="transcription_groq_api_key" placeholder="{{ ($transcriptionProviders['groq_configured'] ?? false) ? '•••••••• (Configured)' : 'gsk_...' }}"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">OpenAI API Key (Fallback)</label>
+                            <input type="password" name="transcription_openai_api_key" placeholder="{{ ($transcriptionProviders['openai_configured'] ?? false) ? '•••••••• (Configured)' : 'sk-...' }}"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div class="md:col-span-4 flex justify-end">
+                            <button type="submit" class="rg-pill-btn px-5 py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Save ASR API Keys</button>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Audio Upload Card --}}
+                <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-mono font-bold text-base text-white">Upload Audio for Background Transcription</h3>
+                        <span class="font-mono text-[11px] text-emerald-300">Supports MP3, WAV, M4A, OGG, FLAC, WEBM (Any Duration)</span>
+                    </div>
+                    <form id="transcriptionUploadForm" onsubmit="submitTranscriptionUpload(event)" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end text-xs">
+                        @csrf
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Language *</label>
+                            <select name="language_code" required class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2.5 text-white focus:border-[#0ea5e9] focus:outline-none">
+                                <option value="en-IN">English (en-IN)</option>
+                                <option value="hi-IN">Hindi (hi-IN)</option>
+                                <option value="gu-IN">Gujarati (gu-IN)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Audio ID (Optional)</label>
+                            <input type="text" name="audio_id" placeholder="Auto e.g. ENG_001"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2.5 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Audio File *</label>
+                            <input type="file" name="audio_file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm,.aac" required
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white file:mr-3 file:rounded-lg file:border-0 file:bg-[#0ea5e9] file:px-3 file:py-1 file:text-xs file:text-white">
+                        </div>
+                        <div>
+                            <button type="submit" id="transcriptionUploadBtn" class="rg-pill-btn w-full py-2.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                                Upload &amp; Start Background Job
+                            </button>
+                        </div>
+                    </form>
+                    <div id="transcriptionUploadNotice" class="hidden rounded-xl px-4 py-2.5 text-xs font-mono"></div>
+                </div>
+
+                {{-- Jobs Queue & Results --}}
+                <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-mono font-bold text-base text-white">Transcription Jobs &amp; Ready JSON Outputs</h3>
+                            <p class="text-[11px] text-white/60">Auto-refreshes every 5 seconds. You can safely leave the site while jobs process.</p>
+                        </div>
+                        <button type="button" onclick="refreshTranscriptionsFeed(true)" class="rg-pill-btn px-3.5 py-1.5 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">
+                            ↻ Refresh Status
+                        </button>
+                    </div>
+
+                    <div id="transcriptionJobsList" class="space-y-3 text-xs">
+                        @forelse($transcriptionJobs ?? [] as $tJob)
+                            @php
+                                $segCount = is_array($tJob->segments_json) ? count($tJob->segments_json) : 0;
+                                $badgeClass = match($tJob->status) {
+                                    'completed' => 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35',
+                                    'processing' => 'bg-[#0ea5e9]/20 text-[#38bdf8] border-[#0ea5e9]/35',
+                                    'failed' => 'bg-rose-500/20 text-rose-300 border-rose-400/35',
+                                    default => 'bg-amber-500/20 text-amber-300 border-amber-400/35',
+                                };
+                            @endphp
+                            <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                                <div class="space-y-1 min-w-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-mono font-bold text-white">{{ $tJob->audio_id }}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border {{ $badgeClass }}">{{ strtoupper($tJob->status) }}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">{{ $tJob->language }} ({{ $tJob->language_code }})</span>
+                                        @if($tJob->duration)
+                                            <span class="font-mono text-[10px] text-[#38bdf8]">{{ number_format($tJob->duration, 2) }}s</span>
+                                        @endif
+                                        @if($segCount > 0)
+                                            <span class="font-mono text-[10px] text-emerald-300">{{ $segCount }} segments</span>
+                                        @endif
+                                    </div>
+                                    <div class="text-white/70 truncate">{{ $tJob->original_filename }} · {{ optional($tJob->created_at)->format('d M Y, h:i A') }}</div>
+                                    @if($tJob->error_message)
+                                        <div class="text-rose-300 font-mono text-[11px]">Error: {{ $tJob->error_message }}</div>
+                                    @endif
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                    @if($tJob->status === 'completed')
+                                        <button type="button" onclick="openTranscriptionModal({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">View JSON &amp; Segments</button>
+                                        <a href="{{ route('admin.transcriptions.download', $tJob) }}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">Download .json</a>
+                                    @endif
+                                    @if(in_array($tJob->status, ['failed', 'pending']))
+                                        <button type="button" onclick="retryTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>
+                                    @endif
+                                    <button type="button" onclick="deleteTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-white/50">No audio uploaded yet. Upload an English, Hindi, or Gujarati audio file above to begin.</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -1215,6 +1375,219 @@
         renderAdminChatList();
         if (activeChatId) selectAdminChat(activeChatId);
         setInterval(() => refreshAdminChatFeed(false), 8000);
+        setInterval(() => refreshTranscriptionsFeed(false), 5000);
     });
+
+    @php
+        $transcriptionJobsPayload = ($transcriptionJobs ?? collect())->map(fn ($j) => [
+            'id' => $j->id,
+            'audio_id' => $j->audio_id,
+            'original_filename' => $j->original_filename,
+            'language' => $j->language,
+            'language_code' => $j->language_code,
+            'duration' => $j->duration,
+            'status' => $j->status,
+            'provider' => $j->provider,
+            'segment_count' => is_array($j->segments_json) ? count($j->segments_json) : 0,
+            'error_message' => $j->error_message,
+            'result_json' => $j->status === 'completed' ? $j->getFormattedOutput() : null,
+            'download_url' => route('admin.transcriptions.download', $j),
+            'created_at' => optional($j->created_at)->format('d M Y, h:i A'),
+        ])->values();
+    @endphp
+    let transcriptionJobsData = @json($transcriptionJobsPayload);
+    let activeTranscriptionJson = '';
+
+    async function submitTranscriptionUpload(e) {
+        e.preventDefault();
+        const form = e.target;
+        const btn = document.getElementById('transcriptionUploadBtn');
+        const notice = document.getElementById('transcriptionUploadNotice');
+        const formData = new FormData(form);
+
+        btn.disabled = true;
+        btn.textContent = 'Uploading...';
+        if (notice) {
+            notice.classList.add('hidden');
+        }
+
+        try {
+            const res = await fetch(`{{ route('admin.transcriptions.upload') }}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: formData
+            });
+            const data = await res.json();
+            if (res.ok && data.ok) {
+                form.reset();
+                if (notice) {
+                    notice.className = 'rounded-xl px-4 py-2.5 text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/35';
+                    notice.textContent = data.notice || 'Uploaded! Processing in background.';
+                }
+                await refreshTranscriptionsFeed(true);
+            } else {
+                const errMsg = data.message || (data.errors ? Object.values(data.errors).flat().join(' ') : 'Upload failed.');
+                if (notice) {
+                    notice.className = 'rounded-xl px-4 py-2.5 text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/35';
+                    notice.textContent = errMsg;
+                }
+            }
+        } catch (err) {
+            if (notice) {
+                notice.className = 'rounded-xl px-4 py-2.5 text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/35';
+                notice.textContent = 'Network error while uploading audio.';
+            }
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Upload & Start Background Job';
+        }
+    }
+
+    async function refreshTranscriptionsFeed(force = false) {
+        const panel = document.getElementById('admin-tab-transcription');
+        if (!force && (!panel || panel.classList.contains('hidden'))) return;
+        try {
+            const res = await fetch(`{{ route('admin.transcriptions.feed') }}`, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+            if (Array.isArray(data.jobs)) {
+                transcriptionJobsData = data.jobs;
+                renderTranscriptionJobs();
+            }
+        } catch (err) {}
+    }
+
+    function renderTranscriptionJobs() {
+        const listEl = document.getElementById('transcriptionJobsList');
+        if (!listEl) return;
+        if (!transcriptionJobsData.length) {
+            listEl.innerHTML = '<p class="text-white/50">No audio uploaded yet. Upload an English, Hindi, or Gujarati audio file above to begin.</p>';
+            return;
+        }
+        const badgeMap = {
+            completed: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35',
+            processing: 'bg-[#0ea5e9]/20 text-[#38bdf8] border-[#0ea5e9]/35',
+            failed: 'bg-rose-500/20 text-rose-300 border-rose-400/35',
+            pending: 'bg-amber-500/20 text-amber-300 border-amber-400/35'
+        };
+        listEl.innerHTML = transcriptionJobsData.map(job => {
+            const badge = badgeMap[job.status] || badgeMap.pending;
+            const durHtml = job.duration ? `<span class="font-mono text-[10px] text-[#38bdf8]">${Number(job.duration).toFixed(2)}s</span>` : '';
+            const segHtml = job.segment_count > 0 ? `<span class="font-mono text-[10px] text-emerald-300">${job.segment_count} segments</span>` : '';
+            const errHtml = job.error_message ? `<div class="text-rose-300 font-mono text-[11px]">Error: ${escHtml(job.error_message)}</div>` : '';
+            const actions = [];
+            if (job.status === 'completed') {
+                actions.push(`<button type="button" onclick="openTranscriptionModal(${job.id})" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">View JSON &amp; Segments</button>`);
+                actions.push(`<a href="${escHtml(job.download_url)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">Download .json</a>`);
+            }
+            if (job.status === 'failed' || job.status === 'pending') {
+                actions.push(`<button type="button" onclick="retryTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>`);
+            }
+            actions.push(`<button type="button" onclick="deleteTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>`);
+
+            return `
+                <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="space-y-1 min-w-0">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono font-bold text-white">${escHtml(job.audio_id)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge}">${escHtml(job.status.toUpperCase())}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
+                            ${durHtml}
+                            ${segHtml}
+                        </div>
+                        <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
+                        ${errHtml}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">${actions.join('')}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openTranscriptionModal(jobId) {
+        const job = transcriptionJobsData.find(j => j.id === jobId);
+        if (!job || !job.result_json) return;
+        activeTranscriptionJson = JSON.stringify(job.result_json, null, 2);
+
+        let modal = document.getElementById('transcriptionJsonModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'transcriptionJsonModal';
+            modal.className = 'fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+            modal.onclick = (e) => { if (e.target === modal) modal.classList.add('hidden'); };
+            modal.innerHTML = `
+                <div class="w-full max-w-4xl max-h-[88vh] rounded-3xl border border-[#0ea5e9]/40 bg-[#102a43] p-6 flex flex-col gap-4 shadow-2xl">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <span class="font-mono text-[10px] uppercase tracking-widest text-[#38bdf8]">transcription[annote] Output</span>
+                            <h3 id="tModalTitle" class="font-mono font-bold text-base text-white"></h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="copyTranscriptionJson()" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] text-white font-mono text-xs">Copy JSON</button>
+                            <button type="button" onclick="document.getElementById('transcriptionJsonModal').classList.add('hidden')" class="px-3 py-1.5 rounded-lg border border-white/20 text-white text-xs">Close</button>
+                        </div>
+                    </div>
+                    <div id="tModalSegments" class="overflow-y-auto max-h-[34vh] space-y-2 pr-1 text-xs"></div>
+                    <pre id="tModalJson" class="overflow-auto max-h-[36vh] rounded-xl bg-[#071426] border border-white/10 p-4 font-mono text-[11px] text-emerald-300"></pre>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        document.getElementById('tModalTitle').textContent = `${job.audio_id} · ${job.language} (${job.language_code}) · ${Number(job.duration || 0).toFixed(2)}s`;
+        const segs = (job.result_json[0] && job.result_json[0].segments) ? job.result_json[0].segments : [];
+        document.getElementById('tModalSegments').innerHTML = segs.map(s => `
+            <div class="rounded-xl bg-[#0b1f3a] border border-white/10 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                        <span class="text-[#38bdf8] font-bold">#${s.segment_id}</span>
+                        <span class="text-white/70">${Number(s.start).toFixed(2)}s → ${Number(s.end).toFixed(2)}s</span>
+                        <span class="px-2 py-0.5 rounded-full bg-white/10 text-amber-300">${escHtml(s.speaker_id)}</span>
+                        ${(s.tags || []).map(t => `<span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">${escHtml(t)}</span>`).join('')}
+                    </div>
+                    <div class="text-white text-xs">${escHtml(s.text)}</div>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('tModalJson').textContent = activeTranscriptionJson;
+        modal.classList.remove('hidden');
+    }
+
+    async function copyTranscriptionJson() {
+        if (!activeTranscriptionJson) return;
+        try {
+            await navigator.clipboard.writeText(activeTranscriptionJson);
+            alert('Transcription JSON copied to clipboard!');
+        } catch (e) {}
+    }
+
+    async function retryTranscriptionJob(jobId) {
+        try {
+            await fetch(`/admin/transcriptions/${jobId}/retry`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            await refreshTranscriptionsFeed(true);
+        } catch (err) {}
+    }
+
+    async function deleteTranscriptionJob(jobId) {
+        if (!confirm('Delete this transcription job and audio file?')) return;
+        try {
+            await fetch(`/admin/transcriptions/${jobId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            await refreshTranscriptionsFeed(true);
+        } catch (err) {}
+    }
 </script>
 @endpush

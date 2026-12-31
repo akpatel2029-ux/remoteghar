@@ -14,6 +14,11 @@ class SiteSetting extends Model
         return $row ? $row->value : $default;
     }
 
+    public static function setValue(string $key, ?string $value): void
+    {
+        static::updateOrCreate(['key' => $key], ['value' => $value]);
+    }
+
     public static function allAsArray(): array
     {
         return static::pluck('value', 'key')->toArray();

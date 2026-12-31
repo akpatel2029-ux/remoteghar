@@ -88,6 +88,9 @@ const SHEET_SCHEMAS = {
   ],
   VendorWorkEntries: [
     'ID', 'Vendor User ID', 'Team Member ID', 'Project ID', 'Worker Name', 'Worker UPI', 'Work Title', 'Work Data', 'Work Date', 'Amount', 'Payment Status', 'UTR Ref', 'Paid At', 'Notes', 'Created At'
+  ],
+  TranscriptionJobs: [
+    'ID', 'Audio ID', 'Original Filename', 'Language', 'Language Code', 'Duration', 'Status', 'Provider', 'Result JSON', 'Error Message', 'Created At'
   ]
 };
 
