@@ -33,6 +33,8 @@ class TranscriptionAnnoteTest extends TestCase
         $dashboard->assertOk();
         $dashboard->assertSee('transcription[annote]', false);
         $dashboard->assertSee('UPCOMING · UNDER UPGRADE');
+        $dashboard->assertSee('FREE BUILT-IN (No API Key)');
+        $dashboard->assertSee('20/20 jobs left today');
         $dashboard->assertSee('English (en-IN)');
         $dashboard->assertSee('Hindi (hi-IN)');
         $dashboard->assertSee('Gujarati (gu-IN)');

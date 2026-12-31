@@ -4,6 +4,8 @@ RUN apt-get update && apt-get install -y \
     git \
     unzip \
     ffmpeg \
+    python3 \
+    python3-pip \
     libzip-dev \
     libsqlite3-dev \
     libonig-dev \
@@ -12,7 +14,12 @@ RUN apt-get update && apt-get install -y \
     libfreetype6-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install pdo pdo_sqlite pdo_mysql zip mbstring gd \
+    && pip3 install --no-cache-dir --break-system-packages faster-whisper \
     && rm -rf /var/lib/apt/lists/*
+
+ENV HF_HOME=/opt/whisper-cache
+ENV WHISPER_MODEL=base
+RUN mkdir -p /opt/whisper-cache && python3 -c "from faster_whisper import WhisperModel; WhisperModel('base', device='cpu', compute_type='int8')" && chmod -R 777 /opt/whisper-cache
 
 RUN printf "upload_max_filesize=500M\npost_max_size=510M\nmax_execution_time=300\nmemory_limit=512M\n" > /usr/local/etc/php/conf.d/uploads.ini
 

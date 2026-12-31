@@ -916,18 +916,29 @@
                         </p>
                     </div>
                     <div class="shrink-0 flex flex-col items-start md:items-end gap-1.5 font-mono text-[11px]">
-                        <span id="transcriptionProviderBadge" class="px-3 py-1 rounded-full {{ ($transcriptionProviders['any_configured'] ?? false) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : 'bg-rose-500/20 text-rose-300 border border-rose-400/35' }}">
-                            Engine: {{ strtoupper($transcriptionProviders['active_provider'] ?? 'none') }}
+                        @php
+                            $isFreeEngine = ($transcriptionProviders['is_free_tier'] ?? true);
+                            $engineLabel = $isFreeEngine ? 'FREE BUILT-IN (No API Key)' : strtoupper($transcriptionProviders['active_provider'] ?? 'CLOUD');
+                        @endphp
+                        <span id="transcriptionProviderBadge" class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
+                            Engine: {{ $engineLabel }}
+                        </span>
+                        <span id="transcriptionLimitBadge" class="px-2.5 py-0.5 rounded-full text-[10px] bg-white/10 text-white/85 border border-white/15">
+                            @if($isFreeEngine)
+                                Free Limit: {{ $transcriptionProviders['daily_remaining'] ?? 20 }}/{{ $transcriptionProviders['daily_limit'] ?? 20 }} jobs left today · Max {{ $transcriptionProviders['max_minutes'] ?? 60 }} min/file
+                            @else
+                                Cloud Mode: Unlimited Daily Jobs
+                            @endif
                         </span>
                         <button type="button" onclick="document.getElementById('transcriptionApiConfig').classList.toggle('hidden')"
-                                class="text-[#38bdf8] hover:underline text-[11px]">
-                            ⚙ Configure ASR API Keys
+                                class="text-white/55 hover:text-[#38bdf8] hover:underline text-[10px]">
+                            ⚙ Optional: Cloud API Keys (Gemini / Groq)
                         </button>
                     </div>
                 </div>
 
-                {{-- Collapsible API Key Config --}}
-                <div id="transcriptionApiConfig" class="{{ ($transcriptionProviders['any_configured'] ?? false) ? 'hidden' : '' }} rounded-2xl border border-white/15 bg-[#102a43] p-5 space-y-3">
+                {{-- Collapsible Optional API Key Config (Never Required) --}}
+                <div id="transcriptionApiConfig" class="hidden rounded-2xl border border-white/15 bg-[#102a43] p-5 space-y-3">
                     <div class="flex items-center justify-between">
                         <h3 class="font-mono font-bold text-sm text-white">Backend ASR Engine Configuration (98–100% Accuracy)</h3>
                         <span class="font-mono text-[10px] text-white/50">Stored securely in Site Settings</span>
@@ -1455,6 +1466,12 @@
             if (Array.isArray(data.jobs)) {
                 transcriptionJobsData = data.jobs;
                 renderTranscriptionJobs();
+            }
+            if (data.providers) {
+                const limitEl = document.getElementById('transcriptionLimitBadge');
+                if (limitEl && data.providers.is_free_tier) {
+                    limitEl.textContent = `Free Limit: ${data.providers.daily_remaining}/${data.providers.daily_limit} jobs left today · Max ${data.providers.max_minutes} min/file`;
+                }
             }
         } catch (err) {}
     }

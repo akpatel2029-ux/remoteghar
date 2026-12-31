@@ -12,6 +12,8 @@ class AudioTranscriptionService
 {
     public const MIN_SEGMENT_SECONDS = 0.51;
     public const MAX_SEGMENT_SECONDS = 15.0;
+    public const FREE_DAILY_LIMIT = 20;
+    public const FREE_MAX_MINUTES = 60;
 
     public static function getProviderStatus(): array
     {
@@ -19,12 +21,26 @@ class AudioTranscriptionService
         $groqKey = self::getGroqApiKey();
         $openaiKey = self::getOpenAiApiKey();
 
+        $activeProvider = $geminiKey !== ''
+            ? 'gemini'
+            : ($groqKey !== ''
+                ? 'groq'
+                : ($openaiKey !== '' ? 'openai' : 'free_local'));
+
+        $dailyUsed = TranscriptionJob::whereDate('created_at', today())->count();
+        $dailyLimit = self::FREE_DAILY_LIMIT;
+
         return [
             'gemini_configured' => $geminiKey !== '',
             'groq_configured' => $groqKey !== '',
             'openai_configured' => $openaiKey !== '',
-            'any_configured' => ($geminiKey !== '' || $groqKey !== '' || $openaiKey !== ''),
-            'active_provider' => $geminiKey !== '' ? 'gemini' : ($groqKey !== '' ? 'groq' : ($openaiKey !== '' ? 'openai' : 'none')),
+            'any_configured' => true,
+            'is_free_tier' => $activeProvider === 'free_local',
+            'active_provider' => $activeProvider,
+            'daily_limit' => $dailyLimit,
+            'daily_used' => $dailyUsed,
+            'daily_remaining' => max(0, $dailyLimit - $dailyUsed),
+            'max_minutes' => self::FREE_MAX_MINUTES,
         ];
     }
 
@@ -152,9 +168,82 @@ class AudioTranscriptionService
             );
         }
 
-        throw new \RuntimeException(
-            'No ASR API key configured. Please add a Gemini API Key (recommended for 98-100% EN/HI/GU accuracy), Groq API Key, or OpenAI API Key in the Transcription [Annote] settings.'
+        return $this->transcribeWithFreeLocalEngine($absolutePath, $job);
+    }
+
+    protected function transcribeWithFreeLocalEngine(string $absolutePath, TranscriptionJob $job): array
+    {
+        $todayCount = TranscriptionJob::whereDate('created_at', today())
+            ->where('id', '!=', $job->id)
+            ->count();
+        if ($todayCount >= self::FREE_DAILY_LIMIT) {
+            throw new \RuntimeException(
+                'Free Built-in Engine daily limit reached (' . self::FREE_DAILY_LIMIT . '/' . self::FREE_DAILY_LIMIT . ' jobs today). Try again tomorrow or add an optional API key.'
+            );
+        }
+
+        $scriptPath = base_path('scripts/transcribe_local.py');
+        if (!is_file($scriptPath)) {
+            throw new \RuntimeException('Local transcription script missing at scripts/transcribe_local.py.');
+        }
+
+        $langMeta = TranscriptionJob::SUPPORTED_LANGUAGES[$job->language_code] ?? TranscriptionJob::SUPPORTED_LANGUAGES['en-IN'];
+        $whisperLang = $langMeta['whisper_code'];
+
+        $pythonBin = $this->resolvePythonBinary();
+        $cmd = sprintf(
+            '%s %s %s %s 2>&1',
+            escapeshellcmd($pythonBin),
+            escapeshellarg($scriptPath),
+            escapeshellarg($absolutePath),
+            escapeshellarg($whisperLang)
         );
+
+        $rawOutput = @shell_exec($cmd);
+        $decoded = is_string($rawOutput) ? json_decode(trim($rawOutput), true) : null;
+
+        if (!is_array($decoded) && is_string($rawOutput) && preg_match('/(\{[\s\S]*\})\s*$/', trim($rawOutput), $m)) {
+            $decoded = json_decode($m[1], true);
+        }
+
+        if (!is_array($decoded)) {
+            throw new \RuntimeException('Free Built-in Engine failed to return valid output: ' . mb_substr((string) $rawOutput, 0, 400));
+        }
+
+        if (!empty($decoded['error'])) {
+            throw new \RuntimeException('Free Built-in Engine error: ' . $decoded['error']);
+        }
+
+        $segments = [];
+        foreach ($decoded['segments'] ?? [] as $idx => $seg) {
+            $text = trim((string) ($seg['text'] ?? ''));
+            if ($text === '') {
+                continue;
+            }
+            $segments[] = [
+                'segment_id' => $idx + 1,
+                'start' => round((float) ($seg['start'] ?? 0), 2),
+                'end' => round((float) ($seg['end'] ?? 0), 2),
+                'speaker_id' => (string) ($seg['speaker_id'] ?? 'speaker_1'),
+                'text' => $text,
+                'tags' => $this->inferTags($text),
+            ];
+        }
+
+        return [
+            'provider' => 'free_local:faster-whisper-base',
+            'duration' => (float) ($decoded['duration'] ?? 0),
+            'segments' => $segments,
+        ];
+    }
+
+    protected function resolvePythonBinary(): string
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            return 'python';
+        }
+        $check = @shell_exec('command -v python3 2>/dev/null');
+        return is_string($check) && trim($check) !== '' ? trim($check) : 'python3';
     }
 
     protected function transcribeWithGemini(string $absolutePath, TranscriptionJob $job, string $apiKey): array
