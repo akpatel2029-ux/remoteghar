@@ -975,7 +975,7 @@
                 <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <h3 class="font-mono font-bold text-base text-white">Upload Audio for Background Transcription</h3>
-                        <span class="font-mono text-[11px] text-emerald-300">Supports MP3, WAV, M4A, OGG, FLAC, WEBM (Any Duration)</span>
+                        <span class="font-mono text-[11px] text-emerald-300">Supports ANY Extension (MP3, M4A, WAV, OGG, AAC, AMR, 3GP, FLAC, WEBM, MP4)</span>
                     </div>
                     <form id="transcriptionUploadForm" onsubmit="submitTranscriptionUpload(event)" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end text-xs">
                         @csrf
@@ -994,7 +994,7 @@
                         </div>
                         <div>
                             <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Audio File *</label>
-                            <input type="file" name="audio_file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm,.aac" required
+                            <input type="file" name="audio_file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.opus,.flac,.webm,.aac,.amr,.3gp,.wma,.caf,.mp4,.mov,.mkv" required
                                    class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white file:mr-3 file:rounded-lg file:border-0 file:bg-[#0ea5e9] file:px-3 file:py-1 file:text-xs file:text-white">
                         </div>
                         <div>
@@ -1040,6 +1040,15 @@
                                         @endif
                                         @if($segCount > 0)
                                             <span class="font-mono text-[10px] text-emerald-300">{{ $segCount }} segments</span>
+                                        @endif
+                                        @php
+                                            $procSec = ($tJob->started_at && $tJob->completed_at) ? round($tJob->started_at->diffInMilliseconds($tJob->completed_at) / 1000, 2) : null;
+                                            $estSec = max(5, (int) ceil(($tJob->file_size / (1024 * 1024)) * 12 + 8));
+                                        @endphp
+                                        @if($tJob->status === 'completed' && $procSec !== null)
+                                            <span class="font-mono text-[10px] text-emerald-300">Processed in {{ $procSec }}s</span>
+                                        @elseif(in_array($tJob->status, ['pending', 'processing']))
+                                            <span class="font-mono text-[10px] text-amber-300">Est. ~{{ $estSec }}s</span>
                                         @endif
                                     </div>
                                     <div class="text-white/70 truncate">{{ $tJob->original_filename }} · {{ optional($tJob->created_at)->format('d M Y, h:i A') }}</div>
@@ -1400,6 +1409,8 @@
             'status' => $j->status,
             'provider' => $j->provider,
             'segment_count' => is_array($j->segments_json) ? count($j->segments_json) : 0,
+            'processing_seconds' => ($j->started_at && $j->completed_at) ? round($j->started_at->diffInMilliseconds($j->completed_at) / 1000, 2) : null,
+            'estimated_seconds' => max(5, (int) ceil(($j->file_size / (1024 * 1024)) * 12 + 8)),
             'error_message' => $j->error_message,
             'result_json' => $j->status === 'completed' ? $j->getFormattedOutput() : null,
             'download_url' => route('admin.transcriptions.download', $j),
@@ -1493,6 +1504,11 @@
             const badge = badgeMap[job.status] || badgeMap.pending;
             const durHtml = job.duration ? `<span class="font-mono text-[10px] text-[#38bdf8]">${Number(job.duration).toFixed(2)}s</span>` : '';
             const segHtml = job.segment_count > 0 ? `<span class="font-mono text-[10px] text-emerald-300">${job.segment_count} segments</span>` : '';
+            const timeHtml = (job.status === 'completed' && job.processing_seconds !== null)
+                ? `<span class="font-mono text-[10px] text-emerald-300">Processed in ${Number(job.processing_seconds).toFixed(2)}s</span>`
+                : ((job.status === 'pending' || job.status === 'processing') && job.estimated_seconds
+                    ? `<span class="font-mono text-[10px] text-amber-300">Est. ~${job.estimated_seconds}s</span>`
+                    : '');
             const errHtml = job.error_message ? `<div class="text-rose-300 font-mono text-[11px]">Error: ${escHtml(job.error_message)}</div>` : '';
             const actions = [];
             if (job.status === 'completed') {
@@ -1513,6 +1529,7 @@
                             <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
                             ${durHtml}
                             ${segHtml}
+                            ${timeHtml}
                         </div>
                         <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
                         ${errHtml}

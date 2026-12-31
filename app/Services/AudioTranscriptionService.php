@@ -207,7 +207,8 @@ class AudioTranscriptionService
         }
 
         if (!is_array($decoded)) {
-            throw new \RuntimeException('Free Built-in Engine failed to return valid output: ' . mb_substr((string) $rawOutput, 0, 400));
+            $tail = mb_substr(trim((string) $rawOutput), -600);
+            throw new \RuntimeException('Free Built-in Engine failed: ' . $tail);
         }
 
         if (!empty($decoded['error'])) {

@@ -953,7 +953,7 @@ class AdminController extends Controller
         $validated = $request->validate([
             'language_code' => ['required', 'in:en-IN,hi-IN,gu-IN'],
             'audio_id' => ['nullable', 'string', 'max:60'],
-            'audio_file' => ['required', 'file', 'max:512000', 'mimetypes:audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/m4a,audio/x-m4a,audio/ogg,audio/opus,audio/webm,audio/flac,audio/aac,video/mp4,video/webm,application/octet-stream'],
+            'audio_file' => ['required', 'file', 'max:512000'],
         ]);
 
         $langCode = $validated['language_code'];
@@ -1076,6 +1076,10 @@ class AdminController extends Controller
     private function formatTranscriptionJobForUi(TranscriptionJob $job): array
     {
         $segments = is_array($job->segments_json) ? $job->segments_json : [];
+        $processingSeconds = ($job->started_at && $job->completed_at)
+            ? round($job->started_at->diffInMilliseconds($job->completed_at) / 1000, 2)
+            : null;
+        $estimatedSeconds = max(5, (int) ceil(($job->file_size / (1024 * 1024)) * 12 + 8));
 
         return [
             'id' => $job->id,
@@ -1088,6 +1092,8 @@ class AdminController extends Controller
             'status' => $job->status,
             'provider' => $job->provider,
             'segment_count' => count($segments),
+            'processing_seconds' => $processingSeconds,
+            'estimated_seconds' => $estimatedSeconds,
             'error_message' => $job->error_message,
             'result_json' => $job->status === 'completed' ? $job->getFormattedOutput() : null,
             'download_url' => route('admin.transcriptions.download', $job),

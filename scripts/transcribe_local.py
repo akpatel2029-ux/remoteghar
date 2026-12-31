@@ -1,14 +1,38 @@
 #!/usr/bin/env python3
 """
-Keyless built-in ASR engine using faster-whisper (CTranslate2, CPU int8).
-Outputs JSON segments with timestamps and duration for Remote Ghar AI <transcription[annote]>.
+Keyless built-in ASR engine using ffmpeg + faster-whisper (CTranslate2, CPU int8).
+Converts any audio/video extension to 16kHz mono WAV via ffmpeg first, then transcribes.
 """
 import json
 import os
+import subprocess
 import sys
+import tempfile
+import time
+
+
+def convert_to_wav(input_path: str, wav_path: str) -> None:
+    cmd = [
+        "ffmpeg",
+        "-y",
+        "-i",
+        input_path,
+        "-vn",
+        "-ar",
+        "16000",
+        "-ac",
+        "1",
+        "-c:a",
+        "pcm_s16le",
+        wav_path,
+    ]
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if proc.returncode != 0 or not os.path.isfile(wav_path) or os.path.getsize(wav_path) == 0:
+        raise RuntimeError(f"ffmpeg conversion failed: {(proc.stderr or '')[-400:]}")
 
 
 def main() -> int:
+    started = time.monotonic()
     if len(sys.argv) < 3:
         print(json.dumps({"error": "Usage: transcribe_local.py <audio_path> <lang_code>"}))
         return 1
@@ -21,39 +45,63 @@ def main() -> int:
         print(json.dumps({"error": f"Audio file not found: {audio_path}"}))
         return 1
 
+    tmp_wav = None
     try:
         from faster_whisper import WhisperModel
-    except ImportError as exc:
-        print(json.dumps({"error": f"faster-whisper not installed: {exc}"}))
-        return 2
 
-    model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments_iter, info = model.transcribe(
-        audio_path,
-        language=lang_code,
-        vad_filter=True,
-        beam_size=5,
-    )
+        fd, tmp_wav = tempfile.mkstemp(suffix=".wav")
+        os.close(fd)
+        convert_to_wav(audio_path, tmp_wav)
 
-    segments = []
-    for idx, seg in enumerate(segments_iter, start=1):
-        text = (seg.text or "").strip()
-        if not text:
-            continue
-        segments.append({
-            "segment_id": idx,
-            "start": round(float(seg.start), 2),
-            "end": round(float(seg.end), 2),
-            "speaker_id": "speaker_1",
-            "text": text,
-        })
+        model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=2)
 
-    duration = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
-    print(json.dumps({
-        "duration": duration,
-        "segments": segments,
-    }, ensure_ascii=False))
-    return 0
+        try:
+            segments_iter, info = model.transcribe(
+                tmp_wav,
+                language=lang_code,
+                vad_filter=True,
+                beam_size=5,
+            )
+            raw_segments = list(segments_iter)
+        except Exception:
+            segments_iter, info = model.transcribe(
+                tmp_wav,
+                language=lang_code,
+                vad_filter=False,
+                beam_size=3,
+            )
+            raw_segments = list(segments_iter)
+
+        segments = []
+        for idx, seg in enumerate(raw_segments, start=1):
+            text = (seg.text or "").strip()
+            if not text:
+                continue
+            segments.append({
+                "segment_id": idx,
+                "start": round(float(seg.start), 2),
+                "end": round(float(seg.end), 2),
+                "speaker_id": "speaker_1",
+                "text": text,
+            })
+
+        duration = round(float(getattr(info, "duration", 0.0) or 0.0), 2)
+        elapsed = round(time.monotonic() - started, 2)
+        print(json.dumps({
+            "duration": duration,
+            "processing_seconds": elapsed,
+            "segments": segments,
+        }, ensure_ascii=False))
+        return 0
+    except Exception as exc:
+        print(json.dumps({"error": f"{type(exc).__name__}: {exc}"}))
+        return 1
+    finally:
+        if tmp_wav and os.path.isfile(tmp_wav):
+            try:
+                os.remove(tmp_wav)
+            except OSError:
+                pass
 
 
 if __name__ == "__main__":
