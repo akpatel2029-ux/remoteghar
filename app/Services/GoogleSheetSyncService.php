@@ -748,6 +748,10 @@ class GoogleSheetSyncService
             }
             $decodedResult = !empty($row[8]) ? json_decode((string) $row[8], true) : null;
             $segments = (is_array($decodedResult) && isset($decodedResult[0]['segments'])) ? $decodedResult[0]['segments'] : null;
+            $restoredStatus = in_array($row[6] ?? '', ['pending', 'processing', 'completed', 'failed']) ? $row[6] : 'completed';
+            if ($restoredStatus === 'processing') {
+                $restoredStatus = 'pending';
+            }
             TranscriptionJob::updateOrCreate(
                 ['id' => (int) $row[0]],
                 [
@@ -757,7 +761,7 @@ class GoogleSheetSyncService
                     'language' => $row[3] ?: 'English',
                     'language_code' => $row[4] ?: 'en-IN',
                     'duration' => is_numeric($row[5] ?? null) ? (float) $row[5] : null,
-                    'status' => in_array($row[6] ?? '', ['pending', 'processing', 'completed', 'failed']) ? $row[6] : 'completed',
+                    'status' => $restoredStatus,
                     'provider' => $row[7] ?: null,
                     'segments_json' => $segments,
                     'result_json' => is_array($decodedResult) ? $decodedResult : null,

@@ -221,4 +221,44 @@ class TranscriptionAnnoteTest extends TestCase
         $trainerDash->assertOk();
         $trainerDash->assertSee('Earned: ₹1.00');
     }
+
+    public function test_open_transcription_tasks_transfer_to_live_project_and_auto_allot_on_apply(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $applicant = User::factory()->create(['is_admin' => false, 'role' => 'trainer']);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'GUJ_005',
+            'original_filename' => 'gujarati_call.m4a',
+            'file_path' => 'transcriptions/gujarati_call.m4a',
+            'language' => 'Gujarati',
+            'language_code' => 'gu-IN',
+            'duration' => 10.0,
+            'status' => 'completed',
+            'segments_json' => [
+                ['segment_id' => 1, 'start' => 0.0, 'end' => 6.0, 'speaker_id' => 'speaker_1', 'text' => 'કેમ છો?', 'tags' => ['speech', 'question']],
+                ['segment_id' => 2, 'start' => 6.0, 'end' => 10.0, 'speaker_id' => 'speaker_2', 'text' => 'મજામાં છું.', 'tags' => ['speech']],
+            ],
+        ]);
+
+        // Allot as Open (no assigned_user_id) -> creates a Live Project & open tasks
+        $this->actingAs($admin)->post(route('admin.transcriptions.allot', $job), [
+            'hourly_rate' => 300,
+        ])->assertRedirect();
+
+        $job->refresh();
+        $this->assertNotNull($job->project_id);
+        $project = \App\Models\Project::findOrFail($job->project_id);
+        $this->assertSame('available', $project->status);
+
+        // Trainer applies to the Live Project -> remaining open tasks auto-allot to them
+        $this->actingAs($applicant)->postJson(route('projects.apply', $project))->assertOk();
+
+        $assignedCount = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)
+            ->where('assigned_user_id', $applicant->id)
+            ->where('status', 'assigned')
+            ->count();
+
+        $this->assertSame(2, $assignedCount);
+    }
 }

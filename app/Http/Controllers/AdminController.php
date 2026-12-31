@@ -985,6 +985,14 @@ class AdminController extends Controller
 
         ProcessAudioTranscriptionJob::dispatch($job->id);
 
+        if (!app()->runningUnitTests()) {
+            try {
+                GoogleSheetSyncService::syncFullDatabase();
+            } catch (\Throwable $e) {
+                Log::debug('Google Sheet sync on upload skipped: ' . $e->getMessage());
+            }
+        }
+
         if ($request->expectsJson()) {
             return response()->json([
                 'ok' => true,
@@ -1026,6 +1034,13 @@ class AdminController extends Controller
         ]);
 
         ProcessAudioTranscriptionJob::dispatch($transcriptionJob->id);
+
+        if (!app()->runningUnitTests()) {
+            try {
+                GoogleSheetSyncService::syncFullDatabase();
+            } catch (\Throwable $e) {
+            }
+        }
 
         if (request()->expectsJson()) {
             return response()->json([
@@ -1082,6 +1097,32 @@ class AdminController extends Controller
         $assignedUserId = !empty($validated['assigned_user_id']) ? (int) $validated['assigned_user_id'] : null;
         $batchToken = Str::random(24);
         $createdTasks = [];
+
+        // Transfer/link to a Live Project so anyone who applies/claims receives remaining open tasks
+        if ($assignedUserId === null || $request->boolean('publish_live_project', true)) {
+            $project = $transcriptionJob->project_id ? Project::find($transcriptionJob->project_id) : null;
+            if (!$project) {
+                $project = Project::create([
+                    'title' => "Audio Transcription [Annote] — {$transcriptionJob->audio_id} ({$transcriptionJob->language})",
+                    'category' => 'Audio & Speech',
+                    'language' => $transcriptionJob->language,
+                    'service_type' => 'Audio Transcription & Annotation',
+                    'task_rate' => $hourlyRate,
+                    'status' => 'available',
+                    'start_date' => now()->toDateString(),
+                    'end_date' => now()->addDays(30)->toDateString(),
+                    'deadline' => now()->addDays(30)->toDateString(),
+                    'openings' => max(1, count($segments)),
+                    'description' => "Listen to {$transcriptionJob->language} ({$transcriptionJob->language_code}) audio segments for {$transcriptionJob->audio_id} and fix transcription/tags. Rate: ₹{$hourlyRate}/hr.",
+                ]);
+                $transcriptionJob->update(['project_id' => $project->id]);
+            } else {
+                $project->update([
+                    'status' => 'available',
+                    'task_rate' => $hourlyRate,
+                ]);
+            }
+        }
 
         foreach ($segments as $seg) {
             $segId = (int) ($seg['segment_id'] ?? 1);
@@ -1224,7 +1265,7 @@ class AdminController extends Controller
         $processingSeconds = ($job->started_at && $job->completed_at)
             ? round($job->started_at->diffInMilliseconds($job->completed_at) / 1000, 2)
             : null;
-        $estimatedSeconds = max(5, (int) ceil(($job->file_size / (1024 * 1024)) * 12 + 8));
+        $estimatedSeconds = max(4, (int) ceil(($job->file_size / (1024 * 1024)) * 4 + 4));
 
         return [
             'id' => $job->id,

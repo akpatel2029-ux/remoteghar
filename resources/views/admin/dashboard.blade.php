@@ -1043,12 +1043,12 @@
                                         @endif
                                         @php
                                             $procSec = ($tJob->started_at && $tJob->completed_at) ? round($tJob->started_at->diffInMilliseconds($tJob->completed_at) / 1000, 2) : null;
-                                            $estSec = max(5, (int) ceil(($tJob->file_size / (1024 * 1024)) * 12 + 8));
+                                            $estSec = max(4, (int) ceil(($tJob->file_size / (1024 * 1024)) * 4 + 4));
                                         @endphp
                                         @if($tJob->status === 'completed' && $procSec !== null)
                                             <span class="font-mono text-[10px] text-emerald-300">Processed in {{ $procSec }}s</span>
                                         @elseif(in_array($tJob->status, ['pending', 'processing']))
-                                            <span class="font-mono text-[10px] text-amber-300">Est. ~{{ $estSec }}s</span>
+                                            <span class="transcription-countdown font-mono text-[10px] text-amber-300" data-job-id="{{ $tJob->id }}" data-remaining="{{ $estSec }}">Est. {{ $estSec }}s</span>
                                         @endif
                                     </div>
                                     <div class="text-white/70 truncate">{{ $tJob->original_filename }} · {{ optional($tJob->created_at)->format('d M Y, h:i A') }}</div>
@@ -1464,7 +1464,8 @@
         renderAdminChatList();
         if (activeChatId) selectAdminChat(activeChatId);
         setInterval(() => refreshAdminChatFeed(false), 8000);
-        setInterval(() => refreshTranscriptionsFeed(false), 5000);
+        setInterval(() => refreshTranscriptionsFeed(false), 2000);
+        setInterval(() => tickTranscriptionCountdowns(), 1000);
     });
 
     @php
@@ -1479,7 +1480,7 @@
             'provider' => $j->provider,
             'segment_count' => is_array($j->segments_json) ? count($j->segments_json) : 0,
             'processing_seconds' => ($j->started_at && $j->completed_at) ? round($j->started_at->diffInMilliseconds($j->completed_at) / 1000, 2) : null,
-            'estimated_seconds' => max(5, (int) ceil(($j->file_size / (1024 * 1024)) * 12 + 8)),
+            'estimated_seconds' => max(4, (int) ceil(($j->file_size / (1024 * 1024)) * 4 + 4)),
             'error_message' => $j->error_message,
             'result_json' => $j->status === 'completed' ? $j->getFormattedOutput() : null,
             'download_url' => route('admin.transcriptions.download', $j),
@@ -1488,6 +1489,23 @@
     @endphp
     let transcriptionJobsData = @json($transcriptionJobsPayload);
     let activeTranscriptionJson = '';
+    const transcriptionCountdowns = {};
+
+    function tickTranscriptionCountdowns() {
+        document.querySelectorAll('.transcription-countdown').forEach(el => {
+            const id = el.getAttribute('data-job-id');
+            if (!id) return;
+            if (transcriptionCountdowns[id] === undefined) {
+                transcriptionCountdowns[id] = parseInt(el.getAttribute('data-remaining') || '8', 10);
+            }
+            if (transcriptionCountdowns[id] > 1) {
+                transcriptionCountdowns[id] -= 1;
+                el.textContent = `Processing: ${transcriptionCountdowns[id]}s`;
+            } else {
+                el.textContent = 'Finalizing...';
+            }
+        });
+    }
 
     async function submitTranscriptionUpload(e) {
         e.preventDefault();
@@ -1576,7 +1594,10 @@
             const timeHtml = (job.status === 'completed' && job.processing_seconds !== null)
                 ? `<span class="font-mono text-[10px] text-emerald-300">Processed in ${Number(job.processing_seconds).toFixed(2)}s</span>`
                 : ((job.status === 'pending' || job.status === 'processing') && job.estimated_seconds
-                    ? `<span class="font-mono text-[10px] text-amber-300">Est. ~${job.estimated_seconds}s</span>`
+                    ? (() => {
+                        const rem = transcriptionCountdowns[job.id] !== undefined ? transcriptionCountdowns[job.id] : job.estimated_seconds;
+                        return `<span class="transcription-countdown font-mono text-[10px] text-amber-300" data-job-id="${job.id}" data-remaining="${rem}">${rem > 1 ? `Processing: ${rem}s` : 'Finalizing...'}</span>`;
+                    })()
                     : '');
             const errHtml = job.error_message ? `<div class="text-rose-300 font-mono text-[11px]">Error: ${escHtml(job.error_message)}</div>` : '';
             const actions = [];

@@ -63,7 +63,7 @@ def main() -> int:
 
     audio_path = sys.argv[1]
     lang_code = sys.argv[2]  # 'en', 'hi', or 'gu'
-    model_size = os.environ.get("WHISPER_MODEL", "base")
+    model_size = os.environ.get("WHISPER_MODEL", "tiny")
     initial_prompt = INITIAL_PROMPTS.get(lang_code, INITIAL_PROMPTS["en"])
 
     if not os.path.isfile(audio_path):
@@ -80,28 +80,18 @@ def main() -> int:
         audio_array = load_wav_as_float32(tmp_wav)
         duration = round(float(len(audio_array)) / 16000.0, 2)
 
-        model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=2)
+        model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
 
-        try:
-            segments_iter, info = model.transcribe(
-                audio_array,
-                language=lang_code,
-                initial_prompt=initial_prompt,
-                condition_on_previous_text=False,
-                vad_filter=True,
-                beam_size=5,
-            )
-            raw_segments = list(segments_iter)
-        except Exception:
-            segments_iter, info = model.transcribe(
-                audio_array,
-                language=lang_code,
-                initial_prompt=initial_prompt,
-                condition_on_previous_text=False,
-                vad_filter=False,
-                beam_size=3,
-            )
-            raw_segments = list(segments_iter)
+        segments_iter, info = model.transcribe(
+            audio_array,
+            language=lang_code,
+            initial_prompt=initial_prompt,
+            condition_on_previous_text=False,
+            vad_filter=False,
+            beam_size=1,
+            best_of=1,
+        )
+        raw_segments = list(segments_iter)
 
         segments = []
         for idx, seg in enumerate(raw_segments, start=1):

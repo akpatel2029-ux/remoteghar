@@ -383,6 +383,8 @@ class PublicController extends Controller
                     'payout_amount' => $project->task_rate ?? 50,
                 ]);
             }
+
+            \App\Models\TranscriptionTask::assignOpenTasksForProject($project, $user);
         }
 
         if ($request->expectsJson()) {

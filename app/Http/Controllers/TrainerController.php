@@ -158,6 +158,8 @@ class TrainerController extends Controller
             'payout_amount' => $project->task_rate ?? 50.00,
         ]);
 
+        TranscriptionTask::assignOpenTasksForProject($project, $user);
+
         PlatformNotification::create([
             'user_id' => $user->id,
             'title' => 'New Task Assigned',
