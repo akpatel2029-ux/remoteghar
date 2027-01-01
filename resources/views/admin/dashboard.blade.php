@@ -1085,6 +1085,7 @@
                                     @if($tJob->status === 'completed')
                                         <button type="button" onclick="openTranscriptionModal({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">View JSON &amp; Segments</button>
                                         <a href="{{ route('admin.transcriptions.download', $tJob) }}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">Download .json</a>
+                                        <button type="button" onclick="document.getElementById('allot-bar-{{ $tJob->id }}')?.classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-[11px]">Send to User (Fix)</button>
                                     @endif
                                     @if(in_array($tJob->status, ['failed', 'pending']))
                                         <button type="button" onclick="retryTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>
@@ -1101,7 +1102,7 @@
                                     $jobDur = round((float) ($tJob->duration ?? 0), 2);
                                     $estAt300 = round(($jobDur / 3600) * 300, 2);
                                 @endphp
-                                <form method="POST" action="{{ route('admin.transcriptions.allot', $tJob) }}" class="rounded-xl border border-amber-400/25 bg-[#071426]/80 px-4 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                                <form id="allot-bar-{{ $tJob->id }}" method="POST" action="{{ route('admin.transcriptions.allot', $tJob) }}" class="rounded-xl border border-amber-400/25 bg-[#071426]/80 px-4 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
                                     @csrf
                                     <span class="font-mono text-amber-300 font-bold">Send to User / Live Project:</span>
                                     <input type="number" name="hourly_rate" value="300" min="1" step="1" required placeholder="₹/Hr"
@@ -1868,6 +1869,8 @@
         } catch (err) {}
     }
 
+    const transcriptionTrainersList = @json(($trainers ?? collect())->map(fn($tr) => ['id' => $tr->id, 'name' => $tr->name, 'email' => $tr->email])->values());
+
     function renderTranscriptionJobs() {
         const listEl = document.getElementById('transcriptionJobsList');
         if (!listEl) return;
@@ -1903,6 +1906,7 @@
             if (job.status === 'completed') {
                 actions.push(`<button type="button" onclick="openTranscriptionModal(${job.id})" class="px-3 py-1.5 rounded-lg bg-[#0ea5e9] hover:bg-[#0284c7] text-white font-mono text-[11px]">View JSON &amp; Segments</button>`);
                 actions.push(`<a href="${escHtml(job.download_url)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">Download .json</a>`);
+                actions.push(`<button type="button" onclick="document.getElementById('allot-bar-${job.id}')?.classList.toggle('hidden')" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold text-[11px]">Send to User (Fix)</button>`);
             }
             if (job.status === 'failed' || job.status === 'pending') {
                 actions.push(`<button type="button" onclick="retryTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>`);
@@ -1910,25 +1914,51 @@
             }
             actions.push(`<button type="button" onclick="deleteTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>`);
 
+            const jobDur = Number(job.duration || 0);
+            const estAt300 = ((jobDur / 3600) * 300).toFixed(2);
+            const trainerOpts = transcriptionTrainersList.map(tr => `<option value="${tr.id}">${escHtml(tr.name)} (${escHtml(tr.email)})</option>`).join('');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            const allotBarHtml = job.status === 'completed' ? `
+                <form id="allot-bar-${job.id}" method="POST" action="/admin/transcriptions/${job.id}/allot" class="rounded-xl border border-amber-400/25 bg-[#071426]/80 px-4 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                    <input type="hidden" name="_token" value="${escHtml(csrfToken)}">
+                    <span class="font-mono text-amber-300 font-bold">Send to User / Live Project:</span>
+                    <input type="number" name="hourly_rate" value="300" min="1" step="1" required placeholder="₹/Hr"
+                           oninput="const d=${jobDur}; const r=parseFloat(this.value||0); this.parentElement.querySelector('.est-rate-preview').textContent='Est: ₹'+((d/3600)*r).toFixed(2)+' ('+d.toFixed(1)+'s)';"
+                           class="w-24 rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white font-mono">
+                    <span class="text-white/60 font-mono">₹/hr</span>
+                    <span class="est-rate-preview px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">Est: ₹${estAt300} (${jobDur.toFixed(1)}s)</span>
+                    <select name="assigned_user_id" class="rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white">
+                        <option value="">Open in Live Project (Any User)</option>
+                        ${trainerOpts}
+                    </select>
+                    <button type="submit" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold">
+                        Allot All Segments →
+                    </button>
+                </form>
+            ` : '';
+
             return `
-                <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div class="flex items-start gap-3 min-w-0">
-                        ${checkboxHtml}
-                        <div class="space-y-1 min-w-0">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono font-bold text-white">${escHtml(job.audio_id)}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge}">${escHtml(job.status.toUpperCase())}</span>
-                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
-                                ${providerHtml}
-                                ${durHtml}
-                                ${segHtml}
-                                ${timeHtml}
+                <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 space-y-2.5">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="flex items-start gap-3 min-w-0">
+                            ${checkboxHtml}
+                            <div class="space-y-1 min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono font-bold text-white">${escHtml(job.audio_id)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge}">${escHtml(job.status.toUpperCase())}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
+                                    ${providerHtml}
+                                    ${durHtml}
+                                    ${segHtml}
+                                    ${timeHtml}
+                                </div>
+                                <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
+                                ${errHtml}
                             </div>
-                            <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
-                            ${errHtml}
                         </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">${actions.join('')}</div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">${actions.join('')}</div>
+                    ${allotBarHtml}
                 </div>
             `;
         }).join('');
