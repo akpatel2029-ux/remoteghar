@@ -362,4 +362,61 @@ class TranscriptionAnnoteTest extends TestCase
         $this->get(route('transcriptions.public-audio', ['transcriptionJob' => $job->id, 'token' => 'wrong-token']))
             ->assertForbidden();
     }
+
+    public function test_gemini_thinking_parts_are_skipped_and_processing_job_is_not_double_executed(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('transcriptions/ENG_099.mp3', 'fake-mp3-binary');
+
+        SiteSetting::setValue('transcription_gemini_api_key', 'test-gemini-key');
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [
+                            ['thought' => true, 'text' => 'Thinking about audio...'],
+                            [
+                                'text' => json_encode([
+                                    'duration' => 4.2,
+                                    'segments' => [
+                                        [
+                                            'segment_id' => 1,
+                                            'start' => 0.0,
+                                            'end' => 4.2,
+                                            'speaker_id' => 'speaker_1',
+                                            'text' => 'Hello, this is a clean test.',
+                                            'tags' => ['speech', 'greeting'],
+                                        ],
+                                    ],
+                                ]),
+                            ],
+                        ],
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'ENG_099',
+            'original_filename' => 'clean_test.mp3',
+            'file_path' => 'transcriptions/ENG_099.mp3',
+            'mime_type' => 'audio/mpeg',
+            'file_size' => 15,
+            'language' => 'English',
+            'language_code' => 'en-IN',
+            'status' => 'pending',
+        ]);
+
+        $service = app(AudioTranscriptionService::class);
+        $processed = $service->processJob($job);
+
+        $this->assertSame('completed', $processed->status);
+        $this->assertSame('Hello, this is a clean test.', $processed->segments_json[0]['text']);
+
+        // Calling processJob again on a completed job is a safe no-op (atomic claim)
+        $reprocessed = $service->processJob($processed);
+        $this->assertSame('completed', $reprocessed->status);
+        Http::assertSentCount(1);
+    }
 }

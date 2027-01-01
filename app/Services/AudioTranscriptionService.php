@@ -20,16 +20,10 @@ class AudioTranscriptionService
         ['provider' => 'gemini', 'model' => 'gemini-2.5-flash-lite', 'label' => 'Gemini 2.5 Flash-Lite (Free)'],
         ['provider' => 'gemini', 'model' => 'gemini-2.0-flash', 'label' => 'Gemini 2.0 Flash (Free)'],
         ['provider' => 'gemini', 'model' => 'gemini-2.0-flash-lite', 'label' => 'Gemini 2.0 Flash-Lite (Free)'],
-        ['provider' => 'gemini', 'model' => 'gemini-1.5-flash', 'label' => 'Gemini 1.5 Flash (Free)'],
-        ['provider' => 'gemini', 'model' => 'gemini-1.5-flash-8b', 'label' => 'Gemini 1.5 Flash-8B (Free)'],
         ['provider' => 'groq', 'model' => 'whisper-large-v3-turbo', 'label' => 'Groq Whisper Large v3 Turbo (Free)'],
         ['provider' => 'groq', 'model' => 'whisper-large-v3', 'label' => 'Groq Whisper Large v3 (Free)'],
-        ['provider' => 'groq', 'model' => 'distil-whisper-large-v3-en', 'label' => 'Groq Distil-Whisper EN (Free)', 'only_lang' => 'en-IN'],
         ['provider' => 'hf', 'model' => 'openai/whisper-large-v3-turbo', 'label' => 'HF Whisper Large v3 Turbo (Free)'],
         ['provider' => 'hf', 'model' => 'openai/whisper-large-v3', 'label' => 'HF Whisper Large v3 (Free)'],
-        ['provider' => 'hf', 'model' => 'openai/whisper-small', 'label' => 'HF Whisper Small (Free)'],
-        ['provider' => 'local', 'model' => 'small', 'label' => 'Local Faster-Whisper Small (Keyless)'],
-        ['provider' => 'local', 'model' => 'base', 'label' => 'Local Faster-Whisper Base (Keyless)'],
         ['provider' => 'local', 'model' => 'tiny', 'label' => 'Local Faster-Whisper Tiny (Keyless)'],
     ];
 
@@ -105,11 +99,20 @@ class AudioTranscriptionService
 
     public function processJob(TranscriptionJob $job): TranscriptionJob
     {
-        $job->update([
-            'status' => 'processing',
-            'started_at' => now(),
-            'error_message' => null,
-        ]);
+        // Atomically claim the job so queue:work and spawned artisan workers never run it twice simultaneously
+        $claimed = TranscriptionJob::where('id', $job->id)
+            ->whereIn('status', ['pending', 'failed'])
+            ->update([
+                'status' => 'processing',
+                'started_at' => now(),
+                'error_message' => null,
+            ]);
+
+        if ($claimed === 0) {
+            return $job->fresh();
+        }
+
+        $job->refresh();
 
         try {
             $absolutePath = $job->resolveAudioDiskPath();
@@ -200,6 +203,9 @@ class AudioTranscriptionService
                 continue;
             }
             if ($item['provider'] === 'groq' && $groqKey === '') {
+                continue;
+            }
+            if ($item['provider'] === 'hf' && $hfKey === '') {
                 continue;
             }
             if ($item['provider'] === 'gemini' && $item['model'] === $customGeminiModel) {
@@ -476,11 +482,33 @@ class AudioTranscriptionService
             }
 
             $payload = $response->json();
-            $text = $payload['candidates'][0]['content']['parts'][0]['text'] ?? '';
-            $decoded = $this->extractJsonFromText($text);
+            $parts = $payload['candidates'][0]['content']['parts'] ?? [];
+            $decoded = null;
+            $rawTextFallback = '';
+
+            foreach ($parts as $part) {
+                if (!empty($part['thought'])) {
+                    continue;
+                }
+                $partText = (string) ($part['text'] ?? '');
+                if ($partText === '') {
+                    continue;
+                }
+                $rawTextFallback = $partText;
+                $candidateJson = $this->extractJsonFromText($partText);
+                if (is_array($candidateJson)) {
+                    $decoded = $candidateJson;
+                    break;
+                }
+            }
+
+            if (!is_array($decoded) && $rawTextFallback !== '') {
+                $decoded = $this->extractJsonFromText($rawTextFallback);
+            }
 
             if (!is_array($decoded)) {
-                throw new \RuntimeException('Gemini returned non-JSON transcription output.');
+                $finishReason = $payload['candidates'][0]['finishReason'] ?? 'unknown';
+                throw new \RuntimeException("Gemini returned non-JSON transcription output (finishReason: {$finishReason}).");
             }
 
             // Handle both [{...segments...}] and {segments: [...]}
@@ -584,16 +612,46 @@ class AudioTranscriptionService
         $langMeta = TranscriptionJob::SUPPORTED_LANGUAGES[$job->language_code] ?? TranscriptionJob::SUPPORTED_LANGUAGES['en-IN'];
         $whisperLang = $langMeta['whisper_code'];
 
-        $response = Http::timeout(600)
-            ->withToken($apiKey)
-            ->attach('file', fopen($absolutePath, 'rb'), $job->original_filename)
-            ->post($endpoint, [
-                'model' => $model,
-                'language' => $whisperLang,
-                'response_format' => 'verbose_json',
-                'temperature' => '0',
-                'prompt' => "Transcribe verbatim in {$job->language} ({$job->language_code}) with accurate punctuation (?, ., !, ,). Preserve short reactions like hmm, ha ha.",
-            ]);
+        $uploadPath = $absolutePath;
+        $uploadFilename = $job->original_filename ?: ($job->audio_id . '.mp3');
+        $tempCompressed = null;
+
+        // Whisper HTTP endpoints (Groq / OpenAI) enforce a 25MB payload limit; compress if larger
+        if ((filesize($absolutePath) ?: 0) > 24 * 1024 * 1024) {
+            $tmpMp3 = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rg_whisper_' . $job->id . '_' . uniqid() . '.mp3';
+            $cmd = sprintf(
+                'ffmpeg -y -i %s -vn -ar 16000 -ac 1 -b:a 32k %s 2>&1',
+                escapeshellarg($absolutePath),
+                escapeshellarg($tmpMp3)
+            );
+            @shell_exec($cmd);
+            if (is_file($tmpMp3) && filesize($tmpMp3) > 0) {
+                $tempCompressed = $tmpMp3;
+                $uploadPath = $tmpMp3;
+                $uploadFilename = ($job->audio_id ?: 'audio') . '.mp3';
+            }
+        }
+
+        $stream = fopen($uploadPath, 'rb');
+        try {
+            $response = Http::timeout(600)
+                ->withToken($apiKey)
+                ->attach('file', $stream, $uploadFilename)
+                ->post($endpoint, [
+                    'model' => $model,
+                    'language' => $whisperLang,
+                    'response_format' => 'verbose_json',
+                    'temperature' => '0',
+                    'prompt' => "Transcribe verbatim in {$job->language} ({$job->language_code}) with accurate punctuation (?, ., !, ,). Preserve short reactions like hmm, ha ha.",
+                ]);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            if ($tempCompressed && is_file($tempCompressed)) {
+                @unlink($tempCompressed);
+            }
+        }
 
         if (!$response->successful()) {
             throw new \RuntimeException(strtoupper($providerName) . ' Whisper error (' . $response->status() . '): ' . mb_substr($response->body(), 0, 500));

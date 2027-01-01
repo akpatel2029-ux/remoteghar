@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y \
 
 ENV HF_HOME=/opt/whisper-cache
 ENV WHISPER_MODEL=tiny
-ENV OMP_NUM_THREADS=4
+ENV OMP_NUM_THREADS=2
 RUN mkdir -p /opt/whisper-cache && python3 -c "from faster_whisper import WhisperModel; WhisperModel('tiny', device='cpu', compute_type='int8')" && chmod -R 777 /opt/whisper-cache
 
 RUN printf "upload_max_filesize=500M\npost_max_size=510M\nmax_execution_time=300\nmemory_limit=512M\n" > /usr/local/etc/php/conf.d/uploads.ini
@@ -37,7 +37,7 @@ RUN printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG
     && php artisan key:generate --force --no-interaction
 
 ENV LOG_CHANNEL=stderr
-ENV PHP_CLI_SERVER_WORKERS=6
+ENV PHP_CLI_SERVER_WORKERS=2
 
 EXPOSE 10000
 

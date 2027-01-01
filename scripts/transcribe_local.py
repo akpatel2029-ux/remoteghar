@@ -80,19 +80,31 @@ def main() -> int:
         audio_array = load_wav_as_float32(tmp_wav)
         duration = round(float(len(audio_array)) / 16000.0, 2)
 
-        model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4, num_workers=1)
+        cpu_threads = int(os.environ.get("OMP_NUM_THREADS", "2"))
+        model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=cpu_threads, num_workers=1)
 
-        segments_iter, info = model.transcribe(
-            audio_array,
-            language=lang_code,
-            task="transcribe",
-            initial_prompt=initial_prompt,
-            condition_on_previous_text=False,
-            vad_filter=False,
-            beam_size=2 if model_size in ("small", "medium") else 1,
-            best_of=1,
-        )
-        raw_segments = list(segments_iter)
+        def run_transcribe(use_vad: bool):
+            segments_iter, info_obj = model.transcribe(
+                audio_array,
+                language=lang_code,
+                task="transcribe",
+                initial_prompt=initial_prompt,
+                condition_on_previous_text=False,
+                vad_filter=use_vad,
+                beam_size=2 if model_size in ("small", "medium") else 1,
+                best_of=1,
+            )
+            return list(segments_iter), info_obj
+
+        raw_segments = []
+        info = None
+        try:
+            raw_segments, info = run_transcribe(True)
+        except Exception:
+            raw_segments = []
+
+        if not raw_segments:
+            raw_segments, info = run_transcribe(False)
 
         segments = []
         for idx, seg in enumerate(raw_segments, start=1):
