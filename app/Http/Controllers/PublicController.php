@@ -366,6 +366,7 @@ class PublicController extends Controller
 
     public function applyProject(Request $request, Project $project): JsonResponse|RedirectResponse
     {
+        $assignedTask = null;
         if (Auth::check() && !Auth::user()->is_admin) {
             $user = Auth::user();
             $existing = TaskAssignment::where('user_id', $user->id)
@@ -384,8 +385,10 @@ class PublicController extends Controller
                 ]);
             }
 
-            \App\Models\TranscriptionTask::assignOpenTasksForProject($project, $user);
+            $assignedTask = \App\Models\TranscriptionTask::assignNextOpenTask($user, $project);
         }
+
+        $dashboardUrl = route('trainer.dashboard') . '#transcription-tasks';
 
         if ($request->expectsJson()) {
             return response()->json([
@@ -393,16 +396,23 @@ class PublicController extends Controller
                 'project_id' => $project->id,
                 'project_title' => $project->title,
                 'join_group_link' => $project->whatsapp_group_link,
-                'message' => $project->whatsapp_group_link
-                    ? 'Application recorded! Click Join Group below to join the project group.'
-                    : 'Application recorded for ' . $project->title . '!',
+                'dashboard_url' => Auth::check() ? $dashboardUrl : route('login'),
+                'requires_login' => !Auth::check(),
+                'assigned_task_id' => $assignedTask?->id,
+                'message' => $assignedTask
+                    ? "Task ready (Segment #{$assignedTask->segment_id})! Open your dashboard to start working."
+                    : ($project->whatsapp_group_link
+                        ? 'Application recorded! Click Start Task or Join Group below.'
+                        : 'Application recorded for ' . $project->title . '!'),
             ]);
         }
 
         return back()
             ->with('applied_project_id', $project->id)
             ->with('join_group_link', $project->whatsapp_group_link)
-            ->with('success', 'Applied for "' . $project->title . '"! ' . ($project->whatsapp_group_link ? 'Use the Join Group link below to join the project group.' : 'Our team will update you soon.'));
+            ->with('success', $assignedTask
+                ? 'Applied! Segment #' . $assignedTask->segment_id . ' is now active in your Trainer Dashboard.'
+                : ('Applied for "' . $project->title . '"! ' . ($project->whatsapp_group_link ? 'Use the Join Group link below or open your dashboard.' : 'Open your Trainer Dashboard to work on tasks.')));
     }
 
     public function blog(): View

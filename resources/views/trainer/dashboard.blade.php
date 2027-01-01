@@ -90,12 +90,23 @@
                 @endforelse
             </div>
 
-            {{-- Transcription Fix Tasks [Annote] --}}
+            {{-- Transcription Fix Tasks [Annote] — Sequential 1-by-1 Queue --}}
             <div id="transcription-tasks" class="rounded-2xl border border-amber-400/30 bg-[#102a43] p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <h2 class="font-mono font-bold text-lg text-white">Transcription Fix Tasks [Annote] ({{ ($transcriptionTasks ?? collect())->count() }})</h2>
-                        <p class="text-xs text-white/60">Listen to each audio segment, fix wrong words/script, and earn based on segment duration &amp; hourly rate.</p>
+                        <h2 class="font-mono font-bold text-lg text-white">
+                            Transcription Fix Tasks [Annote]
+                            @if(($queuedTasksCount ?? 0) > 0)
+                                <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                                    Active · {{ $queuedTasksCount }} in queue
+                                </span>
+                            @elseif(($openPoolCount ?? 0) > 0)
+                                <span class="ml-1 px-2 py-0.5 rounded-full text-[11px] bg-[#0ea5e9]/20 text-[#38bdf8] border border-[#0ea5e9]/30">
+                                    {{ $openPoolCount }} Open Ready
+                                </span>
+                            @endif
+                        </h2>
+                        <p class="text-xs text-white/60">Tasks appear one-by-one. Submit your current segment to automatically unlock the next segment.</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="px-3 py-1 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
@@ -109,10 +120,12 @@
                     </div>
                 </div>
 
-                @forelse($transcriptionTasks ?? [] as $tTask)
-                    <div class="rounded-xl border border-white/10 bg-[#0b1f3a] p-4 space-y-3">
+                @if($activeTranscriptionTask ?? null)
+                    @php $tTask = $activeTranscriptionTask; @endphp
+                    <div class="rounded-xl border border-amber-400/40 bg-[#0b1f3a] p-4 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold">CURRENT TASK</span>
                                 <span class="font-bold text-white">{{ $tTask->job->audio_id ?? ('Audio #' . $tTask->transcription_job_id) }} · Segment #{{ $tTask->segment_id }}</span>
                                 <span class="px-2 py-0.5 rounded-full bg-[#0ea5e9]/20 text-[#38bdf8]">
                                     {{ number_format($tTask->start, 2) }}s – {{ number_format($tTask->end, 2) }}s ({{ number_format($tTask->duration_seconds, 2) }}s)
@@ -121,7 +134,7 @@
                                     ₹{{ number_format($tTask->hourly_rate, 0) }}/hr · Earn ₹{{ number_format($tTask->earned_amount, 2) }}
                                 </span>
                             </div>
-                            <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase {{ $tTask->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : ($tTask->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-white/10 text-white/80') }}">
+                            <span class="px-2.5 py-0.5 rounded-full font-mono text-[10px] uppercase {{ $tTask->status === 'rejected' ? 'bg-rose-500/20 text-rose-300' : 'bg-white/10 text-white/80' }}">
                                 {{ $tTask->status }}
                             </span>
                         </div>
@@ -144,39 +157,66 @@
                             <div class="rounded-lg bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-xs text-rose-200 font-mono">
                                 <strong>Rejected by Admin:</strong> {{ $tTask->admin_notes }}
                             </div>
-                        @elseif($tTask->status === 'approved' && $tTask->admin_notes)
-                            <div class="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-3 py-2 text-xs text-emerald-200 font-mono">
-                                <strong>Admin Note:</strong> {{ $tTask->admin_notes }}
-                            </div>
                         @endif
 
-                        @if($tTask->status === 'open' && !$tTask->assigned_user_id)
-                            <form method="POST" action="{{ route('trainer.transcription-tasks.claim', $tTask) }}">
-                                @csrf
-                                <button type="submit" class="rg-pill-btn px-4 py-1.5 text-xs bg-amber-500 text-slate-950 font-bold">
-                                    Claim This {{ number_format($tTask->duration_seconds, 1) }}s Segment →
+                        <form method="POST" action="{{ route('trainer.transcription-tasks.submit', $tTask) }}" class="space-y-2">
+                            @csrf
+                            <textarea name="corrected_text" rows="2" required class="w-full rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white"
+                                      placeholder="Write accurate transcription...">{{ old('corrected_text', $tTask->corrected_text ?: $tTask->original_text) }}</textarea>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" name="corrected_tags" value="{{ implode(', ', $tTask->corrected_tags_json ?? $tTask->tags_json ?? ['speech']) }}"
+                                       placeholder="Tags: speech, question" class="flex-1 rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white">
+                                <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                                    Submit &amp; Load Next Task (Earn ₹{{ number_format($tTask->earned_amount, 2) }}) →
                                 </button>
-                            </form>
-                        @elseif(in_array($tTask->status, ['assigned', 'rejected', 'open']))
-                            <form method="POST" action="{{ route('trainer.transcription-tasks.submit', $tTask) }}" class="space-y-2">
-                                @csrf
-                                <textarea name="corrected_text" rows="2" required class="w-full rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white"
-                                          placeholder="Write accurate transcription...">{{ old('corrected_text', $tTask->corrected_text ?: $tTask->original_text) }}</textarea>
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="text" name="corrected_tags" value="{{ implode(', ', $tTask->corrected_tags_json ?? $tTask->tags_json ?? ['speech']) }}"
-                                           placeholder="Tags: speech, question" class="flex-1 rounded-lg bg-[#102a43] border border-white/20 px-3 py-2 text-xs text-white">
-                                    <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
-                                        Submit Fix (Earn ₹{{ number_format($tTask->earned_amount, 2) }}) →
-                                    </button>
-                                </div>
-                            </form>
-                        @elseif($tTask->corrected_text)
-                            <div class="text-xs text-emerald-300"><strong>Your Fix:</strong> {{ $tTask->corrected_text }}</div>
-                        @endif
+                            </div>
+                        </form>
                     </div>
-                @empty
+                @elseif(($openPoolCount ?? 0) > 0)
+                    <div class="rounded-xl border border-[#0ea5e9]/35 bg-[#0b1f3a] p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="text-xs text-white/80">
+                            <strong class="text-white">{{ $openPoolCount }} open segment task(s) available!</strong>
+                            Click below to start working immediately — no admin link needed.
+                        </div>
+                        <form method="POST" action="{{ route('trainer.transcription-tasks.next') }}">
+                            @csrf
+                            <button type="submit" class="rg-pill-btn px-4 py-2 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+                                Start Next Task →
+                            </button>
+                        </form>
+                    </div>
+                @else
                     <p class="text-xs text-white/55">No transcription segment fix tasks available right now.</p>
-                @endforelse
+                @endif
+
+                @if(($completedTranscriptionTasks ?? collect())->isNotEmpty())
+                    <div class="pt-2 border-t border-white/10 space-y-2">
+                        <div class="font-mono text-[11px] uppercase tracking-wider text-white/60">
+                            Your Completed / Submitted Segments ({{ $completedTranscriptionTasks->count() }})
+                        </div>
+                        <div class="space-y-2 max-h-60 overflow-y-auto">
+                            @foreach($completedTranscriptionTasks->take(20) as $doneTask)
+                                <div class="rounded-lg border border-white/10 bg-[#0b1f3a]/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <div class="space-y-0.5">
+                                        <div class="font-mono text-[11px] text-white">
+                                            {{ $doneTask->job->audio_id ?? ('Audio #' . $doneTask->transcription_job_id) }} · Seg #{{ $doneTask->segment_id }}
+                                            <span class="text-white/50">({{ number_format($doneTask->duration_seconds, 1) }}s · ₹{{ number_format($doneTask->earned_amount, 2) }})</span>
+                                        </div>
+                                        @if($doneTask->corrected_text)
+                                            <div class="text-emerald-300 text-[11px]"><strong>Your Fix:</strong> {{ $doneTask->corrected_text }}</div>
+                                        @endif
+                                        @if($doneTask->admin_notes)
+                                            <div class="text-amber-300 font-mono text-[10px]"><strong>Admin Note:</strong> {{ $doneTask->admin_notes }}</div>
+                                        @endif
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full font-mono text-[10px] uppercase {{ $doneTask->status === 'approved' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300' }}">
+                                        {{ $doneTask->status }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
 
             {{-- Available Projects to Claim --}}

@@ -222,10 +222,11 @@ class TranscriptionAnnoteTest extends TestCase
         $trainerDash->assertSee('Earned: ₹1.00');
     }
 
-    public function test_open_transcription_tasks_transfer_to_live_project_and_auto_allot_on_apply(): void
+    public function test_open_transcription_tasks_transfer_to_live_project_and_auto_allot_one_by_one_across_users(): void
     {
         $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
-        $applicant = User::factory()->create(['is_admin' => false, 'role' => 'trainer']);
+        $applicant1 = User::factory()->create(['name' => 'Worker One', 'is_admin' => false, 'role' => 'trainer']);
+        $applicant2 = User::factory()->create(['name' => 'Worker Two', 'is_admin' => false, 'role' => 'trainer']);
 
         $job = TranscriptionJob::create([
             'audio_id' => 'GUJ_005',
@@ -233,17 +234,18 @@ class TranscriptionAnnoteTest extends TestCase
             'file_path' => 'transcriptions/gujarati_call.m4a',
             'language' => 'Gujarati',
             'language_code' => 'gu-IN',
-            'duration' => 10.0,
+            'duration' => 15.0,
             'status' => 'completed',
             'segments_json' => [
                 ['segment_id' => 1, 'start' => 0.0, 'end' => 6.0, 'speaker_id' => 'speaker_1', 'text' => 'કેમ છો?', 'tags' => ['speech', 'question']],
                 ['segment_id' => 2, 'start' => 6.0, 'end' => 10.0, 'speaker_id' => 'speaker_2', 'text' => 'મજામાં છું.', 'tags' => ['speech']],
+                ['segment_id' => 3, 'start' => 10.0, 'end' => 15.0, 'speaker_id' => 'speaker_1', 'text' => 'સારું ચાલો.', 'tags' => ['speech']],
             ],
         ]);
 
         // Allot as Open (no assigned_user_id) -> creates a Live Project & open tasks
         $this->actingAs($admin)->post(route('admin.transcriptions.allot', $job), [
-            'hourly_rate' => 300,
+            'hourly_rate' => 360,
         ])->assertRedirect();
 
         $job->refresh();
@@ -251,15 +253,43 @@ class TranscriptionAnnoteTest extends TestCase
         $project = \App\Models\Project::findOrFail($job->project_id);
         $this->assertSame('available', $project->status);
 
-        // Trainer applies to the Live Project -> remaining open tasks auto-allot to them
-        $this->actingAs($applicant)->postJson(route('projects.apply', $project))->assertOk();
+        // User 1 applies -> gets Segment #1 only (1-by-1)
+        $this->actingAs($applicant1)->postJson(route('projects.apply', $project))->assertOk();
+        $task1 = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)
+            ->where('assigned_user_id', $applicant1->id)
+            ->firstOrFail();
+        $this->assertSame(1, $task1->segment_id);
 
-        $assignedCount = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)
-            ->where('assigned_user_id', $applicant->id)
-            ->where('status', 'assigned')
-            ->count();
+        // User 2 applies (no admin link needed) -> gets Segment #2 concurrently
+        $this->actingAs($applicant2)->postJson(route('projects.apply', $project))->assertOk();
+        $task2 = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)
+            ->where('assigned_user_id', $applicant2->id)
+            ->firstOrFail();
+        $this->assertSame(2, $task2->segment_id);
 
-        $this->assertSame(2, $assignedCount);
+        // User 1 submits Segment #1 -> Segment #3 automatically unlocks for User 1 (bari bari)
+        $this->actingAs($applicant1)->post(route('trainer.transcription-tasks.submit', $task1), [
+            'corrected_text' => 'કેમ છો ભાઈ?',
+        ])->assertRedirect();
+
+        $this->assertSame('submitted', $task1->fresh()->status);
+        $task3 = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)
+            ->where('segment_id', 3)
+            ->firstOrFail();
+        $this->assertSame($applicant1->id, $task3->assigned_user_id);
+        $this->assertSame('assigned', $task3->status);
+
+        // Admin approves Segment #1 and checks User Work Summary
+        $this->actingAs($admin)->put(route('admin.transcription-tasks.review', $task1), [
+            'action' => 'approve',
+        ])->assertRedirect();
+
+        $adminDash = $this->actingAs($admin)->get(route('admin.index'));
+        $adminDash->assertOk();
+        $adminDash->assertSee('User Work Summary');
+        $adminDash->assertSee('Worker One');
+        $adminDash->assertSee('Worker Two');
+        $adminDash->assertSee('6.0s');
     }
 
     public function test_transcription_falls_back_across_models_and_enforces_language_script(): void

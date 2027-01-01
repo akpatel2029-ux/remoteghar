@@ -61,28 +61,78 @@ class TranscriptionTask extends Model
     }
 
     /**
-     * Allots remaining open segment tasks linked to a Live Project (or any open audio tasks
+     * Atomically allots the next single open segment task to a user (1 task at a time)
+     * so multiple users receive different tasks concurrently and work through them sequentially.
+     */
+    public static function assignNextOpenTask(User $user, ?Project $project = null, ?int $transcriptionJobId = null): ?self
+    {
+        $jobIds = null;
+        if ($project !== null) {
+            $jobIds = TranscriptionJob::where('project_id', $project->id)->pluck('id');
+            if ($jobIds->isEmpty() && !str_contains(strtolower((string) $project->service_type . ' ' . $project->title), 'transcription')) {
+                return null;
+            }
+        }
+
+        // If the user already has an active task in this scope, return it instead of hoarding more.
+        $existingQuery = static::where('assigned_user_id', $user->id)
+            ->whereIn('status', ['assigned', 'rejected'])
+            ->orderBy('transcription_job_id')
+            ->orderBy('segment_id')
+            ->orderBy('id');
+
+        if ($transcriptionJobId !== null) {
+            $existingQuery->where('transcription_job_id', $transcriptionJobId);
+        } elseif ($jobIds !== null && $jobIds->isNotEmpty()) {
+            $existingQuery->whereIn('transcription_job_id', $jobIds);
+        }
+
+        $existing = $existingQuery->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            $candidateQuery = static::whereNull('assigned_user_id')
+                ->where('status', 'open')
+                ->orderBy('transcription_job_id')
+                ->orderBy('segment_id')
+                ->orderBy('id');
+
+            if ($transcriptionJobId !== null) {
+                $candidateQuery->where('transcription_job_id', $transcriptionJobId);
+            } elseif ($jobIds !== null && $jobIds->isNotEmpty()) {
+                $candidateQuery->whereIn('transcription_job_id', $jobIds);
+            }
+
+            $candidate = $candidateQuery->first();
+            if (!$candidate) {
+                return null;
+            }
+
+            $claimed = static::where('id', $candidate->id)
+                ->whereNull('assigned_user_id')
+                ->where('status', 'open')
+                ->update([
+                    'assigned_user_id' => $user->id,
+                    'status' => 'assigned',
+                    'updated_at' => now(),
+                ]);
+
+            if ($claimed > 0) {
+                return $candidate->fresh();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Allots the next single open segment task linked to a Live Project (or any open audio task
      * if the project is an Audio Transcription project) to the applying/claiming user.
      */
     public static function assignOpenTasksForProject(Project $project, User $user): int
     {
-        $jobIds = TranscriptionJob::where('project_id', $project->id)->pluck('id');
-
-        $query = static::whereNull('assigned_user_id')->where('status', 'open');
-        if ($jobIds->isNotEmpty()) {
-            $query->whereIn('transcription_job_id', $jobIds);
-        } elseif (!str_contains(strtolower((string) $project->service_type . ' ' . $project->title), 'transcription')) {
-            return 0;
-        }
-
-        $tasks = $query->get();
-        foreach ($tasks as $task) {
-            $task->update([
-                'assigned_user_id' => $user->id,
-                'status' => 'assigned',
-            ]);
-        }
-
-        return $tasks->count();
+        return static::assignNextOpenTask($user, $project) ? 1 : 0;
     }
 }

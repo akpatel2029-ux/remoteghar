@@ -55,6 +55,12 @@
                     Apply This Project →
                 </button>
             </form>
+            @if(auth()->check() && !auth()->user()->is_admin)
+                <a href="{{ route('trainer.dashboard') }}#transcription-tasks"
+                   class="w-full rg-pill-btn py-3 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+                    Open My Task Queue →
+                </a>
+            @endif
             @if($project->whatsapp_group_link)
                 <a href="{{ $project->whatsapp_group_link }}" target="_blank" rel="noopener"
                    class="w-full rg-pill-btn py-3 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">

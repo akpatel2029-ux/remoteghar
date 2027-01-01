@@ -1214,6 +1214,57 @@
                     </div>
                 </div>
 
+                {{-- User Work Progress Report (Kisane Kitana Work Kiya) --}}
+                <div class="rounded-2xl border border-emerald-400/30 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-mono font-bold text-base text-white">User Work Summary — Kisane Kitana Work Kiya ({{ ($transcriptionUserStats ?? collect())->count() }})</h3>
+                            <p class="text-[11px] text-white/60">Live per-user breakdown of segments worked, audio duration completed, pending review, approved earnings, and last submission.</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left font-mono text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-white/15 text-[10px] uppercase text-white/60">
+                                    <th class="py-2 pr-3">User</th>
+                                    <th class="py-2 px-2">Active</th>
+                                    <th class="py-2 px-2">Submitted</th>
+                                    <th class="py-2 px-2">Approved</th>
+                                    <th class="py-2 px-2">Rejected</th>
+                                    <th class="py-2 px-2">Audio Worked</th>
+                                    <th class="py-2 px-2">Pending ₹</th>
+                                    <th class="py-2 px-2">Approved ₹</th>
+                                    <th class="py-2 pl-2">Last Work</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-white/10">
+                                @forelse($transcriptionUserStats ?? [] as $uStat)
+                                    <tr class="text-white/85">
+                                        <td class="py-2.5 pr-3">
+                                            <div class="font-bold text-white">{{ $uStat['name'] }}</div>
+                                            <div class="text-[10px] text-white/50">{{ $uStat['email'] }}</div>
+                                        </td>
+                                        <td class="py-2.5 px-2 text-[#38bdf8]">{{ $uStat['assigned_count'] }}</td>
+                                        <td class="py-2.5 px-2 text-amber-300">{{ $uStat['submitted_count'] }}</td>
+                                        <td class="py-2.5 px-2 text-emerald-300 font-bold">{{ $uStat['approved_count'] }}</td>
+                                        <td class="py-2.5 px-2 text-rose-300">{{ $uStat['rejected_count'] }}</td>
+                                        <td class="py-2.5 px-2">{{ number_format($uStat['worked_seconds'], 1) }}s</td>
+                                        <td class="py-2.5 px-2 text-amber-300">₹{{ number_format($uStat['pending_earnings'], 2) }}</td>
+                                        <td class="py-2.5 px-2 text-emerald-300 font-bold">₹{{ number_format($uStat['approved_earnings'], 2) }}</td>
+                                        <td class="py-2.5 pl-2 text-[10px] text-white/60">
+                                            {{ $uStat['last_submitted_at'] ? \Illuminate\Support\Carbon::parse($uStat['last_submitted_at'])->timezone('Asia/Kolkata')->format('d M, h:i A') : '—' }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="9" class="py-4 text-center text-white/50">No user has worked on allotted transcription segments yet.</td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
                 {{-- Allotted Segment Tasks & User Fixes --}}
                 <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">

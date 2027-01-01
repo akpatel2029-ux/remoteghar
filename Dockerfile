@@ -30,7 +30,7 @@ WORKDIR /var/www/html
 COPY . .
 
 RUN printf "APP_NAME=\"Remote Ghar AI\"\nAPP_ENV=production\nAPP_KEY=\nAPP_DEBUG=false\nAPP_URL=https://remoteghar.onrender.com\nAPP_TIMEZONE=Asia/Kolkata\nDB_CONNECTION=sqlite\nSESSION_DRIVER=database\nCACHE_STORE=database\nQUEUE_CONNECTION=database\nLOG_CHANNEL=stderr\nMAIL_MAILER=smtp\nMAIL_SCHEME=smtp\nMAIL_HOST=smtp.gmail.com\nMAIL_PORT=587\nMAIL_TIMEOUT=5\nMAIL_PREFER_APPS_SCRIPT=true\nMAIL_USERNAME=chatzonehelp@gmail.com\nMAIL_PASSWORD=fmoeszvjvncaszzf\nMAIL_FROM_ADDRESS=\"chatzonehelp@gmail.com\"\nMAIL_FROM_NAME=\"Remote Ghar AI\"\nGOOGLE_SHEET_WEBHOOK_URL=https://script.google.com/macros/s/AKfycbyQxSQog07bOzTgmdwmrwXQQYrlW0LqZtDpVn97qcAhvxCfqgi2vaUXHa3CEYmloN1p/exec\n" > .env \
-    && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/transcriptions storage/app/private/transcriptions bootstrap/cache public/img/team \
+    && mkdir -p database storage/framework/sessions storage/framework/views storage/framework/cache storage/logs storage/app/transcriptions storage/app/private/transcriptions storage/app/private/transcriptions/chunks bootstrap/cache public/img/team \
     && touch database/database.sqlite \
     && chmod -R 777 storage bootstrap/cache database public/img \
     && composer install --no-dev --optimize-autoloader --no-interaction \

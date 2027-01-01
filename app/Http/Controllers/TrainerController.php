@@ -54,16 +54,37 @@ class TrainerController extends Controller
             $q->where('user_id', $user->id)->orWhereNull('user_id');
         })->latest()->take(15)->get();
 
-        $transcriptionTasks = TranscriptionTask::with('job')
-            ->where(function ($q) use ($user) {
-                $q->where('assigned_user_id', $user->id)
-                    ->orWhere(function ($sub) {
-                        $sub->whereNull('assigned_user_id')->where('status', 'open');
-                    });
-            })
-            ->latest()
-            ->take(100)
+        // If user already applied to a project and has no active transcription task, auto-allot 1 next open task.
+        $hasActiveTask = TranscriptionTask::where('assigned_user_id', $user->id)
+            ->whereIn('status', ['assigned', 'rejected'])
+            ->exists();
+
+        if (!$hasActiveTask && $assignments->isNotEmpty()) {
+            foreach ($assignments->pluck('project')->filter()->unique('id') as $appliedProject) {
+                if (TranscriptionTask::assignNextOpenTask($user, $appliedProject)) {
+                    break;
+                }
+            }
+        }
+
+        $userTasks = TranscriptionTask::with('job')
+            ->where('assigned_user_id', $user->id)
+            ->orderByRaw("CASE WHEN status = 'rejected' THEN 0 WHEN status = 'assigned' THEN 1 WHEN status = 'submitted' THEN 2 ELSE 3 END")
+            ->orderBy('transcription_job_id')
+            ->orderBy('segment_id')
+            ->orderBy('id')
             ->get();
+
+        $activeQueue = $userTasks->whereIn('status', ['assigned', 'rejected'])->values();
+        $activeTranscriptionTask = $activeQueue->first();
+        $queuedTasksCount = $activeQueue->count();
+        $openPoolCount = TranscriptionTask::whereNull('assigned_user_id')->where('status', 'open')->count();
+        $completedTranscriptionTasks = $userTasks->whereIn('status', ['submitted', 'approved'])->values();
+
+        // Keep $transcriptionTasks collection for backward compatibility (active task + recent history)
+        $transcriptionTasks = $activeTranscriptionTask
+            ? collect([$activeTranscriptionTask])->merge($completedTranscriptionTasks->take(20))
+            : $completedTranscriptionTasks->take(20);
 
         $transcriptionApprovedEarnings = (float) TranscriptionTask::where('assigned_user_id', $user->id)
             ->where('status', 'approved')
@@ -99,6 +120,10 @@ class TrainerController extends Controller
             'certifications',
             'notifications',
             'transcriptionTasks',
+            'activeTranscriptionTask',
+            'queuedTasksCount',
+            'openPoolCount',
+            'completedTranscriptionTasks',
             'stats'
         ));
     }
@@ -290,6 +315,21 @@ class TrainerController extends Controller
         return back()->with('success', 'All notifications marked as read.');
     }
 
+    public function claimNextTranscriptionTask(): RedirectResponse
+    {
+        if (!Auth::check()) {
+            return redirect()->route('login');
+        }
+
+        $user = Auth::user();
+        $task = TranscriptionTask::assignNextOpenTask($user);
+        if (!$task) {
+            return back()->with('info', 'No open segment tasks are available right now.');
+        }
+
+        return back()->with('success', "Segment #{$task->segment_id} ({$task->duration_seconds}s) is now active! Fix the text and submit to earn ₹{$task->earned_amount}.");
+    }
+
     public function claimTranscriptionTask(TranscriptionTask $transcriptionTask): RedirectResponse
     {
         if (!Auth::check()) {
@@ -340,6 +380,19 @@ class TrainerController extends Controller
             'submitted_at' => now(),
         ]);
 
+        // Automatically bring the next task into the user's active slot (bari bari)
+        $nextTask = TranscriptionTask::where('assigned_user_id', $user->id)
+            ->whereIn('status', ['assigned', 'rejected'])
+            ->orderBy('transcription_job_id')
+            ->orderBy('segment_id')
+            ->orderBy('id')
+            ->first();
+
+        if (!$nextTask) {
+            $nextTask = TranscriptionTask::assignNextOpenTask($user, null, $transcriptionTask->transcription_job_id)
+                ?? TranscriptionTask::assignNextOpenTask($user);
+        }
+
         if (!app()->runningUnitTests()) {
             try {
                 GoogleSheetSyncService::syncFullDatabase();
@@ -347,7 +400,11 @@ class TrainerController extends Controller
             }
         }
 
-        return back()->with('success', "Fix submitted for Segment #{$transcriptionTask->segment_id}! Earning: ₹{$transcriptionTask->earned_amount} (pending admin approval).");
+        $nextMsg = $nextTask
+            ? " Next task ready: Segment #{$nextTask->segment_id} ({$nextTask->duration_seconds}s)."
+            : ' All available segments in your queue are completed!';
+
+        return back()->with('success', "Fix submitted for Segment #{$transcriptionTask->segment_id}! Earning: ₹{$transcriptionTask->earned_amount} (pending admin approval)." . $nextMsg);
     }
 
     public function streamTranscriptionAudio(TranscriptionTask $transcriptionTask)

@@ -114,6 +114,31 @@ class AdminController extends Controller
         $recentMailLogs = (clone $mailQuery)->latest()->take(20)->get();
         $transcriptionJobs = TranscriptionJob::latest()->take(50)->get();
         $transcriptionTasks = TranscriptionTask::with(['job', 'assignedUser'])->latest()->take(100)->get();
+        $transcriptionUserStats = TranscriptionTask::with('assignedUser')
+            ->whereNotNull('assigned_user_id')
+            ->get()
+            ->groupBy('assigned_user_id')
+            ->map(function ($tasks) {
+                $user = $tasks->first()->assignedUser;
+                $submittedOrDone = $tasks->whereIn('status', ['submitted', 'approved', 'rejected']);
+                return [
+                    'user_id' => $user?->id,
+                    'name' => $user?->name ?? 'Unknown User',
+                    'email' => $user?->email ?? '',
+                    'assigned_count' => $tasks->where('status', 'assigned')->count(),
+                    'submitted_count' => $tasks->where('status', 'submitted')->count(),
+                    'approved_count' => $tasks->where('status', 'approved')->count(),
+                    'rejected_count' => $tasks->where('status', 'rejected')->count(),
+                    'total_tasks' => $tasks->count(),
+                    'worked_seconds' => round((float) $submittedOrDone->sum('duration_seconds'), 2),
+                    'approved_seconds' => round((float) $tasks->where('status', 'approved')->sum('duration_seconds'), 2),
+                    'approved_earnings' => round((float) $tasks->where('status', 'approved')->sum('earned_amount'), 2),
+                    'pending_earnings' => round((float) $tasks->where('status', 'submitted')->sum('earned_amount'), 2),
+                    'last_submitted_at' => $tasks->max('submitted_at'),
+                ];
+            })
+            ->sortByDesc('worked_seconds')
+            ->values();
         $transcriptionProviders = AudioTranscriptionService::getProviderStatus();
         $transcriptionClientMails = TranscriptionClientMail::latest()->take(30)->get();
 
@@ -141,6 +166,7 @@ class AdminController extends Controller
             'recentMailLogs',
             'transcriptionJobs',
             'transcriptionTasks',
+            'transcriptionUserStats',
             'transcriptionProviders',
             'transcriptionClientMails'
         ));

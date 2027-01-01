@@ -66,6 +66,7 @@ Route::prefix('trainer')->name('trainer.')->group(function () {
     Route::post('/payouts/request', [TrainerController::class, 'requestPayout'])->name('payouts.request');
     Route::post('/certification/submit', [TrainerController::class, 'submitCertification'])->name('certification.submit');
     Route::post('/notifications/read', [TrainerController::class, 'markNotificationsRead'])->name('notifications.read');
+    Route::post('/transcription-tasks/next', [TrainerController::class, 'claimNextTranscriptionTask'])->name('transcription-tasks.next');
     Route::post('/transcription-tasks/{transcriptionTask}/claim', [TrainerController::class, 'claimTranscriptionTask'])->name('transcription-tasks.claim');
     Route::post('/transcription-tasks/{transcriptionTask}/submit', [TrainerController::class, 'submitTranscriptionTask'])->name('transcription-tasks.submit');
 });

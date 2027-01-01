@@ -79,18 +79,22 @@
                         @endif
                     </div>
 
-                    {{-- Join Group Link Container (revealed after Apply This Project) --}}
+                    {{-- Start Task / Join Group Container (revealed after Apply This Project) --}}
                     <div id="join-group-box-{{ $project->id }}" class="{{ $isApplied ? '' : 'hidden' }} rounded-xl bg-emerald-500/10 border border-emerald-400/30 p-3.5 text-xs">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-emerald-300 font-semibold">Application submitted! Join the project group:</span>
-                            @if($project->whatsapp_group_link)
-                                <a href="{{ $project->whatsapp_group_link }}" target="_blank" rel="noopener"
-                                   class="rg-pill-btn px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
-                                    Join Group →
+                            <span id="apply-status-text-{{ $project->id }}" class="text-emerald-300 font-semibold">Application submitted! Start working directly:</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a id="start-task-link-{{ $project->id }}" href="{{ auth()->check() ? route('trainer.dashboard') . '#transcription-tasks' : route('login') }}"
+                                   class="rg-pill-btn px-4 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+                                    {{ auth()->check() ? 'Start Working Now →' : 'Login to Start →' }}
                                 </a>
-                            @else
-                                <span class="text-[#ffffff]/60 font-mono text-[11px]">Group link will be shared by Admin soon.</span>
-                            @endif
+                                @if($project->whatsapp_group_link)
+                                    <a href="{{ $project->whatsapp_group_link }}" target="_blank" rel="noopener"
+                                       class="rg-pill-btn px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white">
+                                        Join Group →
+                                    </a>
+                                @endif
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -125,6 +129,15 @@
             const box = document.getElementById(`join-group-box-${projectId}`);
             if (box) {
                 box.classList.remove('hidden');
+            }
+            const statusText = document.getElementById(`apply-status-text-${projectId}`);
+            if (statusText && data.message) {
+                statusText.textContent = data.message;
+            }
+            const startLink = document.getElementById(`start-task-link-${projectId}`);
+            if (startLink && data.dashboard_url) {
+                startLink.href = data.dashboard_url;
+                startLink.textContent = data.requires_login ? 'Login to Start →' : 'Start Working Now →';
             }
             btn.textContent = 'Applied ✓';
             btn.classList.remove('bg-[#0ea5e9]', 'hover:bg-[#0284c7]');
