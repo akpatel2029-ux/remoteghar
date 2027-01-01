@@ -68,6 +68,9 @@ class TrainerController extends Controller
         $transcriptionApprovedEarnings = (float) TranscriptionTask::where('assigned_user_id', $user->id)
             ->where('status', 'approved')
             ->sum('earned_amount');
+        $transcriptionPendingEarnings = (float) TranscriptionTask::where('assigned_user_id', $user->id)
+            ->where('status', 'submitted')
+            ->sum('earned_amount');
 
         $approvedEarnings = (float) $assignments->where('status', 'approved')->sum('payout_amount') + $transcriptionApprovedEarnings;
         $paidOut = (float) $payouts->where('status', 'completed')->sum('amount');
@@ -81,6 +84,7 @@ class TrainerController extends Controller
             'rejected_count' => $assignments->where('status', 'rejected')->count(),
             'approved_earnings' => $approvedEarnings,
             'transcription_earnings' => $transcriptionApprovedEarnings,
+            'transcription_pending_earnings' => $transcriptionPendingEarnings,
             'paid_out' => $paidOut,
             'withdrawable_balance' => $withdrawableBalance,
             'avg_qa_score' => $assignments->whereNotNull('qa_score')->avg('qa_score'),
@@ -353,14 +357,44 @@ class TrainerController extends Controller
         }
 
         $job = $transcriptionTask->job;
-        if (!$job || !$job->file_path || !Storage::disk('local')->exists($job->file_path)) {
+        $sourcePath = $job ? $job->resolveAudioDiskPath() : null;
+        if (!$sourcePath || !is_file($sourcePath)) {
             abort(404, 'Audio file not found.');
         }
 
-        $path = Storage::disk('local')->path($job->file_path);
-        return response()->file($path, [
+        $start = max(0.0, (float) $transcriptionTask->start);
+        $end = max($start + 0.5, (float) $transcriptionTask->end);
+        $chunkDir = storage_path('app/private/transcriptions/chunks');
+        if (!is_dir($chunkDir)) {
+            @mkdir($chunkDir, 0775, true);
+        }
+
+        $chunkFilename = sprintf('task_%d_%.2f_%.2f.mp3', $transcriptionTask->id, $start, $end);
+        $chunkPath = $chunkDir . DIRECTORY_SEPARATOR . $chunkFilename;
+
+        if (!is_file($chunkPath) || filesize($chunkPath) === 0) {
+            $cmd = sprintf(
+                'ffmpeg -y -ss %s -to %s -i %s -vn -ar 16000 -ac 1 -c:a libmp3lame -b:a 64k %s 2>&1',
+                escapeshellarg(number_format($start, 3, '.', '')),
+                escapeshellarg(number_format($end, 3, '.', '')),
+                escapeshellarg($sourcePath),
+                escapeshellarg($chunkPath)
+            );
+            @shell_exec($cmd);
+        }
+
+        if (is_file($chunkPath) && filesize($chunkPath) > 0) {
+            return response()->file($chunkPath, [
+                'Content-Type' => 'audio/mpeg',
+                'Accept-Ranges' => 'bytes',
+                'X-Audio-Chunked' => '1',
+            ]);
+        }
+
+        return response()->file($sourcePath, [
             'Content-Type' => $job->mime_type ?: 'audio/mpeg',
             'Accept-Ranges' => 'bytes',
+            'X-Audio-Chunked' => '0',
         ]);
     }
 

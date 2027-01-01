@@ -1097,20 +1097,26 @@
                                 </div>
                             </div>
                             @if($tJob->status === 'completed')
+                                @php
+                                    $jobDur = round((float) ($tJob->duration ?? 0), 2);
+                                    $estAt300 = round(($jobDur / 3600) * 300, 2);
+                                @endphp
                                 <form method="POST" action="{{ route('admin.transcriptions.allot', $tJob) }}" class="rounded-xl border border-amber-400/25 bg-[#071426]/80 px-4 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
                                     @csrf
-                                    <span class="font-mono text-amber-300 font-bold">Share &amp; Allot Fix Task:</span>
+                                    <span class="font-mono text-amber-300 font-bold">Send to User / Live Project:</span>
                                     <input type="number" name="hourly_rate" value="300" min="1" step="1" required placeholder="₹/Hr"
+                                           oninput="const d={{ $jobDur }}; const r=parseFloat(this.value||0); this.parentElement.querySelector('.est-rate-preview').textContent='Est: ₹'+((d/3600)*r).toFixed(2)+' ('+d.toFixed(1)+'s)';"
                                            class="w-24 rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white font-mono">
                                     <span class="text-white/60 font-mono">₹/hr</span>
+                                    <span class="est-rate-preview px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono">Est: ₹{{ number_format($estAt300, 2) }} ({{ number_format($jobDur, 1) }}s)</span>
                                     <select name="assigned_user_id" class="rounded-lg bg-[#0b1f3a] border border-white/20 px-2.5 py-1 text-white">
-                                        <option value="">Open / Share to All Users</option>
+                                        <option value="">Open in Live Project (Any User)</option>
                                         @foreach($trainers as $tr)
                                             <option value="{{ $tr->id }}">{{ $tr->name }} ({{ $tr->email }})</option>
                                         @endforeach
                                     </select>
                                     <button type="submit" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-mono font-bold">
-                                        Allot All Segments
+                                        Allot All Segments →
                                     </button>
                                 </form>
                             @endif
@@ -1233,21 +1239,26 @@
                                         </button>
                                     @endif
                                 </div>
+                                <div class="flex flex-wrap items-center gap-2 pt-1">
+                                    <audio controls preload="none" class="h-8 max-w-full">
+                                        <source src="{{ route('transcription-tasks.audio', $tTask) }}">
+                                    </audio>
+                                </div>
                                 <div class="text-white/70"><strong>Original:</strong> {{ $tTask->original_text }}</div>
                                 @if($tTask->corrected_text)
                                     <div class="text-emerald-300"><strong>User Fix:</strong> {{ $tTask->corrected_text }}</div>
                                 @endif
+                                @if($tTask->admin_notes)
+                                    <div class="text-amber-300 font-mono text-[11px]"><strong>Admin Note:</strong> {{ $tTask->admin_notes }}</div>
+                                @endif
                                 @if($tTask->status === 'submitted')
                                     <div class="flex flex-wrap items-center gap-2 pt-1">
-                                        <form method="POST" action="{{ route('admin.transcription-tasks.review', $tTask) }}">
+                                        <form method="POST" action="{{ route('admin.transcription-tasks.review', $tTask) }}" class="flex flex-wrap items-center gap-2">
                                             @csrf @method('PUT')
-                                            <input type="hidden" name="action" value="approve">
-                                            <button type="submit" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">✓ Approve &amp; Credit ₹{{ number_format($tTask->earned_amount, 2) }}</button>
-                                        </form>
-                                        <form method="POST" action="{{ route('admin.transcription-tasks.review', $tTask) }}">
-                                            @csrf @method('PUT')
-                                            <input type="hidden" name="action" value="reject">
-                                            <button type="submit" class="px-3 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-mono text-[11px]">✕ Reject</button>
+                                            <input type="text" name="admin_notes" placeholder="Optional note / reject reason..."
+                                                   class="rounded-lg bg-[#102a43] border border-white/20 px-2.5 py-1 text-[11px] text-white w-56">
+                                            <button type="submit" name="action" value="approve" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-mono text-[11px]">✓ Approve &amp; Credit ₹{{ number_format($tTask->earned_amount, 2) }}</button>
+                                            <button type="submit" name="action" value="reject" class="px-3 py-1 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white font-mono text-[11px]">✕ Reject</button>
                                         </form>
                                     </div>
                                 @endif

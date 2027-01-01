@@ -97,9 +97,16 @@
                         <h2 class="font-mono font-bold text-lg text-white">Transcription Fix Tasks [Annote] ({{ ($transcriptionTasks ?? collect())->count() }})</h2>
                         <p class="text-xs text-white/60">Listen to each audio segment, fix wrong words/script, and earn based on segment duration &amp; hourly rate.</p>
                     </div>
-                    <span class="px-3 py-1 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                        Earned: ₹{{ number_format($stats['transcription_earnings'] ?? 0, 2) }}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-3 py-1 rounded-full font-mono text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                            Earned: ₹{{ number_format($stats['transcription_earnings'] ?? 0, 2) }}
+                        </span>
+                        @if(($stats['transcription_pending_earnings'] ?? 0) > 0)
+                            <span class="px-3 py-1 rounded-full font-mono text-[11px] bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                                Pending Review: ₹{{ number_format($stats['transcription_pending_earnings'], 2) }}
+                            </span>
+                        @endif
+                    </div>
                 </div>
 
                 @forelse($transcriptionTasks ?? [] as $tTask)
@@ -132,6 +139,16 @@
                         <div class="text-xs text-white/75">
                             <strong>Current Text:</strong> {{ $tTask->original_text }}
                         </div>
+
+                        @if($tTask->status === 'rejected' && $tTask->admin_notes)
+                            <div class="rounded-lg bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-xs text-rose-200 font-mono">
+                                <strong>Rejected by Admin:</strong> {{ $tTask->admin_notes }}
+                            </div>
+                        @elseif($tTask->status === 'approved' && $tTask->admin_notes)
+                            <div class="rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-3 py-2 text-xs text-emerald-200 font-mono">
+                                <strong>Admin Note:</strong> {{ $tTask->admin_notes }}
+                            </div>
+                        @endif
 
                         @if($tTask->status === 'open' && !$tTask->assigned_user_id)
                             <form method="POST" action="{{ route('trainer.transcription-tasks.claim', $tTask) }}">
@@ -277,16 +294,35 @@
     function playSegmentWindow(taskId, startSec, endSec) {
         const audio = document.getElementById('seg-audio-' + taskId);
         if (!audio) return;
-        audio.currentTime = Math.max(0, Number(startSec || 0));
-        audio.play();
+        const start = Math.max(0, Number(startSec || 0));
         const stopAt = Number(endSec || 0);
-        const onTimeUpdate = () => {
-            if (stopAt > 0 && audio.currentTime >= stopAt) {
-                audio.pause();
-                audio.removeEventListener('timeupdate', onTimeUpdate);
+        const segDur = Math.max(0.5, stopAt - start);
+
+        const startPlayback = () => {
+            // If server delivered a pre-sliced per-segment chunk, play from 0 to end
+            const isChunked = isFinite(audio.duration) && audio.duration > 0 && audio.duration <= (segDur + 1.5);
+            if (isChunked) {
+                audio.currentTime = 0;
+                audio.play();
+                return;
             }
+            audio.currentTime = start;
+            audio.play();
+            const onTimeUpdate = () => {
+                if (stopAt > 0 && audio.currentTime >= stopAt) {
+                    audio.pause();
+                    audio.removeEventListener('timeupdate', onTimeUpdate);
+                }
+            };
+            audio.addEventListener('timeupdate', onTimeUpdate);
         };
-        audio.addEventListener('timeupdate', onTimeUpdate);
+
+        if (audio.readyState >= 1) {
+            startPlayback();
+        } else {
+            audio.addEventListener('loadedmetadata', startPlayback, { once: true });
+            audio.load();
+        }
     }
 </script>
 @endpush

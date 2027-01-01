@@ -419,4 +419,51 @@ class TranscriptionAnnoteTest extends TestCase
         $this->assertSame('completed', $reprocessed->status);
         Http::assertSentCount(1);
     }
+
+    public function test_admin_can_reject_segment_with_notes_and_trainer_can_stream_segment_audio(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('transcriptions/ENG_101.mp3', 'fake-audio-content');
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+        $trainer = User::factory()->create(['is_admin' => false, 'role' => 'trainer']);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'ENG_101',
+            'original_filename' => 'call_101.mp3',
+            'file_path' => 'transcriptions/ENG_101.mp3',
+            'mime_type' => 'audio/mpeg',
+            'language' => 'English',
+            'language_code' => 'en-IN',
+            'duration' => 8.0,
+            'status' => 'completed',
+            'segments_json' => [
+                ['segment_id' => 1, 'start' => 0.0, 'end' => 8.0, 'speaker_id' => 'speaker_1', 'text' => 'Helo world', 'tags' => ['speech']],
+            ],
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.transcriptions.allot', $job), [
+            'hourly_rate' => 360,
+            'assigned_user_id' => $trainer->id,
+        ])->assertRedirect();
+
+        $task = \App\Models\TranscriptionTask::where('transcription_job_id', $job->id)->firstOrFail();
+
+        $this->actingAs($trainer)->get(route('transcription-tasks.audio', $task))->assertOk();
+
+        $this->actingAs($trainer)->post(route('trainer.transcription-tasks.submit', $task), [
+            'corrected_text' => 'Helo world!',
+        ])->assertRedirect();
+
+        $this->actingAs($admin)->put(route('admin.transcription-tasks.review', $task), [
+            'action' => 'reject',
+            'admin_notes' => 'Spelling of Hello is still wrong.',
+        ])->assertRedirect();
+
+        $this->assertSame('rejected', $task->fresh()->status);
+
+        $trainerDash = $this->actingAs($trainer)->get(route('trainer.dashboard'));
+        $trainerDash->assertOk();
+        $trainerDash->assertSee('Spelling of Hello is still wrong.');
+    }
 }
