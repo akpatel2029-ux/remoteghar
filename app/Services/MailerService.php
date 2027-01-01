@@ -74,8 +74,40 @@ class MailerService
         string $type = 'general',
         ?string $attachmentName = null,
         ?string $attachmentContent = null,
-        string $attachmentMime = 'text/html'
+        string $attachmentMime = 'text/html',
+        array $extraAttachments = []
     ): bool {
+        $meta = self::sendWithMeta(
+            $to,
+            $subject,
+            $mailable,
+            $fallbackView,
+            $fallbackData,
+            $type,
+            $attachmentName,
+            $attachmentContent,
+            $attachmentMime,
+            $extraAttachments
+        );
+        return $meta['ok'];
+    }
+
+    /**
+     * @param array<int, array{name:string,content:string,mime?:string}> $extraAttachments
+     * @return array{ok:bool,driver:string,error:?string}
+     */
+    public static function sendWithMeta(
+        string $to,
+        string $subject,
+        Mailable $mailable,
+        string $fallbackView,
+        array $fallbackData,
+        string $type = 'general',
+        ?string $attachmentName = null,
+        ?string $attachmentContent = null,
+        string $attachmentMime = 'text/html',
+        array $extraAttachments = []
+    ): array {
         self::applyDynamicMailConfig();
 
         $preferAppsScript = !app()->runningUnitTests() && (bool) config('mail.prefer_apps_script', false);
@@ -84,9 +116,9 @@ class MailerService
             $scriptError = null;
             try {
                 $html = view($fallbackView, $fallbackData)->render();
-                if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentContent, $attachmentMime)) {
+                if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentContent, $attachmentMime, $extraAttachments)) {
                     self::recordLog($to, $subject, $type, 'apps_script', 'passed');
-                    return true;
+                    return ['ok' => true, 'driver' => 'apps_script', 'error' => null];
                 }
                 $scriptError = 'Apps Script webhook returned non-ok response.';
             } catch (\Throwable $e) {
@@ -97,11 +129,11 @@ class MailerService
             try {
                 Mail::to($to)->send($mailable);
                 self::recordLog($to, $subject, $type, 'smtp', 'passed');
-                return true;
+                return ['ok' => true, 'driver' => 'smtp', 'error' => null];
             } catch (\Throwable $e) {
                 $err = ($scriptError ? $scriptError . ' | ' : '') . 'SMTP: ' . $e->getMessage();
                 self::recordLog($to, $subject, $type, 'none', 'failed', $err);
-                return false;
+                return ['ok' => false, 'driver' => 'none', 'error' => $err];
             }
         }
 
@@ -110,7 +142,7 @@ class MailerService
         try {
             Mail::to($to)->send($mailable);
             self::recordLog($to, $subject, $type, 'smtp', 'passed');
-            return true;
+            return ['ok' => true, 'driver' => 'smtp', 'error' => null];
         } catch (\Throwable $e) {
             $smtpError = $e->getMessage();
             Log::warning("SMTP mail failed ({$type} -> {$to}), trying Apps Script fallback: {$smtpError}");
@@ -118,16 +150,17 @@ class MailerService
 
         try {
             $html = view($fallbackView, $fallbackData)->render();
-            if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentHtml)) {
+            if (GoogleSheetSyncService::sendEmail($to, $subject, $html, $attachmentName, $attachmentContent, $attachmentMime, $extraAttachments)) {
                 self::recordLog($to, $subject, $type, 'apps_script', 'passed');
-                return true;
+                return ['ok' => true, 'driver' => 'apps_script', 'error' => null];
             }
         } catch (\Throwable $e) {
             $smtpError = ($smtpError ? $smtpError . ' | ' : '') . 'Apps Script: ' . $e->getMessage();
         }
 
-        self::recordLog($to, $subject, $type, 'none', 'failed', $smtpError ?: 'Apps Script webhook returned non-ok response.');
+        $finalErr = $smtpError ?: 'Apps Script webhook returned non-ok response.';
+        self::recordLog($to, $subject, $type, 'none', 'failed', $finalErr);
 
-        return false;
+        return ['ok' => false, 'driver' => 'none', 'error' => $finalErr];
     }
 }

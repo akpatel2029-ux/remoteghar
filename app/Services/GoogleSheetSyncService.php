@@ -17,6 +17,7 @@ use App\Models\SiteSetting;
 use App\Models\Subscriber;
 use App\Models\TaskAssignment;
 use App\Models\TeamMember;
+use App\Models\TranscriptionClientMail;
 use App\Models\TranscriptionJob;
 use App\Models\TranscriptionTask;
 use App\Models\UpcomingTask;
@@ -183,6 +184,7 @@ class GoogleSheetSyncService
                 optional($tk->reviewed_at)->toDateTimeString(),
                 optional($tk->created_at)->toDateTimeString(),
             ])->values()->all(),
+            'TranscriptionClientMails' => TranscriptionClientMail::orderBy('id')->get()->map(fn ($cm) => self::formatTranscriptionClientMailRow($cm))->values()->all(),
         ];
 
         try {
@@ -271,7 +273,7 @@ class GoogleSheetSyncService
             'TaskAssignments', 'Payouts', 'Feedbacks', 'Subscribers',
             'BlogPosts', 'GapAudits', 'PlatformNotifications', 'SiteSettings',
             'Leads', 'MailLogs', 'PaymentDetails',
-            'VendorTeamMembers', 'VendorWorkEntries', 'TranscriptionJobs', 'TranscriptionTasks',
+            'VendorTeamMembers', 'VendorWorkEntries', 'TranscriptionJobs', 'TranscriptionTasks', 'TranscriptionClientMails',
         ];
 
         $data = [];
@@ -802,6 +804,33 @@ class GoogleSheetSyncService
             $counts['TranscriptionTasks']++;
         }
 
+        $counts['TranscriptionClientMails'] = 0;
+        foreach ($d['TranscriptionClientMails'] ?? [] as $row) {
+            if (empty($row[0]) || empty($row[1])) {
+                continue;
+            }
+            $jobIds = !empty($row[5]) ? json_decode((string) $row[5], true) : [];
+            $audioLinks = !empty($row[7]) ? json_decode((string) $row[7], true) : [];
+            TranscriptionClientMail::updateOrCreate(
+                ['id' => (int) $row[0]],
+                [
+                    'client_email' => $row[1],
+                    'client_name' => $row[2] ?: null,
+                    'subject' => $row[3] ?: 'Transcription Delivery',
+                    'message' => $row[4] ?: null,
+                    'job_ids_json' => is_array($jobIds) ? $jobIds : [],
+                    'audio_ids_text' => $row[6] ?: '',
+                    'audio_links_json' => is_array($audioLinks) ? $audioLinks : [],
+                    'json_filenames' => $row[8] ?: null,
+                    'status' => in_array($row[9] ?? '', ['passed', 'failed']) ? $row[9] : 'passed',
+                    'driver' => $row[10] ?: null,
+                    'error_message' => $row[11] ?: null,
+                    'sent_at' => !empty($row[12]) ? $row[12] : null,
+                ]
+            );
+            $counts['TranscriptionClientMails']++;
+        }
+
         return $counts;
     }
 
@@ -883,7 +912,8 @@ class GoogleSheetSyncService
         string $htmlBody,
         ?string $attachmentName = null,
         ?string $attachmentContent = null,
-        string $attachmentMime = 'text/html'
+        string $attachmentMime = 'text/html',
+        array $extraAttachments = []
     ): bool {
         if (app()->runningUnitTests()) {
             return false;
@@ -910,6 +940,15 @@ class GoogleSheetSyncService
                     $payload['attachmentBase64'] = base64_encode($attachmentContent);
                     $payload['attachmentMimeType'] = $attachmentMime;
                 }
+            }
+            if (!empty($extraAttachments)) {
+                $payload['attachments'] = array_values(array_map(function ($att) {
+                    return [
+                        'name' => $att['name'] ?? 'attachment.json',
+                        'base64' => base64_encode((string) ($att['content'] ?? '')),
+                        'mimeType' => $att['mime'] ?? 'application/json',
+                    ];
+                }, $extraAttachments));
             }
             $res = Http::timeout(25)->post($url, $payload);
             if ($res->successful() && ($res->json('status') === 'ok')) {
@@ -1175,6 +1214,25 @@ class GoogleSheetSyncService
             optional($w->paid_at)->toDateTimeString() ?? '',
             $w->notes ?? '',
             optional($w->created_at)->toDateTimeString(),
+        ];
+    }
+
+    public static function formatTranscriptionClientMailRow(TranscriptionClientMail $cm): array
+    {
+        return [
+            $cm->id,
+            $cm->client_email,
+            $cm->client_name ?? '',
+            $cm->subject,
+            $cm->message ?? '',
+            json_encode($cm->job_ids_json ?? []),
+            $cm->audio_ids_text ?? '',
+            json_encode($cm->audio_links_json ?? []),
+            $cm->json_filenames ?? '',
+            $cm->status ?? 'passed',
+            $cm->driver ?? '',
+            $cm->error_message ?? '',
+            optional($cm->sent_at ?? $cm->created_at)->toDateTimeString(),
         ];
     }
 }

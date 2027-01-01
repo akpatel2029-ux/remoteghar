@@ -12,20 +12,41 @@ class AudioTranscriptionService
 {
     public const MIN_SEGMENT_SECONDS = 0.51;
     public const MAX_SEGMENT_SECONDS = 15.0;
-    public const FREE_DAILY_LIMIT = 20;
+    public const FREE_DAILY_LIMIT = 100;
     public const FREE_MAX_MINUTES = 60;
+
+    public const FREE_MODEL_CHAIN = [
+        ['provider' => 'gemini', 'model' => 'gemini-2.5-flash', 'label' => 'Gemini 2.5 Flash (Free)'],
+        ['provider' => 'gemini', 'model' => 'gemini-2.5-flash-lite', 'label' => 'Gemini 2.5 Flash-Lite (Free)'],
+        ['provider' => 'gemini', 'model' => 'gemini-2.0-flash', 'label' => 'Gemini 2.0 Flash (Free)'],
+        ['provider' => 'gemini', 'model' => 'gemini-2.0-flash-lite', 'label' => 'Gemini 2.0 Flash-Lite (Free)'],
+        ['provider' => 'gemini', 'model' => 'gemini-1.5-flash', 'label' => 'Gemini 1.5 Flash (Free)'],
+        ['provider' => 'gemini', 'model' => 'gemini-1.5-flash-8b', 'label' => 'Gemini 1.5 Flash-8B (Free)'],
+        ['provider' => 'groq', 'model' => 'whisper-large-v3-turbo', 'label' => 'Groq Whisper Large v3 Turbo (Free)'],
+        ['provider' => 'groq', 'model' => 'whisper-large-v3', 'label' => 'Groq Whisper Large v3 (Free)'],
+        ['provider' => 'groq', 'model' => 'distil-whisper-large-v3-en', 'label' => 'Groq Distil-Whisper EN (Free)', 'only_lang' => 'en-IN'],
+        ['provider' => 'hf', 'model' => 'openai/whisper-large-v3-turbo', 'label' => 'HF Whisper Large v3 Turbo (Free)'],
+        ['provider' => 'hf', 'model' => 'openai/whisper-large-v3', 'label' => 'HF Whisper Large v3 (Free)'],
+        ['provider' => 'hf', 'model' => 'openai/whisper-small', 'label' => 'HF Whisper Small (Free)'],
+        ['provider' => 'local', 'model' => 'small', 'label' => 'Local Faster-Whisper Small (Keyless)'],
+        ['provider' => 'local', 'model' => 'base', 'label' => 'Local Faster-Whisper Base (Keyless)'],
+        ['provider' => 'local', 'model' => 'tiny', 'label' => 'Local Faster-Whisper Tiny (Keyless)'],
+    ];
 
     public static function getProviderStatus(): array
     {
         $geminiKey = self::getGeminiApiKey();
         $groqKey = self::getGroqApiKey();
         $openaiKey = self::getOpenAiApiKey();
+        $hfKey = self::getHfApiKey();
 
         $activeProvider = $geminiKey !== ''
             ? 'gemini'
             : ($groqKey !== ''
                 ? 'groq'
-                : ($openaiKey !== '' ? 'openai' : 'free_local'));
+                : ($hfKey !== ''
+                    ? 'huggingface'
+                    : ($openaiKey !== '' ? 'openai' : 'free_local')));
 
         $dailyUsed = TranscriptionJob::whereDate('created_at', today())->count();
         $dailyLimit = self::FREE_DAILY_LIMIT;
@@ -34,9 +55,11 @@ class AudioTranscriptionService
             'gemini_configured' => $geminiKey !== '',
             'groq_configured' => $groqKey !== '',
             'openai_configured' => $openaiKey !== '',
+            'hf_configured' => $hfKey !== '',
             'any_configured' => true,
             'is_free_tier' => $activeProvider === 'free_local',
             'active_provider' => $activeProvider,
+            'fallback_models_count' => count(self::FREE_MODEL_CHAIN),
             'daily_limit' => $dailyLimit,
             'daily_used' => $dailyUsed,
             'daily_remaining' => max(0, $dailyLimit - $dailyUsed),
@@ -71,6 +94,15 @@ class AudioTranscriptionService
         return trim((string) env('OPENAI_API_KEY', ''));
     }
 
+    public static function getHfApiKey(): string
+    {
+        $setting = trim((string) SiteSetting::getValue('transcription_hf_api_key', ''));
+        if ($setting !== '') {
+            return $setting;
+        }
+        return trim((string) env('HF_API_TOKEN', ''));
+    }
+
     public function processJob(TranscriptionJob $job): TranscriptionJob
     {
         $job->update([
@@ -80,9 +112,11 @@ class AudioTranscriptionService
         ]);
 
         try {
-            $absolutePath = Storage::disk('local')->path($job->file_path);
-            if (!is_file($absolutePath)) {
-                throw new \RuntimeException('Uploaded audio file not found on disk: ' . $job->file_path);
+            $absolutePath = $job->resolveAudioDiskPath();
+            if (!$absolutePath || !is_file($absolutePath)) {
+                throw new \RuntimeException(
+                    'Uploaded audio file not found on disk: ' . $job->file_path . '. If the server restarted on ephemeral storage, please re-upload the audio file.'
+                );
             }
 
             $detectedDuration = $this->detectAudioDuration($absolutePath);
@@ -148,38 +182,173 @@ class AudioTranscriptionService
     protected function transcribeWithBestProvider(string $absolutePath, TranscriptionJob $job): array
     {
         $geminiKey = self::getGeminiApiKey();
-        if ($geminiKey !== '') {
-            return $this->transcribeWithGemini($absolutePath, $job, $geminiKey);
-        }
-
         $groqKey = self::getGroqApiKey();
-        if ($groqKey !== '') {
-            return $this->transcribeWithWhisperEndpoint(
-                'https://api.groq.com/openai/v1/audio/transcriptions',
-                $groqKey,
-                'whisper-large-v3',
-                'groq',
-                $absolutePath,
-                $job
-            );
-        }
-
+        $hfKey = self::getHfApiKey();
         $openaiKey = self::getOpenAiApiKey();
-        if ($openaiKey !== '') {
-            return $this->transcribeWithWhisperEndpoint(
-                'https://api.openai.com/v1/audio/transcriptions',
-                $openaiKey,
-                'whisper-1',
-                'openai',
-                $absolutePath,
-                $job
-            );
+        $customGeminiModel = trim((string) SiteSetting::getValue('transcription_gemini_model', ''));
+
+        $candidates = [];
+        if ($geminiKey !== '' && $customGeminiModel !== '') {
+            $candidates[] = ['provider' => 'gemini', 'model' => $customGeminiModel, 'label' => 'Gemini ' . $customGeminiModel];
         }
 
-        return $this->transcribeWithFreeLocalEngine($absolutePath, $job);
+        foreach (self::FREE_MODEL_CHAIN as $item) {
+            if (!empty($item['only_lang']) && $item['only_lang'] !== $job->language_code) {
+                continue;
+            }
+            if ($item['provider'] === 'gemini' && $geminiKey === '') {
+                continue;
+            }
+            if ($item['provider'] === 'groq' && $groqKey === '') {
+                continue;
+            }
+            if ($item['provider'] === 'gemini' && $item['model'] === $customGeminiModel) {
+                continue;
+            }
+            $candidates[] = $item;
+        }
+
+        if ($openaiKey !== '') {
+            $candidates[] = ['provider' => 'openai', 'model' => 'whisper-1', 'label' => 'OpenAI Whisper-1'];
+        }
+
+        $errors = [];
+        foreach ($candidates as $candidate) {
+            $provider = $candidate['provider'];
+            $model = $candidate['model'];
+
+            try {
+                $result = match ($provider) {
+                    'gemini' => $this->transcribeWithGemini($absolutePath, $job, $geminiKey, $model),
+                    'groq' => $this->transcribeWithWhisperEndpoint(
+                        'https://api.groq.com/openai/v1/audio/transcriptions',
+                        $groqKey,
+                        $model,
+                        'groq',
+                        $absolutePath,
+                        $job
+                    ),
+                    'hf' => $this->transcribeWithHuggingFace($absolutePath, $job, $model, $hfKey),
+                    'local' => $this->transcribeWithFreeLocalEngine($absolutePath, $job, $model),
+                    'openai' => $this->transcribeWithWhisperEndpoint(
+                        'https://api.openai.com/v1/audio/transcriptions',
+                        $openaiKey,
+                        $model,
+                        'openai',
+                        $absolutePath,
+                        $job
+                    ),
+                    default => throw new \RuntimeException("Unknown provider {$provider}"),
+                };
+
+                $sanitized = $this->enforceLanguageScript($result['segments'] ?? [], $job->language_code);
+                if (empty($sanitized)) {
+                    throw new \RuntimeException('Model returned empty or wrong-script segments for ' . $job->language_code);
+                }
+
+                $result['segments'] = $sanitized;
+                return $result;
+            } catch (\Throwable $e) {
+                $msg = "{$provider}:{$model} -> " . mb_substr($e->getMessage(), 0, 180);
+                $errors[] = $msg;
+                Log::warning("Transcription fallback ({$job->audio_id}): {$msg}");
+            }
+        }
+
+        throw new \RuntimeException('All transcription models failed. Last errors: ' . implode(' | ', array_slice($errors, -3)));
     }
 
-    protected function transcribeWithFreeLocalEngine(string $absolutePath, TranscriptionJob $job): array
+    protected function enforceLanguageScript(array $segments, string $languageCode): array
+    {
+        $cleaned = [];
+        foreach ($segments as $seg) {
+            $text = trim((string) ($seg['text'] ?? ''));
+            if ($text === '') {
+                continue;
+            }
+            if (in_array($languageCode, ['hi-IN', 'gu-IN'], true)) {
+                // Strip stray Arabic/Urdu script characters so Hindi stays Devanagari and Gujarati stays Gujarati
+                $text = (string) preg_replace('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]+/u', '', $text);
+                $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+            }
+            if ($text === '') {
+                continue;
+            }
+            $seg['text'] = $text;
+            $cleaned[] = $seg;
+        }
+        return $cleaned;
+    }
+
+    protected function transcribeWithHuggingFace(string $absolutePath, TranscriptionJob $job, string $model, string $apiKey = ''): array
+    {
+        $mimeType = $this->resolveAudioMimeType($absolutePath, $job->mime_type);
+        $endpoint = "https://router.huggingface.co/hf-inference/models/{$model}";
+        $bytes = file_get_contents($absolutePath);
+        if ($bytes === false || $bytes === '') {
+            throw new \RuntimeException('Could not read audio bytes for HuggingFace inference.');
+        }
+
+        $req = Http::timeout(120)->withHeaders([
+            'Content-Type' => $mimeType,
+            'Accept' => 'application/json',
+        ]);
+        if ($apiKey !== '') {
+            $req = $req->withToken($apiKey);
+        }
+
+        $response = $req->withBody($bytes, $mimeType)->post($endpoint);
+        if (!$response->successful()) {
+            throw new \RuntimeException('HF API error (' . $response->status() . '): ' . mb_substr($response->body(), 0, 250));
+        }
+
+        $data = $response->json();
+        $segments = [];
+        $idx = 1;
+
+        if (is_array($data['chunks'] ?? null)) {
+            foreach ($data['chunks'] as $chunk) {
+                $text = trim((string) ($chunk['text'] ?? ''));
+                if ($text === '') {
+                    continue;
+                }
+                $ts = $chunk['timestamp'] ?? [0, 5];
+                $start = round((float) ($ts[0] ?? 0), 2);
+                $end = round((float) ($ts[1] ?? ($start + 4.0)), 2);
+                $segments[] = [
+                    'segment_id' => $idx++,
+                    'start' => $start,
+                    'end' => max($start + 0.6, $end),
+                    'speaker_id' => 'speaker_1',
+                    'text' => $text,
+                    'tags' => $this->inferTags($text),
+                ];
+            }
+        } elseif (!empty($data['text'])) {
+            $text = trim((string) $data['text']);
+            $dur = max(1.0, $this->detectAudioDuration($absolutePath));
+            $segments[] = [
+                'segment_id' => 1,
+                'start' => 0.0,
+                'end' => $dur,
+                'speaker_id' => 'speaker_1',
+                'text' => $text,
+                'tags' => $this->inferTags($text),
+            ];
+        }
+
+        if (empty($segments)) {
+            throw new \RuntimeException('HuggingFace returned empty transcription.');
+        }
+
+        return [
+            'provider' => 'hf:' . $model,
+            'duration' => 0.0,
+            'segments' => $segments,
+        ];
+    }
+
+    protected function transcribeWithFreeLocalEngine(string $absolutePath, TranscriptionJob $job, string $modelSize = 'tiny'): array
     {
         $todayCount = TranscriptionJob::whereDate('created_at', today())
             ->where('id', '!=', $job->id)
@@ -200,11 +369,12 @@ class AudioTranscriptionService
 
         $pythonBin = $this->resolvePythonBinary();
         $cmd = sprintf(
-            '%s %s %s %s 2>&1',
+            '%s %s %s %s %s 2>&1',
             escapeshellcmd($pythonBin),
             escapeshellarg($scriptPath),
             escapeshellarg($absolutePath),
-            escapeshellarg($whisperLang)
+            escapeshellarg($whisperLang),
+            escapeshellarg($modelSize)
         );
 
         $rawOutput = @shell_exec($cmd);
@@ -216,11 +386,11 @@ class AudioTranscriptionService
 
         if (!is_array($decoded)) {
             $tail = mb_substr(trim((string) $rawOutput), -600);
-            throw new \RuntimeException('Free Built-in Engine failed: ' . $tail);
+            throw new \RuntimeException("Free Built-in Engine ({$modelSize}) failed: " . $tail);
         }
 
         if (!empty($decoded['error'])) {
-            throw new \RuntimeException('Free Built-in Engine error: ' . $decoded['error']);
+            throw new \RuntimeException("Free Built-in Engine ({$modelSize}) error: " . $decoded['error']);
         }
 
         $segments = [];
@@ -240,7 +410,7 @@ class AudioTranscriptionService
         }
 
         return [
-            'provider' => 'free_local:faster-whisper-base',
+            'provider' => 'free_local:faster-whisper-' . $modelSize,
             'duration' => (float) ($decoded['duration'] ?? 0),
             'segments' => $segments,
         ];
@@ -255,7 +425,7 @@ class AudioTranscriptionService
         return is_string($check) && trim($check) !== '' ? trim($check) : 'python3';
     }
 
-    protected function transcribeWithGemini(string $absolutePath, TranscriptionJob $job, string $apiKey): array
+    protected function transcribeWithGemini(string $absolutePath, TranscriptionJob $job, string $apiKey, string $model = 'gemini-2.5-flash'): array
     {
         $mimeType = $this->resolveAudioMimeType($absolutePath, $job->mime_type);
         $fileSize = filesize($absolutePath) ?: 0;
@@ -286,7 +456,6 @@ class AudioTranscriptionService
                 ];
             }
 
-            $model = trim((string) SiteSetting::getValue('transcription_gemini_model', '')) ?: 'gemini-2.5-flash';
             $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($apiKey);
 
             $response = Http::timeout(600)->post($endpoint, [

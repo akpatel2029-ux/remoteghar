@@ -34,7 +34,7 @@ class TranscriptionAnnoteTest extends TestCase
         $dashboard->assertSee('transcription[annote]', false);
         $dashboard->assertSee('UPCOMING · UNDER UPGRADE');
         $dashboard->assertSee('FREE BUILT-IN (No API Key)');
-        $dashboard->assertSee('20/20 jobs left today');
+        $dashboard->assertSee('100/100 jobs left today');
         $dashboard->assertSee('English (en-IN)');
         $dashboard->assertSee('Hindi (hi-IN)');
         $dashboard->assertSee('Gujarati (gu-IN)');
@@ -260,5 +260,106 @@ class TranscriptionAnnoteTest extends TestCase
             ->count();
 
         $this->assertSame(2, $assignedCount);
+    }
+
+    public function test_transcription_falls_back_across_models_and_enforces_language_script(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('transcriptions/HIN_010.mp3', 'fake-mp3-binary');
+
+        SiteSetting::setValue('transcription_gemini_api_key', 'test-gemini-key');
+        SiteSetting::setValue('transcription_groq_api_key', 'test-groq-key');
+
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::response(['error' => 'quota exceeded'], 429),
+            'api.groq.com/*' => Http::response([
+                'duration' => 6.0,
+                'segments' => [
+                    [
+                        'start' => 0.0,
+                        'end' => 3.5,
+                        'text' => 'नमस्ते السلام عليكم कैसे हो?',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'HIN_010',
+            'original_filename' => 'hindi_test.mp3',
+            'file_path' => 'transcriptions/HIN_010.mp3',
+            'mime_type' => 'audio/mpeg',
+            'file_size' => 15,
+            'language' => 'Hindi',
+            'language_code' => 'hi-IN',
+            'status' => 'pending',
+        ]);
+
+        $processed = app(AudioTranscriptionService::class)->processJob($job);
+
+        $this->assertSame('completed', $processed->status);
+        $this->assertStringStartsWith('groq:', (string) $processed->provider);
+        $text = $processed->segments_json[0]['text'];
+        $this->assertStringContainsString('नमस्ते', $text);
+        $this->assertStringNotContainsString('السلام', $text);
+    }
+
+    public function test_admin_can_send_selected_transcriptions_to_client_with_audio_link_and_json_and_history(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        Storage::fake('local');
+        Storage::disk('local')->put('transcriptions/ENG_050.mp3', 'fake-audio-bytes');
+
+        $admin = User::factory()->create(['is_admin' => true, 'role' => 'admin']);
+
+        $job = TranscriptionJob::create([
+            'audio_id' => 'ENG_050',
+            'original_filename' => 'client_call.mp3',
+            'file_path' => 'transcriptions/ENG_050.mp3',
+            'mime_type' => 'audio/mpeg',
+            'file_size' => 16,
+            'language' => 'English',
+            'language_code' => 'en-IN',
+            'duration' => 5.0,
+            'status' => 'completed',
+            'audio_share_token' => 'secret-token-123',
+            'segments_json' => [
+                ['segment_id' => 1, 'start' => 0.0, 'end' => 5.0, 'speaker_id' => 'speaker_1', 'text' => 'Hello client.', 'tags' => ['speech']],
+            ],
+            'result_json' => [[
+                'language' => 'English',
+                'language_code' => 'en-IN',
+                'audio_id' => 'ENG_050',
+                'duration' => 5.0,
+                'segments' => [
+                    ['segment_id' => 1, 'start' => 0.0, 'end' => 5.0, 'speaker_id' => 'speaker_1', 'text' => 'Hello client.', 'tags' => ['speech']],
+                ],
+            ]],
+        ]);
+
+        $res = $this->actingAs($admin)->postJson(route('admin.transcriptions.send-client-mail'), [
+            'client_email' => 'client@example.com',
+            'client_name' => 'Acme Client',
+            'message' => 'Please review audio and JSON.',
+            'job_ids' => [$job->id],
+        ]);
+
+        $res->assertOk()->assertJsonPath('ok', true);
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\TranscriptionClientDeliveryMail::class, function ($mail) {
+            return $mail->hasTo('client@example.com') && count($mail->jsonAttachments) === 1;
+        });
+
+        $history = \App\Models\TranscriptionClientMail::first();
+        $this->assertNotNull($history);
+        $this->assertSame('client@example.com', $history->client_email);
+        $this->assertSame('ENG_050', $history->audio_ids_text);
+        $this->assertSame('passed', $history->status);
+
+        // Public audio route works with valid token and rejects invalid token
+        $this->get(route('transcriptions.public-audio', ['transcriptionJob' => $job->id, 'token' => 'secret-token-123']))
+            ->assertOk();
+        $this->get(route('transcriptions.public-audio', ['transcriptionJob' => $job->id, 'token' => 'wrong-token']))
+            ->assertForbidden();
     }
 }

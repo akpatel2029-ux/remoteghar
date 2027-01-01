@@ -63,7 +63,7 @@ def main() -> int:
 
     audio_path = sys.argv[1]
     lang_code = sys.argv[2]  # 'en', 'hi', or 'gu'
-    model_size = os.environ.get("WHISPER_MODEL", "tiny")
+    model_size = sys.argv[3] if len(sys.argv) >= 4 and sys.argv[3] else os.environ.get("WHISPER_MODEL", "tiny")
     initial_prompt = INITIAL_PROMPTS.get(lang_code, INITIAL_PROMPTS["en"])
 
     if not os.path.isfile(audio_path):
@@ -85,10 +85,11 @@ def main() -> int:
         segments_iter, info = model.transcribe(
             audio_array,
             language=lang_code,
+            task="transcribe",
             initial_prompt=initial_prompt,
             condition_on_previous_text=False,
             vad_filter=False,
-            beam_size=1,
+            beam_size=2 if model_size in ("small", "medium") else 1,
             best_of=1,
         )
         raw_segments = list(segments_iter)

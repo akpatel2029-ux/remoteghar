@@ -94,6 +94,9 @@ const SHEET_SCHEMAS = {
   ],
   TranscriptionTasks: [
     'ID', 'Transcription Job ID', 'Segment ID', 'Start', 'End', 'Duration Seconds', 'Speaker ID', 'Original Text', 'Corrected Text', 'Hourly Rate', 'Earned Amount', 'Assigned User ID', 'Share Token', 'Status', 'Submitted At', 'Reviewed At', 'Created At'
+  ],
+  TranscriptionClientMails: [
+    'ID', 'Client Email', 'Client Name', 'Subject', 'Message', 'Job IDs JSON', 'Audio IDs', 'Audio Links JSON', 'JSON Filenames', 'Status', 'Driver', 'Error Message', 'Sent At'
   ]
 };
 
@@ -340,16 +343,24 @@ function doPost(e) {
         name: payload.senderName || 'Remote Ghar AI',
         htmlBody: payload.htmlBody
       };
-      if (payload.attachmentName && payload.attachmentBase64) {
+      const blobs = [];
+      if (Array.isArray(payload.attachments) && payload.attachments.length > 0) {
+        payload.attachments.forEach(function (att) {
+          if (att && att.name && att.base64) {
+            const mime = att.mimeType || 'application/json';
+            const decoded = Utilities.base64Decode(att.base64);
+            blobs.push(Utilities.newBlob(decoded, mime, att.name));
+          }
+        });
+      } else if (payload.attachmentName && payload.attachmentBase64) {
         const mime = payload.attachmentMimeType || 'application/pdf';
         const decoded = Utilities.base64Decode(payload.attachmentBase64);
-        mailOptions.attachments = [
-          Utilities.newBlob(decoded, mime, payload.attachmentName)
-        ];
+        blobs.push(Utilities.newBlob(decoded, mime, payload.attachmentName));
       } else if (payload.attachmentName && payload.attachmentHtml) {
-        mailOptions.attachments = [
-          Utilities.newBlob(payload.attachmentHtml, 'text/html', payload.attachmentName)
-        ];
+        blobs.push(Utilities.newBlob(payload.attachmentHtml, 'text/html', payload.attachmentName));
+      }
+      if (blobs.length > 0) {
+        mailOptions.attachments = blobs;
       }
       MailApp.sendEmail(payload.to, payload.subject, 'Please view this email in an HTML-compatible client.', mailOptions);
       return jsonResponse({ status: 'ok', action: 'send_email', to: payload.to });

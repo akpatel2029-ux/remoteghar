@@ -72,6 +72,7 @@ Route::prefix('trainer')->name('trainer.')->group(function () {
 
 Route::get('/transcription-tasks/{transcriptionTask}/audio', [TrainerController::class, 'streamTranscriptionAudio'])->name('transcription-tasks.audio');
 Route::get('/transcription-share/{token}', [TrainerController::class, 'openSharedTranscriptionTask'])->name('transcription-tasks.share');
+Route::get('/transcription-audio/{transcriptionJob}/{token}', [AdminController::class, 'servePublicTranscriptionAudio'])->name('transcriptions.public-audio');
 
 // Public Calling Team Leads & Calling Sheet (/lead — No Login Required)
 Route::get('/lead', [LeadController::class, 'publicBoard'])->name('lead.index');
@@ -185,6 +186,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/transcriptions/feed', [AdminController::class, 'transcriptionsFeed'])->name('transcriptions.feed');
     Route::post('/transcriptions/upload', [AdminController::class, 'uploadTranscription'])->name('transcriptions.upload');
     Route::post('/transcriptions/settings', [AdminController::class, 'updateTranscriptionSettings'])->name('transcriptions.settings');
+    Route::post('/transcriptions/send-client-mail', [AdminController::class, 'sendTranscriptionClientMail'])->name('transcriptions.send-client-mail');
+    Route::post('/transcriptions/process-pending', [AdminController::class, 'processPendingTranscriptions'])->name('transcriptions.process-pending');
+    Route::post('/transcriptions/{transcriptionJob}/reupload', [AdminController::class, 'reuploadTranscriptionAudio'])->name('transcriptions.reupload');
     Route::post('/transcriptions/{transcriptionJob}/retry', [AdminController::class, 'retryTranscription'])->name('transcriptions.retry');
     Route::get('/transcriptions/{transcriptionJob}/download', [AdminController::class, 'downloadTranscriptionJson'])->name('transcriptions.download');
     Route::post('/transcriptions/{transcriptionJob}/allot', [AdminController::class, 'allotTranscription'])->name('transcriptions.allot');

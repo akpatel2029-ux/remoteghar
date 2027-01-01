@@ -13,6 +13,8 @@ services:
         value: "false"
       - key: APP_URL
         value: https://remoteghar.onrender.com
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
       - key: DB_CONNECTION
         value: sqlite
       - key: SESSION_DRIVER
@@ -46,6 +48,8 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
+        sync: false
+      - key: HF_API_TOKEN
         sync: false
       - key: OPENAI_API_KEY
         sync: false

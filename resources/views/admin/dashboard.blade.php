@@ -921,18 +921,21 @@
                             $engineLabel = $isFreeEngine ? 'FREE BUILT-IN (No API Key)' : strtoupper($transcriptionProviders['active_provider'] ?? 'CLOUD');
                         @endphp
                         <span id="transcriptionProviderBadge" class="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">
-                            Engine: {{ $engineLabel }}
+                            Engine: {{ $engineLabel }} · {{ $transcriptionProviders['fallback_models_count'] ?? 15 }}-Model Auto-Fallback
+                        </span>
+                        <span id="transcriptionLiveClock" class="px-2.5 py-0.5 rounded-full text-[10px] bg-[#0ea5e9]/20 text-[#38bdf8] border border-[#0ea5e9]/35">
+                            Live Time: {{ now('Asia/Kolkata')->format('d M Y, h:i:s A') }} IST
                         </span>
                         <span id="transcriptionLimitBadge" class="px-2.5 py-0.5 rounded-full text-[10px] bg-white/10 text-white/85 border border-white/15">
                             @if($isFreeEngine)
-                                Free Limit: {{ $transcriptionProviders['daily_remaining'] ?? 20 }}/{{ $transcriptionProviders['daily_limit'] ?? 20 }} jobs left today · Max {{ $transcriptionProviders['max_minutes'] ?? 60 }} min/file
+                                Free Limit: {{ $transcriptionProviders['daily_remaining'] ?? 100 }}/{{ $transcriptionProviders['daily_limit'] ?? 100 }} jobs left today · Max {{ $transcriptionProviders['max_minutes'] ?? 60 }} min/file
                             @else
                                 Cloud Mode: Unlimited Daily Jobs
                             @endif
                         </span>
                         <button type="button" onclick="document.getElementById('transcriptionApiConfig').classList.toggle('hidden')"
                                 class="text-white/55 hover:text-[#38bdf8] hover:underline text-[10px]">
-                            ⚙ Optional: Cloud API Keys (Gemini / Groq)
+                            ⚙ Optional: Cloud API Keys (Gemini / Groq / HF)
                         </button>
                     </div>
                 </div>
@@ -943,7 +946,7 @@
                         <h3 class="font-mono font-bold text-sm text-white">Backend ASR Engine Configuration (98–100% Accuracy)</h3>
                         <span class="font-mono text-[10px] text-white/50">Stored securely in Site Settings</span>
                     </div>
-                    <form method="POST" action="{{ route('admin.transcriptions.settings') }}" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
+                    <form method="POST" action="{{ route('admin.transcriptions.settings') }}" class="grid grid-cols-1 md:grid-cols-5 gap-3 text-xs">
                         @csrf
                         <div>
                             <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Gemini API Key (Recommended)</label>
@@ -961,11 +964,16 @@
                                    class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
                         </div>
                         <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">HuggingFace Token (Optional)</label>
+                            <input type="password" name="transcription_hf_api_key" placeholder="{{ ($transcriptionProviders['hf_configured'] ?? false) ? '•••••••• (Configured)' : 'hf_...' }}"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
                             <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">OpenAI API Key (Fallback)</label>
                             <input type="password" name="transcription_openai_api_key" placeholder="{{ ($transcriptionProviders['openai_configured'] ?? false) ? '•••••••• (Configured)' : 'sk-...' }}"
                                    class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3 py-2 text-white focus:border-[#0ea5e9] focus:outline-none">
                         </div>
-                        <div class="md:col-span-4 flex justify-end">
+                        <div class="md:col-span-5 flex justify-end">
                             <button type="submit" class="rg-pill-btn px-5 py-2 text-xs bg-[#0ea5e9] hover:bg-[#0284c7] text-white">Save ASR API Keys</button>
                         </div>
                     </form>
@@ -1011,11 +1019,19 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <h3 class="font-mono font-bold text-base text-white">Transcription Jobs &amp; Ready JSON Outputs</h3>
-                            <p class="text-[11px] text-white/60">Auto-refreshes every 5 seconds. You can safely leave the site while jobs process.</p>
+                            <p class="text-[11px] text-white/60">Auto-refreshes every 5 seconds. Select completed jobs below to email both Audio Link &amp; JSON to client.</p>
                         </div>
-                        <button type="button" onclick="refreshTranscriptionsFeed(true)" class="rg-pill-btn px-3.5 py-1.5 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">
-                            ↻ Refresh Status
-                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="toggleSelectAllCompletedJobs()" class="rg-pill-btn px-3 py-1.5 text-xs border border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/15">
+                                ☑ Select All Completed
+                            </button>
+                            <button type="button" onclick="processPendingJobsNow()" class="rg-pill-btn px-3 py-1.5 text-xs border border-amber-400/35 text-amber-300 hover:bg-amber-500/15">
+                                ▶ Process Pending Now
+                            </button>
+                            <button type="button" onclick="refreshTranscriptionsFeed(true)" class="rg-pill-btn px-3.5 py-1.5 text-xs border border-white/20 text-white hover:border-[#0ea5e9]">
+                                ↻ Refresh Status
+                            </button>
+                        </div>
                     </div>
 
                     <div id="transcriptionJobsList" class="space-y-3 text-xs">
@@ -1030,31 +1046,40 @@
                                 };
                             @endphp
                             <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                                <div class="space-y-1 min-w-0">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span class="font-mono font-bold text-white">{{ $tJob->audio_id }}</span>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border {{ $badgeClass }}">{{ strtoupper($tJob->status) }}</span>
-                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">{{ $tJob->language }} ({{ $tJob->language_code }})</span>
-                                        @if($tJob->duration)
-                                            <span class="font-mono text-[10px] text-[#38bdf8]">{{ number_format($tJob->duration, 2) }}s</span>
-                                        @endif
-                                        @if($segCount > 0)
-                                            <span class="font-mono text-[10px] text-emerald-300">{{ $segCount }} segments</span>
-                                        @endif
-                                        @php
-                                            $procSec = ($tJob->started_at && $tJob->completed_at) ? round($tJob->started_at->diffInMilliseconds($tJob->completed_at) / 1000, 2) : null;
-                                            $estSec = max(4, (int) ceil(($tJob->file_size / (1024 * 1024)) * 4 + 4));
-                                        @endphp
-                                        @if($tJob->status === 'completed' && $procSec !== null)
-                                            <span class="font-mono text-[10px] text-emerald-300">Processed in {{ $procSec }}s</span>
-                                        @elseif(in_array($tJob->status, ['pending', 'processing']))
-                                            <span class="transcription-countdown font-mono text-[10px] text-amber-300" data-job-id="{{ $tJob->id }}" data-remaining="{{ $estSec }}">Est. {{ $estSec }}s</span>
+                                <div class="flex items-start gap-3 min-w-0">
+                                    @if($tJob->status === 'completed')
+                                        <input type="checkbox" value="{{ $tJob->id }}" onchange="updateSelectedClientJobsCount()"
+                                               class="tjob-client-checkbox mt-1 h-4 w-4 rounded border-white/30 bg-[#071426] text-emerald-500 focus:ring-emerald-500">
+                                    @endif
+                                    <div class="space-y-1 min-w-0">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="font-mono font-bold text-white">{{ $tJob->audio_id }}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border {{ $badgeClass }}">{{ strtoupper($tJob->status) }}</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">{{ $tJob->language }} ({{ $tJob->language_code }})</span>
+                                            @if($tJob->provider)
+                                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#0ea5e9]/15 text-[#38bdf8]">{{ $tJob->provider }}</span>
+                                            @endif
+                                            @if($tJob->duration)
+                                                <span class="font-mono text-[10px] text-[#38bdf8]">{{ number_format($tJob->duration, 2) }}s</span>
+                                            @endif
+                                            @if($segCount > 0)
+                                                <span class="font-mono text-[10px] text-emerald-300">{{ $segCount }} segments</span>
+                                            @endif
+                                            @php
+                                                $procSec = ($tJob->started_at && $tJob->completed_at) ? round($tJob->started_at->diffInMilliseconds($tJob->completed_at) / 1000, 2) : null;
+                                                $estSec = max(4, (int) ceil(($tJob->file_size / (1024 * 1024)) * 4 + 4));
+                                            @endphp
+                                            @if($tJob->status === 'completed' && $procSec !== null)
+                                                <span class="font-mono text-[10px] text-emerald-300">Processed in {{ $procSec }}s</span>
+                                            @elseif(in_array($tJob->status, ['pending', 'processing']))
+                                                <span class="transcription-countdown font-mono text-[10px] text-amber-300" data-job-id="{{ $tJob->id }}" data-remaining="{{ $estSec }}">Est. {{ $estSec }}s</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-white/70 truncate">{{ $tJob->original_filename }} · {{ optional($tJob->created_at)?->timezone('Asia/Kolkata')->format('d M Y, h:i:s A') }} IST</div>
+                                        @if($tJob->error_message)
+                                            <div class="text-rose-300 font-mono text-[11px]">Error: {{ $tJob->error_message }}</div>
                                         @endif
                                     </div>
-                                    <div class="text-white/70 truncate">{{ $tJob->original_filename }} · {{ optional($tJob->created_at)->format('d M Y, h:i A') }}</div>
-                                    @if($tJob->error_message)
-                                        <div class="text-rose-300 font-mono text-[11px]">Error: {{ $tJob->error_message }}</div>
-                                    @endif
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                                     @if($tJob->status === 'completed')
@@ -1063,6 +1088,10 @@
                                     @endif
                                     @if(in_array($tJob->status, ['failed', 'pending']))
                                         <button type="button" onclick="retryTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>
+                                        <label class="cursor-pointer px-3 py-1.5 rounded-lg border border-[#0ea5e9]/40 text-[#38bdf8] hover:bg-[#0ea5e9]/20 font-mono text-[11px]">
+                                            Re-upload Audio
+                                            <input type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.opus,.flac,.webm,.aac,.amr,.3gp" class="hidden" onchange="reuploadTranscriptionAudio({{ $tJob->id }}, this)">
+                                        </label>
                                     @endif
                                     <button type="button" onclick="deleteTranscriptionJob({{ $tJob->id }})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>
                                 </div>
@@ -1087,6 +1116,93 @@
                             @endif
                         @empty
                             <p class="text-white/50">No audio uploaded yet. Upload an English, Hindi, or Gujarati audio file above to begin.</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                {{-- Send Selected Audio Links & JSON Files to Client via Email --}}
+                <div class="rounded-2xl border border-[#0ea5e9]/35 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-mono font-bold text-base text-white">Send Selected Audio Link(s) &amp; JSON to Client</h3>
+                            <p class="text-[11px] text-white/60">Tick completed jobs above, write client details &amp; message below, and send directly from our configured email (<code>{{ config('mail.from.address') }}</code>) with both Audio Link &amp; .json attached.</p>
+                        </div>
+                        <span id="selectedClientJobsBadge" class="px-3 py-1 rounded-full font-mono text-[11px] bg-[#0ea5e9]/20 text-[#38bdf8] border border-[#0ea5e9]/35">
+                            0 job(s) selected
+                        </span>
+                    </div>
+                    <form id="clientMailDeliveryForm" onsubmit="submitClientMailDelivery(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        @csrf
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Client Email *</label>
+                            <input type="email" name="client_email" required placeholder="client@company.com"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2.5 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Client Name (Optional)</label>
+                            <input type="text" name="client_name" placeholder="Client / Project Lead Name"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2.5 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Email Subject (Optional)</label>
+                            <input type="text" name="subject" placeholder="Auto-generated if left blank"
+                                   class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2.5 text-white focus:border-[#0ea5e9] focus:outline-none">
+                        </div>
+                        <div class="md:col-span-3">
+                            <label class="block font-mono text-[10px] uppercase text-white/60 mb-1">Message to Client (Optional)</label>
+                            <textarea name="message" rows="2" placeholder="Write notes or instructions to include with the audio file link(s) and JSON attachment(s)..."
+                                      class="w-full rounded-xl bg-[#0b1f3a] border border-white/20 px-3.5 py-2 text-white focus:border-[#0ea5e9] focus:outline-none"></textarea>
+                        </div>
+                        <div class="md:col-span-3 flex flex-wrap items-center justify-between gap-3">
+                            <div id="clientMailNotice" class="hidden rounded-xl px-4 py-2 text-xs font-mono"></div>
+                            <button type="submit" id="clientMailSubmitBtn" class="ml-auto rg-pill-btn px-5 py-2.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                                ✉ Send Selected Audio Link &amp; JSON to Client
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                {{-- Client Delivery & Mail History --}}
+                <div class="rounded-2xl border border-white/15 bg-[#102a43] p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-mono font-bold text-base text-white">Client Delivery History (Audio + JSON Sent Logs)</h3>
+                            <p class="text-[11px] text-white/60">Complete real-time IST history of when, to whom, and which audio links &amp; JSON files were sent.</p>
+                        </div>
+                        <span class="font-mono text-[11px] text-[#38bdf8]">Total Sent: <strong id="clientMailHistoryCount">{{ ($transcriptionClientMails ?? collect())->count() }}</strong></span>
+                    </div>
+                    <div id="clientMailHistoryList" class="space-y-2.5 text-xs max-h-[380px] overflow-y-auto">
+                        @forelse($transcriptionClientMails ?? [] as $cm)
+                            <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-3.5 space-y-1.5">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-white">{{ $cm->client_email }}</span>
+                                        @if($cm->client_name)
+                                            <span class="text-white/60">({{ $cm->client_name }})</span>
+                                        @endif
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono {{ $cm->status === 'passed' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35' : 'bg-rose-500/20 text-rose-300 border border-rose-400/35' }}">
+                                            {{ strtoupper($cm->status) }} ({{ $cm->driver ?? 'smtp' }})
+                                        </span>
+                                    </div>
+                                    <span class="font-mono text-[11px] text-[#38bdf8]">{{ optional($cm->sent_at ?? $cm->created_at)?->timezone('Asia/Kolkata')->format('d M Y, h:i:s A') }} IST</span>
+                                </div>
+                                <div class="text-white/80"><strong>Subject:</strong> {{ $cm->subject }}</div>
+                                <div class="text-white/70 font-mono text-[11px]">
+                                    Audio IDs: <span class="text-emerald-300">{{ $cm->audio_ids_text }}</span> · JSON: <span class="text-amber-300">{{ $cm->json_filenames }}</span>
+                                </div>
+                                @if(!empty($cm->audio_links_json))
+                                    <div class="flex flex-wrap gap-2 pt-0.5">
+                                        @foreach($cm->audio_links_json as $lnk)
+                                            <a href="{{ $lnk['url'] ?? '#' }}" target="_blank" class="text-[11px] font-mono text-[#38bdf8] hover:underline">🔗 {{ $lnk['audio_id'] ?? 'Audio' }} Link</a>
+                                        @endforeach
+                                    </div>
+                                @endif
+                                @if($cm->error_message)
+                                    <div class="text-rose-300 font-mono text-[11px]">Error: {{ $cm->error_message }}</div>
+                                @endif
+                            </div>
+                        @empty
+                            <p class="text-white/50">No client deliveries sent yet. Select completed jobs above to send.</p>
                         @endforelse
                     </div>
                 </div>
@@ -1484,7 +1600,7 @@
             'error_message' => $j->error_message,
             'result_json' => $j->status === 'completed' ? $j->getFormattedOutput() : null,
             'download_url' => route('admin.transcriptions.download', $j),
-            'created_at' => optional($j->created_at)->format('d M Y, h:i A'),
+            'created_at' => optional($j->created_at)?->timezone('Asia/Kolkata')->format('d M Y, h:i:s A') . ' IST',
         ])->values();
     @endphp
     let transcriptionJobsData = @json($transcriptionJobsPayload);
@@ -1492,6 +1608,22 @@
     const transcriptionCountdowns = {};
 
     function tickTranscriptionCountdowns() {
+        const clockEl = document.getElementById('transcriptionLiveClock');
+        if (clockEl) {
+            try {
+                const nowStr = new Intl.DateTimeFormat('en-IN', {
+                    timeZone: 'Asia/Kolkata',
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: true
+                }).format(new Date());
+                clockEl.textContent = 'Live Time: ' + nowStr + ' IST';
+            } catch (e) {}
+        }
         document.querySelectorAll('.transcription-countdown').forEach(el => {
             const id = el.getAttribute('data-job-id');
             if (!id) return;
@@ -1565,6 +1697,13 @@
                 transcriptionJobsData = data.jobs;
                 renderTranscriptionJobs();
             }
+            if (Array.isArray(data.client_mails)) {
+                renderClientMailHistory(data.client_mails);
+            }
+            if (data.server_time_ist) {
+                const clockEl = document.getElementById('transcriptionLiveClock');
+                if (clockEl) clockEl.textContent = 'Live Time: ' + data.server_time_ist;
+            }
             if (data.providers) {
                 const limitEl = document.getElementById('transcriptionLimitBadge');
                 if (limitEl && data.providers.is_free_tier) {
@@ -1574,9 +1713,154 @@
         } catch (err) {}
     }
 
+    function getSelectedClientJobIds() {
+        return Array.from(document.querySelectorAll('.tjob-client-checkbox:checked')).map(cb => parseInt(cb.value, 10)).filter(Boolean);
+    }
+
+    function updateSelectedClientJobsCount() {
+        const count = getSelectedClientJobIds().length;
+        const badge = document.getElementById('selectedClientJobsBadge');
+        if (badge) badge.textContent = `${count} job(s) selected`;
+    }
+
+    function toggleSelectAllCompletedJobs() {
+        const boxes = Array.from(document.querySelectorAll('.tjob-client-checkbox'));
+        if (!boxes.length) return;
+        const allChecked = boxes.every(b => b.checked);
+        boxes.forEach(b => { b.checked = !allChecked; });
+        updateSelectedClientJobsCount();
+    }
+
+    async function submitClientMailDelivery(e) {
+        e.preventDefault();
+        const selectedIds = getSelectedClientJobIds();
+        const notice = document.getElementById('clientMailNotice');
+        if (!selectedIds.length) {
+            if (notice) {
+                notice.className = 'rounded-xl px-4 py-2 text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/35';
+                notice.textContent = 'Please tick at least one COMPLETED transcription job first.';
+            }
+            return;
+        }
+        const form = e.target;
+        const btn = document.getElementById('clientMailSubmitBtn');
+        const payload = {
+            client_email: form.client_email.value,
+            client_name: form.client_name.value,
+            subject: form.subject.value,
+            message: form.message.value,
+            job_ids: selectedIds
+        };
+
+        btn.disabled = true;
+        btn.textContent = 'Sending Email...';
+        if (notice) notice.classList.add('hidden');
+
+        try {
+            const res = await fetch(`{{ route('admin.transcriptions.send-client-mail') }}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (notice) {
+                notice.className = data.ok
+                    ? 'rounded-xl px-4 py-2 text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                    : 'rounded-xl px-4 py-2 text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/35';
+                notice.textContent = data.notice || data.message || 'Done.';
+            }
+            if (res.ok && data.ok) {
+                form.reset();
+                document.querySelectorAll('.tjob-client-checkbox').forEach(b => { b.checked = false; });
+                updateSelectedClientJobsCount();
+                await refreshTranscriptionsFeed(true);
+            }
+        } catch (err) {
+            if (notice) {
+                notice.className = 'rounded-xl px-4 py-2 text-xs font-mono bg-rose-500/20 text-rose-300 border border-rose-400/35';
+                notice.textContent = 'Network error while sending email.';
+            }
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '✉ Send Selected Audio Link & JSON to Client';
+        }
+    }
+
+    function renderClientMailHistory(mails) {
+        const listEl = document.getElementById('clientMailHistoryList');
+        const countEl = document.getElementById('clientMailHistoryCount');
+        if (countEl) countEl.textContent = String(mails.length);
+        if (!listEl) return;
+        if (!mails.length) {
+            listEl.innerHTML = '<p class="text-white/50">No client deliveries sent yet. Select completed jobs above to send.</p>';
+            return;
+        }
+        listEl.innerHTML = mails.map(cm => {
+            const statusClass = cm.status === 'passed'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                : 'bg-rose-500/20 text-rose-300 border border-rose-400/35';
+            const linksHtml = Array.isArray(cm.audio_links_json) && cm.audio_links_json.length
+                ? `<div class="flex flex-wrap gap-2 pt-0.5">${cm.audio_links_json.map(l => `<a href="${escHtml(l.url || '#')}" target="_blank" class="text-[11px] font-mono text-[#38bdf8] hover:underline">🔗 ${escHtml(l.audio_id || 'Audio')} Link</a>`).join('')}</div>`
+                : '';
+            const errHtml = cm.error_message ? `<div class="text-rose-300 font-mono text-[11px]">Error: ${escHtml(cm.error_message)}</div>` : '';
+            return `
+                <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-3.5 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-white">${escHtml(cm.client_email)}</span>
+                            ${cm.client_name ? `<span class="text-white/60">(${escHtml(cm.client_name)})</span>` : ''}
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono ${statusClass}">${escHtml((cm.status || '').toUpperCase())} (${escHtml(cm.driver || 'smtp')})</span>
+                        </div>
+                        <span class="font-mono text-[11px] text-[#38bdf8]">${escHtml(cm.sent_at || '')}</span>
+                    </div>
+                    <div class="text-white/80"><strong>Subject:</strong> ${escHtml(cm.subject || '')}</div>
+                    <div class="text-white/70 font-mono text-[11px]">Audio IDs: <span class="text-emerald-300">${escHtml(cm.audio_ids_text || '')}</span> · JSON: <span class="text-amber-300">${escHtml(cm.json_filenames || '')}</span></div>
+                    ${linksHtml}
+                    ${errHtml}
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function processPendingJobsNow() {
+        try {
+            await fetch(`{{ route('admin.transcriptions.process-pending') }}`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            await refreshTranscriptionsFeed(true);
+        } catch (err) {}
+    }
+
+    async function reuploadTranscriptionAudio(jobId, inputEl) {
+        if (!inputEl.files || !inputEl.files.length) return;
+        const formData = new FormData();
+        formData.append('audio_file', inputEl.files[0]);
+        try {
+            const res = await fetch(`/admin/transcriptions/${jobId}/reupload`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                },
+                body: formData
+            });
+            await res.json();
+            await refreshTranscriptionsFeed(true);
+        } catch (err) {}
+    }
+
     function renderTranscriptionJobs() {
         const listEl = document.getElementById('transcriptionJobsList');
         if (!listEl) return;
+        const previouslyChecked = new Set(getSelectedClientJobIds());
         if (!transcriptionJobsData.length) {
             listEl.innerHTML = '<p class="text-white/50">No audio uploaded yet. Upload an English, Hindi, or Gujarati audio file above to begin.</p>';
             return;
@@ -1589,6 +1873,10 @@
         };
         listEl.innerHTML = transcriptionJobsData.map(job => {
             const badge = badgeMap[job.status] || badgeMap.pending;
+            const checkboxHtml = job.status === 'completed'
+                ? `<input type="checkbox" value="${job.id}" ${previouslyChecked.has(job.id) ? 'checked' : ''} onchange="updateSelectedClientJobsCount()" class="tjob-client-checkbox mt-1 h-4 w-4 rounded border-white/30 bg-[#071426] text-emerald-500 focus:ring-emerald-500">`
+                : '';
+            const providerHtml = job.provider ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#0ea5e9]/15 text-[#38bdf8]">${escHtml(job.provider)}</span>` : '';
             const durHtml = job.duration ? `<span class="font-mono text-[10px] text-[#38bdf8]">${Number(job.duration).toFixed(2)}s</span>` : '';
             const segHtml = job.segment_count > 0 ? `<span class="font-mono text-[10px] text-emerald-300">${job.segment_count} segments</span>` : '';
             const timeHtml = (job.status === 'completed' && job.processing_seconds !== null)
@@ -1607,27 +1895,33 @@
             }
             if (job.status === 'failed' || job.status === 'pending') {
                 actions.push(`<button type="button" onclick="retryTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-300 hover:bg-amber-500/20 font-mono text-[11px]">Retry</button>`);
+                actions.push(`<label class="cursor-pointer px-3 py-1.5 rounded-lg border border-[#0ea5e9]/40 text-[#38bdf8] hover:bg-[#0ea5e9]/20 font-mono text-[11px]">Re-upload Audio<input type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.opus,.flac,.webm,.aac,.amr,.3gp" class="hidden" onchange="reuploadTranscriptionAudio(${job.id}, this)"></label>`);
             }
             actions.push(`<button type="button" onclick="deleteTranscriptionJob(${job.id})" class="px-3 py-1.5 rounded-lg border border-rose-400/35 text-rose-300 hover:bg-rose-500/20 font-mono text-[11px]">Delete</button>`);
 
             return `
                 <div class="rounded-xl border border-white/10 bg-[#0b1f3a]/85 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <div class="space-y-1 min-w-0">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-mono font-bold text-white">${escHtml(job.audio_id)}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge}">${escHtml(job.status.toUpperCase())}</span>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
-                            ${durHtml}
-                            ${segHtml}
-                            ${timeHtml}
+                    <div class="flex items-start gap-3 min-w-0">
+                        ${checkboxHtml}
+                        <div class="space-y-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono font-bold text-white">${escHtml(job.audio_id)}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${badge}">${escHtml(job.status.toUpperCase())}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-white/80">${escHtml(job.language)} (${escHtml(job.language_code)})</span>
+                                ${providerHtml}
+                                ${durHtml}
+                                ${segHtml}
+                                ${timeHtml}
+                            </div>
+                            <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
+                            ${errHtml}
                         </div>
-                        <div class="text-white/70 truncate">${escHtml(job.original_filename)} · ${escHtml(job.created_at || '')}</div>
-                        ${errHtml}
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">${actions.join('')}</div>
                 </div>
             `;
         }).join('');
+        updateSelectedClientJobsCount();
     }
 
     function openTranscriptionModal(jobId) {

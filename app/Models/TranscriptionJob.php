@@ -23,6 +23,7 @@ class TranscriptionJob extends Model
         'error_message',
         'user_id',
         'project_id',
+        'audio_share_token',
         'started_at',
         'completed_at',
     ];
@@ -80,6 +81,79 @@ class TranscriptionJob extends Model
         } while ($exists);
 
         return $candidate;
+    }
+
+    public function ensureAudioShareToken(): string
+    {
+        if (!$this->audio_share_token) {
+            $this->audio_share_token = \Illuminate\Support\Str::random(32);
+            $this->save();
+        }
+
+        return $this->audio_share_token;
+    }
+
+    public function getAudioPublicUrl(): ?string
+    {
+        if (!$this->resolveAudioDiskPath()) {
+            return null;
+        }
+        $token = $this->ensureAudioShareToken();
+        return route('transcriptions.public-audio', ['transcriptionJob' => $this->id, 'token' => $token]);
+    }
+
+    /**
+     * Resolves the absolute path to the uploaded audio file across local, private, legacy, and prefix-matched paths.
+     */
+    public function resolveAudioDiskPath(): ?string
+    {
+        $relative = ltrim((string) $this->file_path, '/\\');
+        if ($relative === '') {
+            return null;
+        }
+
+        $candidates = [
+            \Illuminate\Support\Facades\Storage::disk('local')->path($relative),
+            storage_path('app/private/' . $relative),
+            storage_path('app/' . $relative),
+            storage_path('app/public/' . $relative),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        // Prefix match in case restored from Google Sheet as transcriptions/<audio_id> without extension
+        $dirs = [
+            \Illuminate\Support\Facades\Storage::disk('local')->path('transcriptions'),
+            storage_path('app/private/transcriptions'),
+            storage_path('app/transcriptions'),
+        ];
+        $prefixes = array_values(array_filter([
+            $this->audio_id ? $this->audio_id . '-' : null,
+            $this->audio_id ? $this->audio_id . '.' : null,
+            pathinfo($relative, PATHINFO_BASENAME) ? pathinfo($relative, PATHINFO_BASENAME) . '.' : null,
+        ]));
+
+        foreach ($dirs as $dir) {
+            if (!is_dir($dir)) {
+                continue;
+            }
+            foreach ($prefixes as $prefix) {
+                $matches = glob($dir . DIRECTORY_SEPARATOR . $prefix . '*');
+                if (is_array($matches)) {
+                    foreach ($matches as $match) {
+                        if (is_file($match)) {
+                            return $match;
+                        }
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     public function getFormattedOutput(): array
